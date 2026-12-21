@@ -6,7 +6,7 @@ Status: direção de produto aprovada em 21/12/2026; detalhes técnicos abaixo p
 
 O treinador entra no BalduCore com e-mail e senha cadastrados na plataforma. Google não será requisito de autenticação. O aluno recebe convite por e-mail com link/código, usa somente a jornada pública e não recebe senha nem sessão de treinador. Aceite do acompanhamento, verificação do e-mail e autorização Garmin continuam independentes. Envio manual do link pode continuar disponível, mas não substitui a verificação do destinatário.
 
-O serviço de e-mail escolhido pelo responsável técnico é o da **Lucx Tech**, para convites e mensagens de autenticação. Documentação, transporte (API ou SMTP), remetente autorizado e configuração ainda precisam ser fornecidos/validados. Não presumir endpoints, autenticação, limites ou confirmação de entrega. Credenciais serão configuradas fora do Git; nenhuma mensagem externa foi enviada nesta etapa.
+O serviço de e-mail escolhido pelo responsável técnico é o da **Lucx Tech**, para convites e mensagens de autenticação. O responsável forneceu a documentação da Hostinger Mail API: transporte HTTPS confirmado, com token Bearer próprio do Mail API e caixa autorizada. Remetente, configuração e contrato específico de envio ainda precisam ser validados. Não presumir payload de envio, limites numéricos ou confirmação de entrega. Credenciais serão configuradas fora do Git; nenhuma mensagem externa foi enviada nesta etapa.
 
 O modo demo permanece restrito ao desenvolvimento local até a implementação e validação do fluxo real. Este registro não habilita uso com dados reais.
 
@@ -16,11 +16,19 @@ O modo demo permanece restrito ao desenvolvimento local até a implementação e
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contas de treinador   | Criação controlada limita abuso e evita cadastro público prematuro; cadastro público exige política de entrada, verificação e operação adicionais.        | Criação controlada da primeira conta, com definição de senha pelo titular. Nunca enviar senha por e-mail.                                                                                     |
 | Hash de senha         | Argon2id exige biblioteca compatível; scrypt assíncrono está disponível no Node e evita dependência nativa adicional, com custo de memória a dimensionar. | Argon2id por biblioteca estabelecida; verificar versão, compatibilidade e custo no ambiente antes de instalar. Scrypt é alternativa caso haja impedimento documentado.                        |
-| E-mail                | SMTP local permite inspecionar mensagens sem envio externo; fornecedor real exige conta, credenciais, remetente/domínio e validação de entrega.           | Lucx Tech escolhida; definir adapter conforme sua documentação. Captura local permanece alternativa de teste, sem envio real.                                                                 |
+| E-mail                | SMTP local permite inspecionar mensagens sem envio externo; fornecedor real exige conta, credenciais, remetente/domínio e validação de entrega.           | Lucx Tech escolhida com Hostinger Mail API via HTTPS. Adapter conforme contrato oficial; captura local permanece alternativa de teste.                                                        |
 | Sessão                | Reaproveitar sessão opaca, cookies, CSRF e autorização reduz mudança; JWT no browser criaria novo ciclo de revogação sem necessidade atual.               | Manter sessão opaca existente.                                                                                                                                                                |
 | Identidade persistida | Acrescentar credencial ao coach é simples, mas mistura perfis demo/OIDC/local; separar credencial local permite ciclo de senha independente.              | Credencial local vinculada ao coach com e-mail normalizado único no universo de login local; validar migration antes da implementação. Não unir contas existentes automaticamente por e-mail. |
 
-As recomendações ainda dependem de revisão do responsável técnico; não constituem aprovação presumida de pacote ou migration. A escolha da Lucx Tech já está aprovada; o contrato técnico permanece pendente.
+As recomendações ainda dependem de revisão do responsável técnico; não constituem aprovação presumida de pacote ou migration. A escolha da Lucx Tech com Hostinger Mail API já está aprovada; contrato específico de envio permanece pendente.
+
+## Hostinger Mail API — documentação fornecida
+
+Consulta pública em 21/12/2026: [visão geral](https://docs.hostinger.com/emails/mail-api) e [API access](https://docs.hostinger.com/emails/agentic-mail). O serviço utiliza HTTPS em `https://api.mail.hostinger.com`, prefixo `/api/v1/`, JSON e autenticação Bearer. Token do Mail API não é intercambiável com a chave geral do hPanel. O identificador da caixa autorizada é obtido pela operação de conta autenticada. `429` exige espera antes de nova tentativa; nenhum limite numérico foi confirmado.
+
+Configuração necessária: token do Mail API com acesso mínimo à caixa remetente, identificador da caixa e endereço remetente autorizado. Guardar token somente no ambiente backend ou gerenciador de segredos; nunca no frontend, Git ou logs. Nenhum token foi solicitado pelo chat ou usado nesta consulta.
+
+Limitação desta verificação: páginas específicas de envio não ficaram acessíveis pelo leitor web, e a consulta pública ao OpenAPI retornou HTTP 403. Endpoint, payload, resultado de envio e suporte a idempotência ainda não foram validados. Antes do adapter, obter contrato oficial acessível. Não confundir resposta de aceitação com entrega ao destinatário; timeout após envio pode ter resultado ambíguo e não deve gerar retry cego ou promessa de envio único.
 
 ## Plano de implementação
 
