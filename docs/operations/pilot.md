@@ -107,3 +107,13 @@ Fluxo verificado: browser autenticado → proxy Next → Nest → PostgreSQL/fil
 A primeira execução da central imprimiu três testes aprovados, mas o shell encerrou com SIGTERM (143) no encerramento dos processos. A suíte foi repetida isoladamente: três aprovados e exit 0. Não houve falha de asserção nesse caso.
 
 Parecer: base verificada para revisão e testes técnicos locais sintéticos, com CI externo ainda pendente. Aceite da sprint cabe ao responsável técnico. Nenhuma ampliação automática para dados reais ou MVP 2.
+
+## Correções dos achados do Agent Browser — 21/12/2026
+
+Autorizadas pelo responsável técnico, em revisão na branch sprint/11-correcoes-fit-mock. No upload FIT em pnpm dev, mensagens internas watch:import do loader chegavam ao parentPort da thread antes do resultado do SDK. fit-decoder.ts remove WATCH_REPORT_DEPENDENCIES somente da cópia de ambiente da thread; validações de FIT e limites permanecem ativos. A regressão inicia Node com --watch de verdade, aceita fixture válida e rejeita CRC adulterado.
+
+Atividade demonstrativa nova usa início recente (30 minutos antes da primeira simulação). A data fica no JSON mock já cifrado da geração e não muda em duplicatas, novas revisões ou renovação de token. Primeiro uso de conexão com atividade legada reaproveita sua data; registros históricos não são alterados. Para conferir uma simulação nova recente, usar novo aluno/conexão ou nova geração de autorização, sem apagar o histórico existente. Nada representa Garmin oficial.
+
+Revalidação por Agent Browser no ambiente http://127.0.0.1:3002, em pnpm dev: FIT detalhado aceito/publicado, 44 amostras e dois splits visíveis, gráficos de ritmo/FC/cadência/elevação presentes, comparação de trechos 0–1 km e 1–2 km com diferença de 30 s/km. Dashboard padrão mostra mock de 5 km e FIT de 2 km do novo aluno fictício, com datas de 21/12. Sessão de revalidação sem erros JS registrados. O aluno de QA desta correção fica ativo para revisão manual; o caso anterior encerrado não foi reativado.
+
+28 unitários e 50 integração passaram, incluindo regressões de concorrência e legado; tipos/lint/formatação também. Banco de testes separado do piloto. Sem alterações de UI, dependências, migrations ou deploy; CI continua pendente. O relatório e as capturas de QA locais são evidência do teste manual assistido, não publicação externa.

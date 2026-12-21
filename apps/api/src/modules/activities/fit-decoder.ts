@@ -16,9 +16,14 @@ export function decodeFit(bytes: Buffer): Promise<ActivityData> {
   if (bytes.length < 14)
     return Promise.reject(new FitDecodeError('fit_invalid_integrity'));
   return new Promise((resolve, reject) => {
+    const env = { ...process.env };
+    // node --watch faz loaders enviarem mensagens watch:import pelo parentPort.
+    // A thread deve emitir somente o resultado do decoder, sem esse IPC do dev.
+    delete env.WATCH_REPORT_DEPENDENCIES;
     const worker = new Worker(
       new URL('./fit-decoder.worker.js', import.meta.url),
       {
+        env,
         workerData: Uint8Array.from(bytes),
         resourceLimits: {
           maxOldGenerationSizeMb: FIT_LIMITS.heapMb - 16,
