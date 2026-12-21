@@ -2,6 +2,8 @@
 
 Status: arquitetura-base aprovada; SPRINTS 00–06 e 08–11 mescladas no alcance local sintético, e SPRINT 07 adiada como DT-IA-01. Revisão manual do piloto autorizada; CI bloqueado pela credencial. Atualização: 2026-11-19. Decisões: [ADR-001](../decisions/adr-001-stack.md) e [ADR-004](../decisions/adr-004-garmin-processing.md).
 
+Direção aprovada em 21/12/2026: e-mail/senha para treinador e convite por e-mail para aluno; ver [ADR-012](../decisions/adr-012-local-auth-email.md). O código atual ainda utiliza demo/OIDC; o diagrama indica a direção planejada para e-mail.
+
 ## Diagnóstico
 
 Na SPRINT 00, o repositório tinha somente documentação e oito PNGs; o PR #1 foi mesclado em main. Na SPRINT 01, a branch `sprint/01-fundacao` adicionou aplicações web/API, configuração Prisma, Compose, testes, README e modelo de CI. Não existem autenticação, tabelas de negócio ou integração externa implementadas. O CI ainda não está ativo: a credencial de publicação não permite criar workflows.
@@ -15,7 +17,7 @@ flowchart LR
   C[Treinador] --> W[Next.js]
   A[Aluno via convite] --> W
   W --> N[NestJS REST / mesma origem]
-  O[OIDC] --> N
+  N --> M[Transporte de e-mail — planejado]
   G[Garmin oficial] --> N
   N --> P[(PostgreSQL)]
   P --> J[Worker / mesmo backend modular]
@@ -64,7 +66,7 @@ Não criar pastas vazias, pacote de domínio compartilhado com browser ou camada
 
 | Módulo             | Responsabilidade e relações                                                         |
 | ------------------ | ----------------------------------------------------------------------------------- |
-| Auth               | OIDC, sessões e principal; não resolve consentimento esportivo.                     |
+| Auth               | Login local planejado, sessões e principal; não resolve consentimento esportivo.    |
 | Coaches            | Perfil do treinador e configuração de conta.                                        |
 | Athletes           | Cadastro do aluno e vínculo com coach; fonte da autorização do acompanhamento.      |
 | Invitations        | Emissão, revogação, expiração e resgate; coordena Athletes e Consents atomicamente. |
