@@ -1118,3 +1118,182 @@ test('revisão mock publica detalhes atomicamente e remove amostras/splits ausen
     await app.close();
   }
 });
+
+test('simulação começa recente e mantém data/conteúdo em concorrência, duplicatas e revisões', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const c = await enrolledAthlete(app);
+    const connection = await c.connect();
+    await app.database.client.garminConnection.update({
+      where: { id: connection.id },
+      data: { createdAt: new Date(Date.now() - 90 * 86400000) },
+    });
+    const baseline = await (await c.get('/dashboard', c.coach.cookie)).json();
+    const earliest = Date.now() - 1800000;
+    const requests = await Promise.all([
+      c.simulate('sample'),
+      c.simulate('sample'),
+    ]);
+    assert.ok(requests.every((r) => r.status === 201));
+    const events = await app.database.client.integrationEvent.findMany({
+      where: { connectionId: connection.id, kind: 'activity' },
+    });
+    const dates = events.map((e) => {
+      const wire = JSON.parse(
+        decrypt(e.encryptedPayload!, app.config.GARMIN_TOKEN_KEY),
+      ) as ProviderDelivery;
+      return (wire.activity as { startedAt: string }).startedAt;
+    });
+    assert.equal(dates.length, 2);
+    assert.equal(dates[0], dates[1]);
+    assert.ok(Date.parse(dates[0]) >= earliest);
+    assert.ok(Date.parse(dates[0]) <= Date.now() - 1800000);
+    const duplicate = await (await c.simulate('duplicate')).json();
+    const replay = await (await c.simulate('duplicate')).json();
+    assert.equal(replay.duplicate, true);
+    assert.equal(replay.eventId, duplicate.eventId);
+    for (let n = 0; n < 3; n++) await runNext(app);
+    const initial = await app.database.client.activity.findFirstOrThrow({
+      where: { connectionId: connection.id },
+    });
+    assert.equal(initial.startedAt.toISOString(), dates[0]);
+    const dashboard = await (await c.get('/dashboard', c.coach.cookie)).json();
+    assert.equal(dashboard.activities.total, baseline.activities.total + 1);
+    for (const scenario of ['updated', 'out_of_order', 'expired_token']) {
+      assert.equal((await c.simulate(scenario)).status, 201);
+      await runNext(app);
+    }
+    const final = await app.database.client.activity.findUniqueOrThrow({
+      where: { id: initial.id },
+    });
+    assert.equal(final.revision, 2);
+    assert.equal(final.startedAt.toISOString(), dates[0]);
+    assert.equal(
+      await app.database.client.activity.count({
+        where: { connectionId: connection.id },
+      }),
+      1,
+    );
+    const current =
+      await app.database.client.garminConnection.findUniqueOrThrow({
+        where: { id: connection.id },
+      });
+    assert.equal(
+      app.garmin.service.decodeCredentials(current.encryptedCredentials!)
+        .mockActivityStartedAt,
+      dates[0],
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+test('simulação preserva a data de atividades legadas sem reescrever histórico', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const c = await enrolledAthlete(app);
+    const connection = await c.connect();
+    const credentials = app.garmin.service.decodeCredentials(
+      connection.encryptedCredentials!,
+    );
+    const startedAt = new Date(Date.now() - 90 * 86400000).toISOString();
+    assert.equal(
+      (
+        await delivery(app, {
+          accountId: credentials.accountId,
+          deliveryId: 'legacy-simulation',
+          kind: 'activity',
+          activity: {
+            externalId: 'mock-run-1',
+            revision: 1,
+            sport: 'running',
+            startedAt,
+            durationSeconds: 1800,
+            distanceMeters: 5000,
+          },
+        })
+      ).status,
+      202,
+    );
+    await runNext(app);
+    assert.equal((await c.simulate('sample')).status, 201);
+    await runNext(app);
+    const a = await app.database.client.activity.findFirstOrThrow({
+      where: { connectionId: connection.id },
+    });
+    assert.equal(a.startedAt.toISOString(), startedAt);
+    const event = await app.database.client.integrationEvent.findFirstOrThrow({
+      where: {
+        connectionId: connection.id,
+        deliveryId: { not: 'legacy-simulation' },
+      },
+    });
+    assert.equal(event.status, 'ignored');
+  } finally {
+    await app.close();
+  }
+});
+
+test('refresh em andamento não sobrescreve a data recém-criada da simulação', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  let release: () => void = () => {};
+  let refreshing: Promise<unknown> | undefined;
+  try {
+    const c = await enrolledAthlete(app);
+    const connection = await c.connect();
+    await app.database.client.garminConnection.update({
+      where: { id: connection.id },
+      data: { tokenExpiresAt: new Date(0) },
+    });
+    let entered: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const refresh = app.garmin.service.provider!.refresh.bind(
+      app.garmin.service.provider!,
+    );
+    app.garmin.service.provider!.refresh = async (credentials) => {
+      entered();
+      await pending;
+      return refresh(credentials);
+    };
+    refreshing = app.garmin.service.credentials(
+      connection.id,
+      connection.generation,
+    );
+    await started;
+    assert.equal((await c.simulate('sample')).status, 201);
+    const seeded = await app.database.client.garminConnection.findUniqueOrThrow(
+      { where: { id: connection.id } },
+    );
+    const date = app.garmin.service.decodeCredentials(
+      seeded.encryptedCredentials!,
+    ).mockActivityStartedAt;
+    assert.ok(date);
+    release();
+    await refreshing;
+    const refreshed =
+      await app.database.client.garminConnection.findUniqueOrThrow({
+        where: { id: connection.id },
+      });
+    assert.equal(
+      app.garmin.service.decodeCredentials(refreshed.encryptedCredentials!)
+        .mockActivityStartedAt,
+      date,
+    );
+    await runNext(app);
+    await c.simulate('sample');
+    await runNext(app);
+    const events = await app.database.client.integrationEvent.findMany({
+      where: { connectionId: connection.id },
+    });
+    assert.ok(events.every((e) => ['processed', 'ignored'].includes(e.status)));
+  } finally {
+    release();
+    await refreshing?.catch(() => {});
+    await app.close();
+  }
+});

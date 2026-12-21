@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { decodeFit } from './modules/activities/fit-decoder.js';
 import {
@@ -75,4 +77,43 @@ test('FIT normaliza ordem com aviso e remove amostra sem horário, sem inventar 
   );
   assert.deepEqual(untimed.qualityWarnings, ['untimed_samples_removed']);
   assert.equal(untimed.samples?.length, 2);
+});
+
+test('FIT em node --watch ignora IPC de dependências e mantém validação de integridade', async (t) => {
+  const child = spawn(
+    process.execPath,
+    [
+      '--watch',
+      fileURLToPath(
+        new URL('./test-support/fit-watch-probe.js', import.meta.url),
+      ),
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  t.after(() => child.kill());
+  child.stderr.resume();
+  await new Promise<void>((resolve, reject) => {
+    let output = '';
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error('Decoder não concluiu no processo --watch.'));
+    }, 10000);
+    child.stdout.on('data', (data: Buffer) => {
+      output += data.toString();
+      if (output.includes('FIT_WATCH_PROBE_OK')) {
+        clearTimeout(timer);
+        child.kill();
+        resolve();
+      }
+    });
+    child.once('error', () => {
+      clearTimeout(timer);
+      reject(new Error('Não foi possível iniciar o processo --watch.'));
+    });
+    child.once('exit', () => {
+      clearTimeout(timer);
+      if (!output.includes('FIT_WATCH_PROBE_OK'))
+        reject(new Error('Decoder falhou no processo --watch.'));
+    });
+  });
 });

@@ -269,3 +269,15 @@ CI autorizado, mas GitHub recusou push de .github/workflows/ci.yml por OAuth App
 Pendências: aceite do PR, credencial de workflow/execução de CI, Google/identidade reais, Garmin oficial, políticas de dados/retenção/exclusão e retomada explícita da IA. Não iniciar MVP 2 ou ampliar o piloto automaticamente. Detalhes dos checks executados registrados no relatório de operação ao concluir a verificação.
 
 Validação local da SPRINT 11: instalação congelada/peers estritos, build API/web, tipos, lint, formatação e diff passaram; 27 testes unitários/HTTP/SDK, 47 de integração PostgreSQL e 39 E2E (12 base, 12 demo, nove atividades/análise/feedback, três central, três dashboard) passaram nos três formatos. Recuperação isolada com sete migrations, 38 tabelas/427 linhas, fingerprint idêntico, canário cifrado e tarefa de fila retomada passou; bancos/dumps próprios removidos. Capturas dark/light e interações por teclado verificadas. Docker/Actions continuam não executados pelos bloqueios registrados. Aceite/merge pendentes no PR #13.
+
+## Correções do piloto autorizadas — FIT e data mock — 2026-12-21
+
+Responsável técnico autorizou criar branch e corrigir os dois achados do Agent Browser. Branch sprint/11-correcoes-fit-mock criada diretamente de origin/main; o PR #14 anterior permanece separado e aberto. Não constitui SPRINT 12, retomada de IA ou ampliação para dados reais.
+
+Causa FIT reproduzida em node --watch: WATCH_REPORT_DEPENDENCIES faz o loader emitir mensagens watch:import pelo parentPort; o decoder tratava a primeira como resultado e encerrava a thread. A thread agora recebe cópia do ambiente sem essa sinalização interna. Mantidos SDK oficial, integridade/estrutura, timeout, heap, limites e isolamento. Teste em subprocesso real --watch cobre arquivo válido e CRC inválido.
+
+Nova simulação ancora início 30 minutos antes da primeira simulação, dentro do material mock já cifrado da geração. Replays, concorrência, revisões e refresh mantêm a mesma data. Atividades legadas conservam sua data para não reescrever histórico nem introduzir colisão de revisão/hash; não há backfill silencioso. Sem dependência, migration ou contrato Garmin oficial novo.
+
+Validação: 28 testes unitários/HTTP/SDK, 50 integração PostgreSQL e tipos/lint/formatação aprovados. Três novos cenários de integração cobrem data recente/duplicatas concorrentes/revisões, histórico legado e refresh em andamento. Fixture da central atualizada para metadados de publicação atuais: dois testes antigos dependiam de createdAt/updatedAt fixados em novembro e ficavam fora do filtro de 30 dias em dezembro; não alterado comportamento da central.
+
+Agent Browser em pnpm dev: novo aluno fictício, aceites, mock, upload de FIT detalhado, publicação em uma tentativa, 44 amostras/dois splits, quatro gráficos e comparação de 0–1 km com 1–2 km (diferença 30 s/km). Dashboard padrão de 30 dias mostra atividade mock e FIT com datas recentes. Não houve repetição das suites Playwright de 39 E2E nesta correção; evidência de navegador é do Agent Browser no piloto em execução. Entrega aguarda revisão/merge do PR correspondente.
