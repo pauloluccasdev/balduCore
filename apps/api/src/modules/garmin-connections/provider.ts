@@ -20,6 +20,8 @@ export interface ProviderCredentials {
   expiresAt: string;
   refreshRejected: boolean;
   revokeFailures: number;
+  // Data estável da atividade demonstrativa desta geração; nunca vem da Garmin.
+  mockActivityStartedAt?: string;
 }
 export interface ActivityEnvelope extends Omit<
   ActivityData,

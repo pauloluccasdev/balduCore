@@ -308,3 +308,7 @@ Atualização é manual. Falha inicial mostra indisponibilidade; falha ao atuali
 `pnpm db:recovery:drill` exige RECOVERY_ADMIN_URL explícita para postgres em loopback, fora de produção, e pg_dump/pg_restore compatíveis no PATH. Cria somente seus bancos temporários, aplica migrations, gera dados sintéticos, restaura e verifica conteúdo/chave/fila; remove os recursos próprios. Não usa o banco operacional como origem nem aceita destino de restauração fornecido. Não imprimir URLs/segredos ou publicar dumps/traces. Consultar o runbook antes de executar.
 
 Ativação de CI aprovada, porém a publicação do workflow foi recusada por escopo workflow ausente na credencial GitHub. Template atualizado em infra/github-actions-ci.yml; mover para .github/workflows/ci.yml com credencial autorizada por PR. Nenhum resultado de Actions alegado. Não há dependência ou migration nova nesta sprint.
+
+## Correções do piloto: FIT no dev e data da simulação
+
+O upload FIT também é validado em subprocesso node --watch: a thread não herda a sinalização interna de dependências do dev, mantendo os limites e a verificação de integridade. Simulação nova usa data recente e estável entre duplicatas/revisões/refresh; atividades legadas mantêm sua data. Detalhes e validação em [operação do piloto](docs/operations/pilot.md). Correções em revisão na branch sprint/11-correcoes-fit-mock; sem nova dependência ou migration.

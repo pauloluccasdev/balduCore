@@ -49,6 +49,9 @@ async function setup() {
     const a = await tx.activity.create({
       data: {
         ...summary,
+        // O evento de disponibilidade é atual, mesmo para atividade histórica.
+        createdAt: new Date(),
+        updatedAt: new Date(),
         id: randomUUID().slice(0, -1) + '1',
         coachId: flow.coach.id,
         athleteId: flow.athlete.id,

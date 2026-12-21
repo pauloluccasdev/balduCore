@@ -536,6 +536,30 @@ export class GarminService {
       const credentials = this.decodeCredentials(
         connection.encryptedCredentials,
       );
+      let changed = false;
+      if (
+        ![
+          'provider_revocation',
+          'revocation_failure',
+          'invalid_payload',
+        ].includes(scenario) &&
+        !credentials.mockActivityStartedAt
+      ) {
+        const previous = await tx.activity.findUnique({
+          where: {
+            connectionId_generation_externalId: {
+              connectionId: connection.id,
+              generation: connection.generation,
+              externalId: 'mock-run-1',
+            },
+          },
+          select: { startedAt: true },
+        });
+        credentials.mockActivityStartedAt =
+          previous?.startedAt.toISOString() ??
+          new Date(Date.now() - 1800_000).toISOString();
+        changed = true;
+      }
       if (
         scenario === 'expired_token' ||
         scenario === 'invalid_refresh' ||
@@ -543,6 +567,9 @@ export class GarminService {
       ) {
         credentials.refreshRejected = scenario === 'invalid_refresh';
         credentials.revokeFailures = scenario === 'revocation_failure' ? 2 : 0;
+        changed = true;
+      }
+      if (changed) {
         await tx.garminConnection.update({
           where: { id: connection.id },
           data: {
@@ -550,7 +577,7 @@ export class GarminService {
               JSON.stringify(credentials),
               this.config.GARMIN_TOKEN_KEY,
             ),
-            ...(scenario !== 'revocation_failure'
+            ...(['expired_token', 'invalid_refresh'].includes(scenario)
               ? { tokenExpiresAt: new Date(0) }
               : {}),
           },
@@ -575,7 +602,7 @@ export class GarminService {
                     externalId: 'mock-run-1',
                     revision: scenario === 'updated' ? 2 : 1,
                     sport: 'running',
-                    startedAt: '2026-11-18T12:00:00.000Z',
+                    startedAt: credentials.mockActivityStartedAt,
                     durationSeconds: scenario === 'updated' ? 1700 : 1800,
                     distanceMeters: 5000,
                   },
@@ -666,7 +693,13 @@ export class GarminService {
           where: { id: connectionId },
           data: {
             encryptedCredentials: encrypt(
-              JSON.stringify(updated),
+              JSON.stringify({
+                ...updated,
+                // Uma simulação pode criar a data enquanto o refresh ocorre fora do lock.
+                mockActivityStartedAt:
+                  this.decodeCredentials(connection.encryptedCredentials!)
+                    .mockActivityStartedAt ?? updated.mockActivityStartedAt,
+              }),
               this.config.GARMIN_TOKEN_KEY,
             ),
             tokenExpiresAt: new Date(updated.expiresAt),

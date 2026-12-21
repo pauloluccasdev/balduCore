@@ -279,3 +279,19 @@ Branch sprint/11-validacao-piloto criada da main para registrar aceite, preparar
 Achado na revisão do piloto: seletor de modalidade no dashboard ultrapassava 390 px de viewport sem filtro. Correção CSS mínima e verificação de overflow reforçada para usar clientWidth, evitando falso negativo com innerWidth móvel. Nenhuma mudança arquitetural ou de domínio; resultado da revalidação registrado no runbook.
 
 Validação da revisão: build API/web, migrations sem pendências, lint/formatação/diff e 15 E2E pertinentes (12 base/alunos + três dashboard) passaram. Smoke no banco local: 18 visitas (seis páginas × três viewports), readiness 200, login/logout fictícios, sem overflow/erro JS, sem criar/remover alunos ou atividades. Ambiente local deixado ativo para revisão manual. Histórico dos checks completos da 11 não foi apresentado como execução nova.
+
+## Correções do piloto autorizadas — FIT e data mock — 2026-12-21
+
+Responsável técnico autorizou criar branch e corrigir os dois achados do Agent Browser. Branch sprint/11-correcoes-fit-mock criada diretamente de origin/main; o PR #14 anterior permanece separado e aberto. Não constitui SPRINT 12, retomada de IA ou ampliação para dados reais.
+
+Causa FIT reproduzida em node --watch: WATCH_REPORT_DEPENDENCIES faz o loader emitir mensagens watch:import pelo parentPort; o decoder tratava a primeira como resultado e encerrava a thread. A thread agora recebe cópia do ambiente sem essa sinalização interna. Mantidos SDK oficial, integridade/estrutura, timeout, heap, limites e isolamento. Teste em subprocesso real --watch cobre arquivo válido e CRC inválido.
+
+Nova simulação ancora início 30 minutos antes da primeira simulação, dentro do material mock já cifrado da geração. Replays, concorrência, revisões e refresh mantêm a mesma data. Atividades legadas conservam sua data para não reescrever histórico nem introduzir colisão de revisão/hash; não há backfill silencioso. Sem dependência, migration ou contrato Garmin oficial novo.
+
+Validação: 28 testes unitários/HTTP/SDK, 50 integração PostgreSQL e tipos/lint/formatação aprovados. Três novos cenários de integração cobrem data recente/duplicatas concorrentes/revisões, histórico legado e refresh em andamento. Fixture da central atualizada para metadados de publicação atuais: dois testes antigos dependiam de createdAt/updatedAt fixados em novembro e ficavam fora do filtro de 30 dias em dezembro; não alterado comportamento da central.
+
+Agent Browser em pnpm dev: novo aluno fictício, aceites, mock, upload de FIT detalhado, publicação em uma tentativa, 44 amostras/dois splits, quatro gráficos e comparação de 0–1 km com 1–2 km (diferença 30 s/km). Dashboard padrão de 30 dias mostra atividade mock e FIT com datas recentes. Não houve repetição das suites Playwright de 39 E2E nesta correção; evidência de navegador é do Agent Browser no piloto em execução. PR #15 mesclado em 21/12/2026 às 17:58:23 UTC; correções disponíveis na main.
+
+## Atualização do PR #14 após merge do PR #15 — 2026-12-21
+
+Main incorporada à branch sprint/11-validacao-piloto para resolver conflitos documentais em docs/operations/pilot.md e docs/roadmap.md. Preservados os registros da revisão móvel e das correções FIT/mock, sem substituir um histórico pelo outro. Código da API permanece idêntico à main; correção CSS e testes de overflow do PR #14 permanecem os mesmos. Atualização somente da branch do PR, sem merge direto em main.
