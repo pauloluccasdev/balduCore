@@ -295,3 +295,9 @@ Agent Browser em pnpm dev: novo aluno fictício, aceites, mock, upload de FIT de
 ## Atualização do PR #14 após merge do PR #15 — 2026-12-21
 
 Main incorporada à branch sprint/11-validacao-piloto para resolver conflitos documentais em docs/operations/pilot.md e docs/roadmap.md. Preservados os registros da revisão móvel e das correções FIT/mock, sem substituir um histórico pelo outro. Código da API permanece idêntico à main; correção CSS e testes de overflow do PR #14 permanecem os mesmos. Atualização somente da branch do PR, sem merge direto em main.
+
+## Reformulação visual autorizada — 2026-12-26
+
+Responsável técnico solicitou reformular o design system a partir de nova referência e confirmou manter vermelho #EF3338. Branch sprint/11-design-system criada de origin/main, independente do PR documental #16. Não é início automático de nova sprint funcional, retomada de IA ou implementação de autenticação.
+
+Tokens, controles, superfícies, sidebar e estados visuais atualizados no CSS compartilhado. Referência preservada e regras em [design system](design/design-system.md). Dark/light e layout responsivo mantidos; nenhuma dependência, migration ou mudança de negócio. Entrega permanece em revisão visual, sem declarar aceite. Validação: build frontend, typecheck web, lint, formatação e diff passaram. Agent Browser: 48 visitas em dark/light e desktop/tablet/mobile conforme matriz do design system, sem overflow; gráficos, menu móvel, filtro e foco verificados. Sem erros de página nessa sessão. Suites de domínio/API não repetidas para CSS; aceite visual pendente.
