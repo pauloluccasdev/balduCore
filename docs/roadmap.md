@@ -336,3 +336,18 @@ Checkpoints da mesma entrega: (A) prova sintética de leitura e publicação com
 Achados: acesso autenticado à conta de treinador, calendário/biblioteca e atleta de exemplo comprovados. Nenhum treino criado/publicado nem dados importados. Activity ainda tem FK GarminConnection e filtros garmin_mock/manual_fit; expansão exige migration e regressões de Garmin/FIT/análise/feedback/dashboard. Credenciais de teste ficaram no .env ignorado da pasta original, sem cópia para o worktree ou Git.
 
 Pendências: aprovar cadastro único/associações, registros de fonte/correlação, versão imutável/atribuição e execução serializada por conexão; confirmar permissões para automação, ciclo de consentimento por fonte, contrato efetivo da interface e operação das sessões. Não declarar API oficial, criação em lote, sincronização completa ou operação com dados reais como entregues. Validação desta preparação é documental; testes de produto anteriores não são apresentados como nova execução.
+
+## Reformulação visual autorizada — 2026-12-26
+
+Responsável técnico solicitou reformular o design system a partir de nova referência e confirmou manter vermelho #EF3338. Branch sprint/11-design-system criada de origin/main, independente do PR documental #16. Não é início automático de nova sprint funcional, retomada de IA ou implementação de autenticação.
+
+Tokens, controles, superfícies, sidebar e estados visuais atualizados no CSS compartilhado. Referência preservada e regras em [design system](design/design-system.md). Dark/light e layout responsivo mantidos; nenhuma dependência, migration ou mudança de negócio. Entrega permanece em revisão visual, sem declarar aceite. Validação: build frontend, typecheck web, lint, formatação e diff passaram. Agent Browser: 48 visitas em dark/light e desktop/tablet/mobile conforme matriz do design system, sem overflow; gráficos, menu móvel, filtro e foco verificados. Sem erros de página nessa sessão. Suites de domínio/API não repetidas para CSS; aceite visual pendente.
+
+
+## Consolidação dos PRs #16, #17 e #18 — 2026-12-26
+
+A pedido do responsável técnico, as três frentes foram reunidas na branch sprint/12-trainingpeaks-planejamento e no PR #18, com destino main. Os PRs #16 e #17 passam a ser substituídos por essa entrega única; suas referências anteriores neste documento preservam o histórico. Nenhum merge direto em main foi realizado.
+
+Escopo consolidado: pendências e plano de login local/e-mail via relay Lucx Tech (ADR-012), redesign grafite/vermelho com navegação original preservada, e proposta TrainingPeaks/seleção de alunos/treinos em lote (ADR-013). A simplificação de telas foi desfeita e não integra o resultado. As implementações futuras de autenticação, envio e TrainingPeaks não se tornam concluídas ou aprovadas por essa consolidação.
+
+Conflitos limitados ao roadmap foram resolvidos conservando os registros das três frentes. Código da aplicação deve permanecer idêntico ao PR #17 após a reversão; validação de consolidação usa comparação de árvores, formatação, links e diff, sem apresentar testes históricos como nova execução.
