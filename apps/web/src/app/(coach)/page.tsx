@@ -1,5 +1,4 @@
 import { requireCoach, serverApi } from '../../lib/server-auth';
-import { MonitoringHistory } from '../../features/monitoring/history';
 import { Dashboard } from '../../features/dashboard/dashboard';
 import type { DashboardData } from '../../features/dashboard/types';
 export default async function Page({
@@ -9,8 +8,6 @@ export default async function Page({
 }) {
   const session = await requireCoach();
   const params = await searchParams;
-  if (params.view === 'history')
-    return <MonitoringHistory searchParams={Promise.resolve(params)} />;
   const query = new URLSearchParams();
   for (const key of ['period', 'sport'])
     if (typeof params[key] === 'string' && params[key])

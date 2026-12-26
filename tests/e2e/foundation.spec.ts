@@ -4,24 +4,38 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('link', { name: 'Entrar com Google' }).click();
   await expect(page).toHaveURL('/');
 });
-test('início objetivo, tema persistido, navegação e ausência de overflow', async ({
+test('dashboard persistido, filtro, tema persistido, navegação e ausência de overflow', async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Início', exact: true }),
+    page.getByRole('heading', { name: 'Dashboard', exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('persistidos autorizados');
+  await expect(page.getByRole('note')).toContainText(
+    'Garmin oficial indisponível',
+  );
+  expect(await page.locator('tbody tr').count()).toBeLessThanOrEqual(5);
+  await page.getByRole('button', { name: '7 dias', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Atividades recentes', exact: true }),
+    page.getByRole('button', { name: '7 dias', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('tbody tr').count()).toBeLessThanOrEqual(5);
+  await page.getByRole('button', { name: '30 dias', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: '30 dias', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Interpretação por IA adiada',
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Criar treino · em breve' }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole('heading', { name: 'Interpretação por IA adiada' }),
-  ).toHaveCount(0);
+  ).toBeDisabled();
   const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
   await skip.focus();
   await page.keyboard.press('Enter');

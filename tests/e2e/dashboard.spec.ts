@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 // Exercita hidratação com navegador em fuso diferente do servidor UTC.
 test.use({ timezoneId: 'America/Sao_Paulo' });
-test('início: listas persistidas, links, falha parcial e retirada responsiva', async ({
+test('dashboard: indicadores persistidos, filtros, links, falha parcial e retirada responsiva', async ({
   page,
   browser,
 }, info) => {
@@ -115,28 +115,69 @@ test('início: listas persistidas, links, falha parcial e retirada responsiva', 
       .toBe('completed');
 
     await page.goto('/');
+    await expect(page.getByTestId('dashboard-athletes')).toHaveText(
+      String(baseline.athletes.total + 1),
+    );
+    await expect(page.getByTestId('dashboard-activities')).toHaveText(
+      String(baseline.activities.total + 1),
+    );
+    await expect(
+      page.getByRole('heading', {
+        name: 'Interpretação por IA adiada',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: 'Criar treino · em breve',
+        exact: true,
+      }),
+    ).toBeDisabled();
     const snapshot = await (await page.request.get('/api/dashboard')).json();
-    expect(snapshot.athletes.total).toBe(baseline.athletes.total + 1);
-    expect(snapshot.activities.total).toBe(baseline.activities.total + 1);
+    expect(snapshot.activities.items.length).toBeLessThanOrEqual(5);
+    expect(
+      snapshot.athletes.items.some((a: { id: string }) => a.id === athlete.id),
+    ).toBe(true);
     const recent = page.getByRole('region', {
-      name: 'Atividades recentes',
+      name: 'Atividades persistidas recentes',
       exact: true,
     });
-    await expect(recent.locator('li')).toHaveCount(
+    await expect(recent.locator('tbody tr')).toHaveCount(
       snapshot.activities.items.length,
     );
     const first = snapshot.activities.items[0];
     await recent.locator(`a[href="/atividades/${first.id}"]`).click();
     await expect(page).toHaveURL(`/atividades/${first.id}`);
+    await page.goto('/');
+    await page.getByRole('button', { name: '7 dias', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: 'Sua avaliação', exact: true }),
-    ).toBeVisible();
-    await page.goto('/?period=7&sport=swimming');
+      page.getByRole('button', { name: '7 dias', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await page
+      .getByRole('combobox', { name: 'Modalidade', exact: true })
+      .selectOption('swimming');
+    await page
+      .getByRole('button', { name: 'Aplicar modalidade', exact: true })
+      .click();
     const swimming = await (
       await page.request.get('/api/dashboard?period=7&sport=swimming')
     ).json();
-    await expect(recent.locator('li')).toHaveCount(
-      swimming.activities.items.length,
+    await expect(page.getByTestId('dashboard-activities')).toHaveText(
+      String(swimming.activities.total),
+    );
+    await page
+      .getByRole('link', { name: 'Ver análises →', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/analise-esportiva\?/);
+    expect(new URL(page.url()).searchParams.get('sport')).toBe('swimming');
+    expect(new URL(page.url()).searchParams.get('from')).toBe(
+      swimming.filters.from,
+    );
+    expect(new URL(page.url()).searchParams.get('to')).toBe(
+      swimming.filters.to,
+    );
+    await expect(page.locator('tbody tr')).toHaveCount(
+      Math.min(swimming.activities.total, 20),
     );
     await page.goto('/?period=7&sport=running');
     const running = await (
@@ -150,18 +191,24 @@ test('início: listas persistidas, links, falha parcial e retirada responsiva', 
         body: JSON.stringify({ message: 'Falha sintética de atualização.' }),
       }),
     );
-    await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Atualizar dashboard', exact: true })
+      .click();
     await expect(
-      page.getByRole('alert').filter({ hasText: 'última consulta' }),
+      page
+        .getByRole('alert')
+        .filter({ hasText: 'última consulta bem-sucedida' }),
     ).toBeVisible();
-    await expect(recent.locator('li')).toHaveCount(
-      running.activities.items.length,
+    await expect(page.getByTestId('dashboard-activities')).toHaveText(
+      String(running.activities.total),
     );
     await page.unroute(match);
-    await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Atualizar dashboard', exact: true })
+      .click();
     await expect(
-      page.getByRole('button', { name: 'Atualizar', exact: true }),
-    ).toBeEnabled();
+      page.getByRole('status').filter({ hasText: 'Dashboard atualizado.' }),
+    ).toBeVisible();
     expect(
       await page.evaluate(
         () =>
@@ -181,9 +228,12 @@ test('início: listas persistidas, links, falha parcial e retirada responsiva', 
     });
     await page.goto('/?period=invalid');
     await expect(
-      page.getByRole('alert').filter({ hasText: 'Filtros inválidos' }),
-    ).toContainText('Filtros inválidos');
-    await expect(recent).toHaveCount(0);
+      page.getByRole('heading', {
+        name: 'Dashboard indisponível',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByTestId('dashboard-activities')).toHaveCount(0);
     expect((await student.request.get('/api/dashboard')).status()).toBe(401);
     expect(
       (
@@ -222,11 +272,11 @@ test('início: listas persistidas, links, falha parcial e retirada responsiva', 
       ).status(),
     ).toBe(201);
     await page.goto('/');
-    const after = await (await page.request.get('/api/dashboard')).json();
-    expect(after.activities.total).toBe(baseline.activities.total);
-    expect(after.athletes.total).toBe(baseline.athletes.total + 1);
-    await expect(recent.locator('li')).toHaveCount(
-      after.activities.items.length,
+    await expect(page.getByTestId('dashboard-activities')).toHaveText(
+      String(baseline.activities.total),
+    );
+    await expect(page.getByTestId('dashboard-athletes')).toHaveText(
+      String(baseline.athletes.total + 1),
     );
     const ended = await (await page.request.get('/api/dashboard')).json();
     expect(

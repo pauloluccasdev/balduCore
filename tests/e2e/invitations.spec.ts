@@ -1,4 +1,3 @@
-import { openTools } from './disclosures';
 import { test, expect } from '@playwright/test';
 
 test('convite público: verificação demo, aceites, retomada e encerramento sem dashboard', async ({
@@ -10,23 +9,18 @@ test('convite público: verificação demo, aceites, retomada e encerramento sem
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/login');
-  await openTools(page);
   await page
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
-  await openTools(page);
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page
     .getByRole('button', { name: 'Cadastrar aluno', exact: true })
     .click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-  await openTools(page);
   const profile = page.url();
-  await expect(page.locator('.profile-connection')).toBeVisible();
-  await openTools(page);
   await page.getByRole('button', { name: 'Gerar convite de teste' }).click();
   const share = page.getByLabel(
     'Link exclusivo — guarde antes de sair desta página',
@@ -113,10 +107,9 @@ test('convite público: verificação demo, aceites, retomada e encerramento sem
       .getByLabel('Link exclusivo — guarde antes de sair desta página')
       .inputValue();
     await page.goto(profile);
-    await openTools(page);
-    await expect(page.locator('.profile-connection')).toContainText(
-      'Vínculo: Ativo',
-    );
+    await expect(
+      page.getByText('Ativo', { exact: true }).first(),
+    ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Gerar link de encerramento' }),
     ).toBeVisible();
@@ -143,10 +136,9 @@ test('convite público: verificação demo, aceites, retomada e encerramento sem
       student.getByRole('heading', { name: 'Vínculo encerrado.' }),
     ).toBeVisible();
     await page.goto(profile);
-    await openTools(page);
-    await expect(page.locator('.profile-connection')).toContainText(
-      'Vínculo: Encerrado',
-    );
+    await expect(
+      page.getByText('Encerrado', { exact: true }).first(),
+    ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Gerar convite de teste' }),
     ).toHaveCount(0);
@@ -166,13 +158,11 @@ test('convite revogado não inicia jornada e não revela destinatário', async (
   browser,
 }, info) => {
   await page.goto('/login');
-  await openTools(page);
   await page
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
-  await openTools(page);
   const email = `revoked-${info.project.name}-${Date.now()}@example.test`;
   await page
     .getByLabel('Nome completo', { exact: true })
@@ -181,8 +171,6 @@ test('convite revogado não inicia jornada e não revela destinatário', async (
   await page
     .getByRole('button', { name: 'Cadastrar aluno', exact: true })
     .click();
-  await expect(page.locator('.profile-connection')).toBeVisible();
-  await openTools(page);
   await page.getByRole('button', { name: 'Gerar convite de teste' }).click();
   const url = await page
     .getByLabel('Link exclusivo — guarde antes de sair desta página')

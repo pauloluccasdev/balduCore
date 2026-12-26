@@ -6,27 +6,11 @@ Status: SPRINTS 00–06 e 08–11 aprovadas e mescladas no alcance local sintét
 
 Plataforma web exclusiva para treinadores acompanharem alunos e atividades, investigarem métricas e registrarem decisões. O aluno não recebe conta de dashboard: acessa apenas convite público, informa nome e e-mail, aceita acompanhamento e termos aplicáveis, autoriza Garmin e recebe confirmação. Também dispõe de mecanismo público seguro para revogar autorização ou solicitar encerramento do vínculo, sem acesso ao dashboard. O produto poderá atender outros treinadores e assessorias futuramente, sem introduzir organizações, cobrança ou permissões complexas neste MVP.
 
-## Experiência simplificada — autorizada em 26/12/2026
-
-O responsável técnico aprovou reduzir telas, informações e caminhos após a revisão visual. A experiência passa a se organizar por tarefa, sem expor os módulos do backend como navegação.
-
-| Contexto  | Experiência                                                                                                                                                                                              |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Início    | Pendências reais do acompanhamento e atividades recentes, em duas listas. Sem indicadores decorativos, blocos de funcionalidades futuras ou mensagens técnicas repetidas.                                |
-| Alunos    | Busca e lista. Cadastro recolhido até necessário. Perfil abre pelo histórico de atividades; convite, conexão Garmin, edição, avaliações anteriores e FIT de teste ficam sob demanda.                     |
-| Atividade | Uma página para métricas, ritmo, eventos e observações. Demais gráficos, comparação de trechos, splits, evidências, avaliação detalhada, histórico e dados recebidos continuam acessíveis por expansões. |
-
-Sidebar: apenas **Início** e **Alunos**, com **Configurações** no rodapé. Atividade é acessada no contexto do aluno ou das listas de trabalho. IA e Planejamento saem da navegação enquanto indisponíveis; continuam no roadmap. Um aviso compacto mantém explícito o modo sintético.
-
-Rotas antigas de análise e feedback por atividade redirecionam para `/atividades/:id`, com `#avaliacao` quando pertinente. Índice de análises leva ao histórico de atividades; monitoramento passa a ser histórico dentro do Início (`/?view=history`), mantendo filtros, paginação e leitura. Histórico de feedback do aluno retorna ao perfil com paginação. URLs de compatibilidade não representam novos itens de navegação.
-
-A redução é de apresentação, não de segurança ou domínio. Autorização, consentimentos, vínculo, proveniência, dados ausentes, concorrência de edição e registro das avaliações permanecem. Nenhuma migration, integração real ou implementação de login por senha é antecipada. Aceite da experiência final permanece pendente de revisão do responsável técnico.
-
 ## Escopo funcional e critérios de aceitação
 
 | Área           | Entrega e aceite esperado                                                                                                                                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard      | Início com pendências e atividades recentes autorizadas; estados vazio, desatualizado e erro. Indicadores continuam disponíveis no domínio, sem cards decorativos na navegação principal.                                       |
+| Dashboard      | Resumo de alunos, Garmin, atividades recentes, eventos, insights e indicadores derivados dos dados autorizados; estados vazio, parcial e erro.                                                                                  |
 | Alunos         | Busca, filtros, perfil, vínculo, conexão, histórico e acesso a análises; nenhum acesso cruzado entre coaches.                                                                                                                   |
 | Convites       | Link individual compartilhável manualmente pelo WhatsApp; expiração, revogação, consumo único e associação verificável ao aluno previsto.                                                                                       |
 | Página pública | Nome/e-mail, aceites separados, autorização oficial, confirmação e retomada segura após falha; mecanismo seguro de revogação/solicitação de encerramento; nenhuma navegação para dashboard.                                     |
@@ -35,7 +19,7 @@ A redução é de apresentação, não de segurança ou domínio. Autorização,
 | Análise        | Séries disponíveis de ritmo, FC, cadência e elevação; splits, segmentos, seleção de km/intervalos, eventos, AI contextual e observações. Ausência de amostras não produz gráfico fictício.                                      |
 | IA             | Perguntas e comparação histórica apenas sobre dados autorizados; evidências, hipóteses explícitas e resposta de insuficiência de dados.                                                                                         |
 | Feedback       | Observações, validação/rejeição de insights, decisões técnicas e histórico autoral; não atribuir sensações não informadas ao aluno.                                                                                             |
-| Monitoramento  | Pendências no Início e histórico contextual com atividades, análises, eventos e falhas; filtros, leitura e acesso ao recurso autorizado preservados.                                                                            |
+| Monitoramento  | Novas atividades, análises concluídas, eventos, erros e pendências; leitura por treinador e acesso ao recurso autorizado.                                                                                                       |
 | Configurações  | Conta, autorização, conexão Garmin, última sincronização, erros e desconexão.                                                                                                                                                   |
 
 ## Fora do escopo
@@ -44,7 +28,7 @@ Pagamentos, assinaturas, finanças, aplicativo nativo, portal completo do aluno,
 
 ## Referências visuais — inspecionadas
 
-Na inspeção inicial o repositório continha somente `.git`; as imagens estavam fora dele. Após o usuário informar o caminho Windows, o ZIP foi localizado em `/mnt/c/Users/Paulo Lucas/Downloads/Plataforma de Inteligência Esportiva — Protótipo-png.zip`. As oito imagens foram inspecionadas individualmente e, a pedido do usuário, copiadas sem alteração para [docs/design/references](../design/references/). Esses PNGs foram a fonte visual inicial e continuam preservados para consulta dos fluxos. A direção estética vigente segue a reformulação autorizada em 26/12, descrita no [design system](../design/design-system.md). O ZIP original foi preservado; a implementação não depende de seu caminho externo.
+Na inspeção inicial o repositório continha somente `.git`; as imagens estavam fora dele. Após o usuário informar o caminho Windows, o ZIP foi localizado em `/mnt/c/Users/Paulo Lucas/Downloads/Plataforma de Inteligência Esportiva — Protótipo-png.zip`. As oito imagens foram inspecionadas individualmente e, a pedido do usuário, copiadas sem alteração para [docs/design/references](../design/references/). Esses PNGs versionáveis são a fonte de verdade visual para o design system e os layouts do sistema. O ZIP original foi preservado; a implementação não depende de seu caminho externo.
 
 SHA-256 do ZIP: `58f179ab942d26aa3059492c8a97bacffa615a5426fd1ebd752045f9f8079b1b`.
 

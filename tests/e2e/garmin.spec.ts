@@ -1,4 +1,3 @@
-import { openTools } from './disclosures';
 import { test, expect } from '@playwright/test';
 test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqueia conexão', async ({
   page,
@@ -8,13 +7,11 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/login');
-  await openTools(page);
   await page
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
-  await openTools(page);
   const name = `Aluno mock ${info.project.name} ${Date.now()}`;
   const email = `mock-${info.project.name}-${Date.now()}@example.test`;
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
@@ -23,7 +20,6 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
     .getByRole('button', { name: 'Cadastrar aluno', exact: true })
     .click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-  await openTools(page);
   const profile = page.url();
   const athleteId = new URL(profile).pathname.split('/').at(-1)!;
   await page.getByRole('button', { name: 'Gerar convite de teste' }).click();
@@ -54,7 +50,7 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
       .click();
   }
   async function simulate(scenario: string) {
-    const details = page.locator('details.consent-document').filter({
+    const details = page.locator('details').filter({
       has: page.getByText('Ferramentas de teste local', { exact: true }),
     });
     if (
@@ -122,7 +118,6 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
       student.getByRole('heading', { name: 'Conexão simulada autorizada.' }),
     ).toBeVisible();
     await page.goto(profile);
-    await openTools(page);
     await expect(
       page.getByText('Conectada · simulação', { exact: true }).first(),
     ).toBeVisible();
@@ -184,7 +179,6 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
       page.getByText('Mock local — dados sintéticos', { exact: true }),
     ).toBeVisible();
     await page.goto(profile);
-    await openTools(page);
     await page
       .getByLabel('Confirmo a desconexão simulada.', { exact: false })
       .check();

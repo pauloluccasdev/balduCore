@@ -37,12 +37,12 @@ export default async function Athletes({
         <div>
           <h1>Alunos</h1>
           <p className="subtitle">
-            Abra um aluno para acompanhar suas atividades.
+            Gerencie seus alunos e acompanhe o estado do vínculo.
           </p>
         </div>
         <ThemeToggle />
       </header>
-      <div className="profile-stack simple-students">
+      <div className="students-layout">
         <Card title="Seus alunos" aside={<Badge>{data.total} alunos</Badge>}>
           <form className="athlete-filters" action="/alunos">
             <label>
@@ -146,7 +146,7 @@ export default async function Athletes({
             )}
           </nav>
         </Card>
-        <Card title="Cadastrar aluno" collapsible>
+        <Card title="Cadastrar aluno">
           <AthleteForm />
         </Card>
       </div>

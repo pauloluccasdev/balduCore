@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 export const metadata: Metadata = {
-  title: 'BalduTraining — BalduCore',
+  title: 'Dashboard | BalduTraining — BalduCore',
   description:
     'Ambiente demonstrativo da plataforma esportiva BalduCore. Sem conexão Garmin ativa.',
   robots: { index: false, follow: false },

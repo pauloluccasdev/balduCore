@@ -52,7 +52,7 @@ export async function AthleteFeedbackHistory({
             {data.items.map((item) => (
               <tr key={item.activityId}>
                 <td>
-                  <Link href={`/atividades/${item.activityId}#avaliacao`}>
+                  <Link href={`/atividades/${item.activityId}/feedback`}>
                     {sports[item.activity.sport] ?? item.activity.sport} ·{' '}
                     {new Date(item.activity.startedAt).toLocaleString('pt-BR', {
                       timeZone: 'UTC',
@@ -78,7 +78,7 @@ export async function AthleteFeedbackHistory({
           {page > 1 && (
             <Link
               className="button"
-              href={`/alunos/${athleteId}?feedbackPage=${page - 1}`}
+              href={`/alunos/${athleteId}/feedback?page=${page - 1}`}
             >
               Anterior
             </Link>
@@ -87,7 +87,7 @@ export async function AthleteFeedbackHistory({
           {page * 20 < data.total && (
             <Link
               className="button"
-              href={`/alunos/${athleteId}?feedbackPage=${page + 1}`}
+              href={`/alunos/${athleteId}/feedback?page=${page + 1}`}
             >
               Próxima
             </Link>

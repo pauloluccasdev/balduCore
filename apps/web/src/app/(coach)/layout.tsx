@@ -14,8 +14,9 @@ export default async function CoachLayout({
       <SessionBar name={coach.name} />
       {mode === 'demo' && (
         <div className="demo-session-banner" role="note">
+          <strong>Conta fictícia · Modo demonstração</strong>
           <span>
-            Demonstração · Conta fictícia e dados de teste. Garmin simulado.
+            Sem login Google. Todos os cadastros desta conta são dados de teste.
           </span>
         </div>
       )}

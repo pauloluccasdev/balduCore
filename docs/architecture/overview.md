@@ -2,10 +2,6 @@
 
 Status: arquitetura-base aprovada; SPRINTS 00–06 e 08–11 mescladas no alcance local sintético, e SPRINT 07 adiada como DT-IA-01. Revisão manual do piloto autorizada; CI bloqueado pela credencial. Atualização: 2026-11-19. Decisões: [ADR-001](../decisions/adr-001-stack.md) e [ADR-004](../decisions/adr-004-garmin-processing.md).
 
-## Organização atual da experiência — 26/12/2026
-
-A simplificação aprovada concentra navegação em Início e Alunos, com Configurações no rodapé. A página de atividade compõe análise e avaliação como seções, mantendo detalhes técnicos sob demanda. Rotas antigas redirecionam para os contextos consolidados. Os limites dos módulos e a API permanecem independentes dessa apresentação; não há mudança de domínio ou persistência. Ver [experiência simplificada](../product/mvp-01.md#experiência-simplificada--autorizada-em-26122026) e [design system](../design/design-system.md). As seções históricas abaixo registram a evolução anterior das telas.
-
 ## Diagnóstico
 
 Na SPRINT 00, o repositório tinha somente documentação e oito PNGs; o PR #1 foi mesclado em main. Na SPRINT 01, a branch `sprint/01-fundacao` adicionou aplicações web/API, configuração Prisma, Compose, testes, README e modelo de CI. Não existem autenticação, tabelas de negócio ou integração externa implementadas. O CI ainda não está ativo: a credencial de publicação não permite criar workflows.
