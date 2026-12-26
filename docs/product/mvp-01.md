@@ -22,6 +22,14 @@ Plataforma web exclusiva para treinadores acompanharem alunos e atividades, inve
 | Monitoramento  | Novas atividades, análises concluídas, eventos, erros e pendências; leitura por treinador e acesso ao recurso autorizado.                                                                                                       |
 | Configurações  | Conta, autorização, conexão Garmin, última sincronização, erros e desconexão.                                                                                                                                                   |
 
+## Ampliação autorizada — TrainingPeaks e treino para vários alunos
+
+Em 26/12/2026, o responsável técnico autorizou avançar o discovery de uma entrega que reúna seleção de atletas TrainingPeaks, associação/criação de alunos locais, leitura conjunta com Garmin e criação de um treino para vários destinatários. Leitura e criação devem ser entregues juntas; não se trata de autorização geral para todo o MVP 2.
+
+Proposta: um único cadastro por aluno/treinador, associações separadas por fonte e seleção explícita de quem terá dados lidos. O treinador confirma criar cadastro ou associar a existente; ausência de e-mail permanece pendência, sem inventar identidade ou ativar vínculo/consentimento. No planejamento, criar estrutura comum versionada, selecionar vários alunos, revisar metas/data por aluno e acompanhar publicação individual. Não gerar prescrição autônoma por IA nem publicar automaticamente no ecossistema Garmin.
+
+Ainda não implementado. [ADR-013](../decisions/adr-013-trainingpeaks-planning.md) e [fluxos TrainingPeaks](../integrations/trainingpeaks.md) detalham alternativas, critérios e gate antes de código/migration. Acesso à conta de teste foi comprovado, mas coleta e publicação não foram validadas. Uso real de automação e dados continuam condicionados às autorizações aplicáveis.
+
 ## Fora do escopo
 
 Pagamentos, assinaturas, finanças, aplicativo nativo, portal completo do aluno, biblioteca avançada, prescrição completa, envio de treinos Garmin e comparação avançada prescrito/executado. MVP 2 não demanda entidades ou endpoints antecipados.

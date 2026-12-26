@@ -185,3 +185,9 @@ SPRINT 10 aprovada e mesclada; plano de qualidade no [ADR-011](../decisions/adr-
 ## SPRINT 11 — qualidade em revisão
 
 ADR-011 aprovado para piloto técnico local sintético. Ensaio isolado de migrations/backup/restore, verificação de conteúdo cifrado/fila, medições delimitadas, sanitização de erros e melhorias de foco/tabelas estão implementados em revisão no PR #13. Ver [operação e evidências](../operations/pilot.md). Arquitetura/contratos de domínio preservados, sem fornecedor/dependência/migration nova. CI autorizado tem publicação bloqueada pelo escopo da credencial; template preparado não é CI executado. Nenhum deploy ou uso real autorizado; IA DT-IA-01 e políticas/integrações reais continuam pendentes.
+
+## Ampliação proposta — TrainingPeaks e planejamento em lote (26/12/2026)
+
+Direção funcional autorizada; mudanças arquiteturais em revisão no [ADR-013](../decisions/adr-013-trainingpeaks-planning.md). Preservar o monólito, banco e fila existentes, com processo de navegador isolado por treinador. Seleção/associação de atletas, dados de origem e treino versionado com atribuições individuais são casos de uso da aplicação; seletores e sessão externa pertencem ao adapter. Requisição HTTP cria intenção autorizada, nunca executa um lote longo de navegação ou aceita seletores arbitrários do frontend.
+
+Activity atualmente depende de GarminConnection e fontes restritas. A nova fonte exige revisão explícita de persistência e elegibilidade, sem fabricar conexão Garmin nem unir dados por nome/data aproximada. Não há migration, endpoint, schema ou nova dependência nesta proposta. Operação distribuída para treinadores remotos e persistência de sessão produtiva ainda precisam de decisão, sem prometer SaaS pronto. Detalhes em [integração TrainingPeaks](../integrations/trainingpeaks.md).

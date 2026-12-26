@@ -1,5 +1,7 @@
 # BalduCore — roadmap técnico
 
+Atualização de 26/12/2026: discovery da frente TrainingPeaks + planejamento em lote autorizado; proposta de SPRINT 12 abaixo. Leitura e criação na mesma entrega, com decisões de domínio/integração em revisão. Sprints anteriores permanecem com seus limites; IA e integrações produtivas não foram desbloqueadas.
+
 Status: SPRINTS 00–06 aprovadas e mescladas em main; login fictício local mantido e Google real adiado. SPRINT 07 adiada por decisão do responsável técnico em 19/11/2026; IA registrada como débito técnico DT-IA-01, sem implementação ou fornecedor aprovado. SPRINT 08 aprovada e mesclada no PR #10. SPRINT 09 aprovada e mesclada no PR #11. SPRINT 10 aprovada e mesclada no PR #12. SPRINT 11 aprovada e mesclada no PR #13; piloto local sintético e CI autorizado, mas publicação do workflow bloqueada pela credencial GitHub. Garmin oficial permanece bloqueada por dependência externa. Atualização: 2026-11-19.
 
 Uma branch por sprint (`sprint/NN-descricao`), PR para main e nenhuma passagem automática à próxima sprint. Apresentar problema, plano, decisões/trade-offs e aceite antes de implementar. Encerrar com revisão, testes/resultados, limitações e documentação atualizada; merge requer autorização. O PR da SPRINT 00 não equivale a aprovação arquitetural.
@@ -295,3 +297,15 @@ Agent Browser em pnpm dev: novo aluno fictício, aceites, mock, upload de FIT de
 ## Atualização do PR #14 após merge do PR #15 — 2026-12-21
 
 Main incorporada à branch sprint/11-validacao-piloto para resolver conflitos documentais em docs/operations/pilot.md e docs/roadmap.md. Preservados os registros da revisão móvel e das correções FIT/mock, sem substituir um histórico pelo outro. Código da API permanece idêntico à main; correção CSS e testes de overflow do PR #14 permanecem os mesmos. Atualização somente da branch do PR, sem merge direto em main.
+
+## SPRINT 12 proposta — TrainingPeaks e planejamento para vários alunos
+
+Estado: discovery autorizado e documentação em revisão; implementação de domínio/migration ainda não iniciada. Branch sprint/12-trainingpeaks-planejamento criada de origin/main em worktree separado, preservando a aplicação local e os PRs #16/#17. O usuário pediu leitura e criação na mesma etapa, seleção explícita dos alunos e aproveitamento conjunto de Garmin/TrainingPeaks. Isso antecipa somente a parte delimitada de planejamento descrita no ADR-013; não abre todo o MVP 2.
+
+Entregas propostas: catálogo mínimo de atletas externos com busca/seleção; criar ou associar aluno local mediante confirmação; aceites/seleção/estado das fontes independentes; resultados normalizados e duplicidade tratada; editor mínimo de treino estruturado versionado; atribuição para vários alunos com prévia individual; publicação pelo provider e conferência por destinatário; falha parcial/reconciliação sem retries cegos. Sem geração de treinos por IA, novo microsserviço, cobrança, biblioteca avançada ou envio Garmin.
+
+Checkpoints da mesma entrega: (A) prova sintética de leitura e publicação com conteúdo/destino revisados; (B) domínio e implementação após revisão do [ADR-013](decisions/adr-013-trainingpeaks-planning.md); (C) testes integrados e aceite do responsável técnico. Nenhum checkpoint é automaticamente marcado concluído. Fluxos e testes em [TrainingPeaks](integrations/trainingpeaks.md).
+
+Achados: acesso autenticado à conta de treinador, calendário/biblioteca e atleta de exemplo comprovados. Nenhum treino criado/publicado nem dados importados. Activity ainda tem FK GarminConnection e filtros garmin_mock/manual_fit; expansão exige migration e regressões de Garmin/FIT/análise/feedback/dashboard. Credenciais de teste ficaram no .env ignorado da pasta original, sem cópia para o worktree ou Git.
+
+Pendências: aprovar cadastro único/associações, registros de fonte/correlação, versão imutável/atribuição e execução serializada por conexão; confirmar permissões para automação, ciclo de consentimento por fonte, contrato efetivo da interface e operação das sessões. Não declarar API oficial, criação em lote, sincronização completa ou operação com dados reais como entregues. Validação desta preparação é documental; testes de produto anteriores não são apresentados como nova execução.

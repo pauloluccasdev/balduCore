@@ -130,3 +130,15 @@ Alunos/conexões são atuais, esportes usam início UTC e pendências usam atual
 ## Preparação da SPRINT 11
 
 SPRINT 10 aprovada e mesclada; plano de qualidade no [ADR-011](../decisions/adr-011-pilot-readiness.md). A proposta mantém a arquitetura existente e recomenda piloto técnico local com dados sintéticos. Revisões de autorização/UX/operação, ensaio isolado de recuperação e ativação de CI serão delimitados após aprovação. Google real, Garmin oficial, políticas produtivas e IA DT-IA-01 permanecem pendentes; preparação técnica não equivale a autorização para dados reais/deploy ou entrega integral do MVP 1.
+
+## Evolução candidata — TrainingPeaks e treino para vários alunos
+
+Proposta de 26/12/2026, sem alteração de schema. Ver [ADR-013](../decisions/adr-013-trainingpeaks-planning.md).
+
+Athlete continua pertencendo ao treinador e não é duplicado por plataforma. ExternalAthleteLink associa a identidade externa à conta/conexão e ao aluno local, com seleção de leitura e versão; criar cadastro não ativa vínculo ou Garmin. O contrato atual exige e-mail: pedir preenchimento quando ausente, sem fabricar endereço. Não ligar automaticamente identidades por nome/e-mail.
+
+ActivitySourceRecord conserva identidade externa, revisão, proveniência e evidências do dado recebido. Atividade executada interna pode ter registros de mais de uma fonte apenas após correlação confiável; ambiguidade fica explícita, sem total consolidado inflado. Activity hoje depende de GarminConnection: a evolução requer migration/revisão das FKs e consumidores, não uso de conexão fictícia para TrainingPeaks.
+
+PlannedWorkoutVersion representa estrutura congelada, com várias WorkoutAssignments. Cada atribuição pertence a um aluno, preserva data/fuso e metas finais/zonas próprias; mudar o rascunho não altera snapshots publicados. Execução observada e prescrição são entidades diferentes, com associação opcional e confirmada quando ambígua.
+
+PublicationIntent/Attempt registra intenção por atribuição/versão/destino, tentativas e resultado verificado. Uma atribuição pode ter várias tentativas, mas uma resposta incerta não autoriza outra escrita. Conexão externa pertence ao coach; FKs/ownership impedem lote misturar alunos de outro treinador. Conceitos e cardinalidades ainda dependem de aprovação antes de virar tabelas.
