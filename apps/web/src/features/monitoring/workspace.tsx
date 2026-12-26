@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Card, MetricCard, Badge } from '../../components/ui';
+import { Card, Badge } from '../../components/ui';
 import { ThemeToggle } from '../../components/theme-toggle';
 import { mutate } from '../../lib/client-api';
 import { AthleteFilter } from './athlete-filter';
@@ -26,7 +26,7 @@ export function MonitoringWorkspace({
   const pageHref = (page: number) => {
     const next = new URLSearchParams(query);
     next.set('page', String(page));
-    return `/monitoramento?${next}`;
+    return `/?view=history&${next}#pendencias`;
   };
   async function refresh() {
     const response = await fetch(`/api/monitoring?${query}`, {
@@ -89,65 +89,75 @@ export function MonitoringWorkspace({
       <header className="page-header">
         <div>
           <p className="eyebrow">ACOMPANHAMENTO ESPORTIVO</p>
-          <h1>Central de Monitoramento</h1>
+          <Link className="small muted" href="/">
+            ← Início
+          </Link>
+          <h1 id="pendencias">Histórico do acompanhamento</h1>
           <p className="subtitle">
             Atividades, análises e pendências que merecem sua atenção.
           </p>
         </div>
         <ThemeToggle />
       </header>
-      <p className="muted small">
-        Leitura não significa resolução. Eventos esportivos são observações
-        determinísticas, sem causa ou diagnóstico atribuídos.
-      </p>
-      <form className="activity-filters monitoring-filters" method="get">
-        <AthleteFilter
-          initial={options}
-          selectedId={filters.athleteId ?? ''}
-          refreshToken={data?.queriedAt ?? ''}
-        />
-        <label>
-          Categoria
-          <select name="type" defaultValue={filters.type ?? ''}>
-            <option value="">Todas as categorias</option>
-            {Object.entries(labels).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Leitura
-          <select name="read" defaultValue={filters.read ?? 'all'}>
-            <option value="all">Todos</option>
-            <option value="unread">Não lidos</option>
-            <option value="read">Lidos</option>
-          </select>
-        </label>
-        <label>
-          Estado
-          <select name="state" defaultValue={filters.state ?? 'all'}>
-            <option value="all">Todos</option>
-            <option value="active">Ativos</option>
-            <option value="resolved">Resolvidos / contexto anterior</option>
-          </select>
-        </label>
-        <label>
-          De (UTC)
-          <input type="date" name="from" defaultValue={filters.from ?? ''} />
-        </label>
-        <label>
-          Até (UTC)
-          <input type="date" name="to" defaultValue={filters.to ?? ''} />
-        </label>
-        <button type="submit" className="button primary">
-          Aplicar filtros
-        </button>
-        <Link className="button" href="/monitoramento">
-          Limpar filtros
-        </Link>
-      </form>
+      <details
+        className="history-filters"
+        open={new URLSearchParams(query).size > 0}
+      >
+        <summary>Filtrar histórico</summary>
+        <form
+          className="activity-filters monitoring-filters"
+          method="get"
+          action="/"
+        >
+          <AthleteFilter
+            initial={options}
+            selectedId={filters.athleteId ?? ''}
+            refreshToken={data?.queriedAt ?? ''}
+          />
+          <label>
+            Categoria
+            <select name="type" defaultValue={filters.type ?? ''}>
+              <option value="">Todas as categorias</option>
+              {Object.entries(labels).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Leitura
+            <select name="read" defaultValue={filters.read ?? 'all'}>
+              <option value="all">Todos</option>
+              <option value="unread">Não lidos</option>
+              <option value="read">Lidos</option>
+            </select>
+          </label>
+          <label>
+            Estado
+            <select name="state" defaultValue={filters.state ?? 'all'}>
+              <option value="all">Todos</option>
+              <option value="active">Ativos</option>
+              <option value="resolved">Resolvidos / contexto anterior</option>
+            </select>
+          </label>
+          <label>
+            De (UTC)
+            <input type="date" name="from" defaultValue={filters.from ?? ''} />
+          </label>
+          <label>
+            Até (UTC)
+            <input type="date" name="to" defaultValue={filters.to ?? ''} />
+          </label>
+          <button type="submit" className="button primary">
+            Aplicar filtros
+          </button>
+          <Link className="button" href="/monitoramento">
+            Limpar filtros
+          </Link>
+          <input type="hidden" name="view" value="history" />
+        </form>
+      </details>
       <div className="monitoring-toolbar">
         <button
           className="button"
@@ -179,25 +189,8 @@ export function MonitoringWorkspace({
       )}
       {data ? (
         <>
-          <section
-            className="metrics-grid monitoring-metrics"
-            aria-label="Indicadores da central filtrada"
-          >
-            <MetricCard label="Itens" description="Resultado dos filtros">
-              {data.total}
-            </MetricCard>
-            <MetricCard label="Não lidos" description="Nos mesmos filtros">
-              {data.unread}
-            </MetricCard>
-            <MetricCard
-              label="Pendências ativas"
-              description="Falhas e ausência de feedback"
-            >
-              {data.pending}
-            </MetricCard>
-          </section>
           <Card
-            title="Acompanhamento do treinador"
+            title="Histórico"
             aside={<Badge>{data.items.length} nesta página</Badge>}
           >
             {!data.items.length ? (

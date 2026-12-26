@@ -259,11 +259,14 @@ export function Charts({
   workspace,
   range,
   onPoint,
+  compact = false,
 }: {
+  compact?: boolean;
   workspace: Workspace;
   range: [number, number] | null;
   onPoint: (x: number) => void;
 }) {
+  const Secondary = compact ? 'details' : 'div';
   return (
     <>
       <Chart
@@ -272,7 +275,10 @@ export function Charts({
         range={range}
         onPoint={onPoint}
       />
-      <div className="analysis-secondary">
+      <Secondary
+        className={compact ? 'secondary-charts' : 'analysis-secondary'}
+      >
+        {compact && <summary>Frequência cardíaca, cadência e elevação</summary>}
         {workspace.series.channels.slice(1).map((channel) => (
           <Chart
             key={channel.channel}
@@ -282,7 +288,7 @@ export function Charts({
             onPoint={onPoint}
           />
         ))}
-      </div>
+      </Secondary>
     </>
   );
 }

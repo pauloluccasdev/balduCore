@@ -79,10 +79,13 @@ function RevisionView({ item }: { item: Revision }) {
 export function FeedbackEditor({
   initial,
   initialHistory,
+  embedded = false,
 }: {
   initial: FeedbackWorkspace;
   initialHistory: History;
+  embedded?: boolean;
 }) {
+  const Container = embedded ? 'section' : 'main';
   const [data, setData] = useState(initial);
   const [draft, setDraft] = useState<FeedbackContent>(initial.content);
   const [version, setVersion] = useState(initial.version);
@@ -116,6 +119,18 @@ export function FeedbackEditor({
         event.target instanceof Element
           ? event.target.closest('a[href]')
           : null;
+      if (target) {
+        const destination = new URL(
+          target.getAttribute('href') ?? '',
+          window.location.href,
+        );
+        if (
+          destination.origin === window.location.origin &&
+          destination.pathname === window.location.pathname &&
+          destination.search === window.location.search
+        )
+          return;
+      }
       if (
         target &&
         !window.confirm('Há alterações não salvas. Deseja sair e descartá-las?')
@@ -286,36 +301,59 @@ export function FeedbackEditor({
       setLoading(false);
     }
   }
+  const observations = (
+    <Card title="Observações do treinador">
+      <label className="form-field">
+        Observações
+        <textarea
+          rows={5}
+          maxLength={4000}
+          value={draft.observations}
+          onChange={(e) => update('observations', e.target.value)}
+        />
+      </label>
+    </Card>
+  );
   const disabled = busy || loading;
   return (
-    <main className="main-content" id="dashboard" tabIndex={-1}>
-      <header className="page-header">
-        <div>
-          <Link
-            className="muted small"
-            href={`/alunos/${data.activity.athleteId}`}
-          >
-            ← Perfil do aluno
-          </Link>
-          <h1>Feedback do treinador</h1>
-          <p className="subtitle">
-            Registre observações, avalie os eventos e documente suas decisões.
-          </p>
-        </div>
-        <ThemeToggle />
-      </header>
-      <nav className="feedback-links" aria-label="Contexto do feedback">
-        <Link className="button" href={`/atividades/${data.activity.id}`}>
-          Ver atividade
-        </Link>
-        <Link
-          className="button"
-          href={`/analise-esportiva/${data.activity.id}`}
-        >
-          Abrir análise esportiva →
-        </Link>
-      </nav>
-      {data.activity.isSynthetic && (
+    <Container
+      className={embedded ? 'embedded-feedback' : 'main-content'}
+      id={embedded ? 'avaliacao' : 'dashboard'}
+      tabIndex={-1}
+    >
+      {embedded && <h2 className="section-title">Sua avaliação</h2>}
+      {!embedded && (
+        <>
+          <header className="page-header">
+            <div>
+              <Link
+                className="muted small"
+                href={`/alunos/${data.activity.athleteId}`}
+              >
+                ← Perfil do aluno
+              </Link>
+              <h1>Feedback do treinador</h1>
+              <p className="subtitle">
+                Registre observações, avalie os eventos e documente suas
+                decisões.
+              </p>
+            </div>
+            <ThemeToggle />
+          </header>
+          <nav className="feedback-links" aria-label="Contexto do feedback">
+            <Link className="button" href={`/atividades/${data.activity.id}`}>
+              Ver atividade
+            </Link>
+            <Link
+              className="button"
+              href={`/analise-esportiva/${data.activity.id}`}
+            >
+              Abrir análise esportiva →
+            </Link>
+          </nav>
+        </>
+      )}
+      {!embedded && data.activity.isSynthetic && (
         <p className="demo-notice">
           Atividade sintética de teste · {sources[data.activity.source]}
         </p>
@@ -331,7 +369,9 @@ export function FeedbackEditor({
           : message ||
             (hasChanges
               ? 'Há alterações não salvas.'
-              : 'Sem alterações locais.')}
+              : embedded
+                ? ''
+                : 'Sem alterações locais.')}
       </p>
       {data.obsolete && (
         <Card title="Contexto atualizado">
@@ -362,45 +402,50 @@ export function FeedbackEditor({
         <legend className="sr-only">Diário e avaliação da atividade</legend>
         <div className="feedback-layout">
           <div className="profile-stack">
-            <Card
-              title={`${sports[data.activity.sport] ?? data.activity.sport} · ${data.activity.athleteName}`}
-              aside={
-                <Badge>
-                  {version
-                    ? `Diário · revisão ${version}`
-                    : 'Diário não iniciado'}
-                </Badge>
-              }
-            >
-              <p className="muted small">
-                {new Date(data.activity.startedAt).toLocaleString('pt-BR', {
-                  timeZone: 'UTC',
-                })}{' '}
-                UTC · Revisão da atividade {data.activity.revision}
-              </p>
-              <div className="feedback-metrics">
-                <MetricCard label="Distância">
-                  {formatNumber(
-                    data.activity.distanceMeters === null
-                      ? null
-                      : data.activity.distanceMeters / 1000,
-                    ' km',
-                  )}
-                </MetricCard>
-                <MetricCard
-                  label={`Tempo (${basisLabels[data.activity.durationBasis] ?? data.activity.durationBasis})`}
+            {embedded && observations}
+            {!embedded && (
+              <>
+                <Card
+                  title={`${sports[data.activity.sport] ?? data.activity.sport} · ${data.activity.athleteName}`}
+                  aside={
+                    <Badge>
+                      {version
+                        ? `Diário · revisão ${version}`
+                        : 'Diário não iniciado'}
+                    </Badge>
+                  }
                 >
-                  {formatNumber(data.activity.durationSeconds, ' s')}
-                </MetricCard>
-                <MetricCard label="Ritmo médio">
-                  {formatPace(data.activity.paceSecondsPerKm)}
-                </MetricCard>
-                <MetricCard label="FC média">
-                  {formatNumber(data.activity.avgHeartRateBpm, ' bpm')}
-                </MetricCard>
-              </div>
-            </Card>
-            <Card title="Análise da execução">
+                  <p className="muted small">
+                    {new Date(data.activity.startedAt).toLocaleString('pt-BR', {
+                      timeZone: 'UTC',
+                    })}{' '}
+                    UTC · Revisão da atividade {data.activity.revision}
+                  </p>
+                  <div className="feedback-metrics">
+                    <MetricCard label="Distância">
+                      {formatNumber(
+                        data.activity.distanceMeters === null
+                          ? null
+                          : data.activity.distanceMeters / 1000,
+                        ' km',
+                      )}
+                    </MetricCard>
+                    <MetricCard
+                      label={`Tempo (${basisLabels[data.activity.durationBasis] ?? data.activity.durationBasis})`}
+                    >
+                      {formatNumber(data.activity.durationSeconds, ' s')}
+                    </MetricCard>
+                    <MetricCard label="Ritmo médio">
+                      {formatPace(data.activity.paceSecondsPerKm)}
+                    </MetricCard>
+                    <MetricCard label="FC média">
+                      {formatNumber(data.activity.avgHeartRateBpm, ' bpm')}
+                    </MetricCard>
+                  </div>
+                </Card>
+              </>
+            )}
+            <Card title="Análise da execução" collapsible={embedded}>
               <label className="form-field">
                 Como o aluno executou a atividade?
                 <textarea
@@ -414,6 +459,7 @@ export function FeedbackEditor({
             </Card>
             <Card
               title="Pontos de atenção do treino"
+              collapsible={embedded}
               aside={
                 <span className="muted small">{draft.points.length}/20</span>
               }
@@ -553,18 +599,8 @@ export function FeedbackEditor({
                 </article>
               ))}
             </Card>
-            <Card title="Observações do treinador">
-              <label className="form-field">
-                Observações
-                <textarea
-                  rows={5}
-                  maxLength={4000}
-                  value={draft.observations}
-                  onChange={(e) => update('observations', e.target.value)}
-                />
-              </label>
-            </Card>
-            <Card title="Decisões para os próximos treinos">
+            {!embedded && observations}
+            <Card title="Decisões técnicas" collapsible={embedded}>
               <label className="form-field">
                 Decisões técnicas
                 <textarea
@@ -582,6 +618,7 @@ export function FeedbackEditor({
           <div className="profile-stack">
             <Card
               title="Validação dos eventos"
+              collapsible={embedded}
               aside={<Badge>{draft.verdicts.length} avaliados</Badge>}
             >
               <p className="muted small">
@@ -709,11 +746,11 @@ export function FeedbackEditor({
           </span>
           <button
             type="button"
-            className="button primary"
+            className="button primary-button"
             disabled={(!dirty && !confirmed) || unsavedPoint}
             onClick={() => void save()}
           >
-            Salvar diário
+            Salvar avaliação
           </button>
         </div>
       </fieldset>
@@ -727,7 +764,7 @@ export function FeedbackEditor({
           Recarregar versão salva
         </button>
       </div>
-      <Card title="Histórico do diário">
+      <Card title="Histórico de avaliações" collapsible={embedded}>
         {!history.total && (
           <p className="empty-state">Nenhuma revisão salva.</p>
         )}
@@ -813,6 +850,6 @@ export function FeedbackEditor({
           </>
         )}
       </Card>
-    </main>
+    </Container>
   );
 }

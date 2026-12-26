@@ -1,3 +1,4 @@
+import { openTools } from './disclosures';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e comparação responsiva', async ({
@@ -7,6 +8,7 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/login');
+  await openTools(page);
   await page
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
@@ -75,6 +77,7 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
+    await openTools(page);
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
       .setInputFiles({
@@ -114,17 +117,27 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
         return data.analysis?.status;
       })
       .toBe('completed');
-    await page
-      .getByRole('link', { name: 'Análises do aluno →', exact: true })
-      .click();
+    await page.goto(`/atividades/${activityId}`);
+    await expect(page.locator('main')).toHaveCount(1);
+    await expect(page.locator('.desktop-sidebar nav a')).toHaveText([
+      'Início',
+      'Alunos',
+    ]);
     await expect(
-      page.getByRole('heading', { name: 'Análise esportiva', exact: true }),
+      page.getByRole('textbox', { name: 'Observações', exact: true }),
     ).toBeVisible();
-    await page
-      .getByRole('link', { name: 'Analisar atividade →', exact: true })
-      .click();
+    await expect(page.locator('.secondary-charts')).toHaveJSProperty(
+      'open',
+      false,
+    );
     await expect(
-      page.getByRole('heading', { name: 'Contexto da análise', exact: true }),
+      page
+        .locator('.embedded-analysis')
+        .getByRole('heading', { name: 'Comparar trechos', exact: true }),
+    ).toBeVisible();
+    await openTools(page);
+    await expect(
+      page.getByRole('heading', { name: 'Detalhes da análise', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('3 eventos', { exact: true })).toBeVisible();
     for (const chart of [

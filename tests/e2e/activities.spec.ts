@@ -1,3 +1,4 @@
+import { openTools } from './disclosures';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e temas responsivos', async ({
@@ -7,6 +8,7 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/login');
+  await openTools(page);
   await page
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
@@ -83,6 +85,7 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
+    await openTools(page);
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
       .setInputFiles({
@@ -120,12 +123,19 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
         ).json()
       ).status,
     ).toBe('not_connected');
-    await page.getByRole('link', { name: 'Consultar histórico →' }).click();
+    await page.goto(`/atividades?athleteId=${athlete.id}`);
+    await openTools(page);
     await expect(
-      page.getByRole('heading', { name: 'Atividades dos Alunos', exact: true }),
+      page.getByRole('heading', {
+        name: 'Histórico de atividades',
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(
-      page.getByRole('button', { name: new RegExp(name) }),
+      page
+        .locator('.activity-list')
+        .getByRole('link')
+        .filter({ hasText: name }),
     ).toBeVisible();
     await page
       .getByRole('combobox', { name: 'Origem', exact: true })
@@ -133,7 +143,10 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
     await page.getByRole('button', { name: 'Filtrar', exact: true }).click();
     await expect(page).toHaveURL(/source=manual_fit/);
     await expect(
-      page.getByRole('button', { name: new RegExp(name) }),
+      page
+        .locator('.activity-list')
+        .getByRole('link')
+        .filter({ hasText: name }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -150,11 +163,16 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
       fullPage: true,
     });
     await page
-      .getByRole('link', { name: 'Explorar dados', exact: true })
+      .locator('.activity-list')
+      .getByRole('link')
+      .filter({ hasText: name })
+      .first()
       .click();
+    await openTools(page);
     await expect(
-      page.getByRole('heading', { name: `Corrida · ${name}`, exact: true }),
+      page.getByRole('heading', { name: 'Corrida', exact: true }),
     ).toBeVisible();
+    await openTools(page);
     await expect(
       page.getByRole('heading', {
         name: 'Amostras recebidas (3)',

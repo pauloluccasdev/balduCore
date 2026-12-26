@@ -1,3 +1,4 @@
+import { openTools } from './disclosures';
 import { test, expect } from '@playwright/test';
 test('login fictício sem Google, cadastro e isolamento entre contas demo', async ({
   page,
@@ -7,6 +8,7 @@ test('login fictício sem Google, cadastro e isolamento entre contas demo', asyn
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.goto('/login');
+  await openTools(page);
   await expect(
     page.getByRole('link', { name: 'Entrar com Google' }),
   ).toHaveCount(0);
@@ -16,9 +18,12 @@ test('login fictício sem Google, cadastro e isolamento entre contas demo', asyn
     .click();
   await expect(page).toHaveURL('/');
   await expect(
-    page.getByText('Conta fictícia · Modo demonstração'),
+    page.getByText(
+      'Demonstração · Conta fictícia e dados de teste. Garmin simulado.',
+    ),
   ).toBeVisible();
   await page.goto('/alunos');
+  await openTools(page);
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page
@@ -26,8 +31,11 @@ test('login fictício sem Google, cadastro e isolamento entre contas demo', asyn
     .click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(
-    page.getByText('Conta fictícia · Modo demonstração'),
+    page.getByText(
+      'Demonstração · Conta fictícia e dados de teste. Garmin simulado.',
+    ),
   ).toBeVisible();
+  await openTools(page);
   const profile = page.url();
   const api = await page.request.get('/api/auth/session');
   expect((await api.json()).isSynthetic).toBe(true);
@@ -42,12 +50,14 @@ test('login fictício sem Google, cadastro e isolamento entre contas demo', asyn
     .click();
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
+  await openTools(page);
   await page.getByLabel('Buscar aluno').fill(email);
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Nenhum aluno encontrado.' }),
   ).toBeVisible();
   await page.goto(profile);
+  await openTools(page);
   await expect(
     page.getByRole('heading', { name: 'Aluno não encontrado.' }),
   ).toBeVisible();

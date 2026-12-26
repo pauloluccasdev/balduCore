@@ -1826,3 +1826,166 @@ tbody tr:hover {
     animation: none !important;
   }
 }
+
+/* MVP simplificado: listas de trabalho e detalhes sob demanda. */
+.simple-home,
+.simple-profile {
+  max-width: 1500px;
+}
+.work-section {
+  margin: 28px 0;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.section-heading h2,
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+.work-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.work-list li {
+  border-bottom: 1px solid var(--border);
+}
+.work-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 8px;
+  border-radius: var(--radius-control);
+  transition: background var(--ease);
+}
+.work-link:hover {
+  background: var(--control-background);
+}
+.work-link > span {
+  min-width: 0;
+}
+.work-link strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.work-link small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 12px;
+}
+.work-action {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.profile-connection {
+  color: var(--muted);
+}
+.disclosure-card > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  min-height: 32px;
+}
+.disclosure-card > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-card > summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 20px;
+}
+.disclosure-card[open] > summary::after {
+  content: '−';
+}
+.disclosure-card > summary h2 {
+  font-weight: 500;
+}
+.disclosure-body {
+  padding-top: 20px;
+}
+.disclosure-card:not([open]) {
+  padding-block: 12px;
+  box-shadow: none;
+  background: var(--control-background);
+}
+.history-filters {
+  margin-bottom: 20px;
+}
+.history-filters > summary,
+.secondary-charts > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 12px 0;
+}
+.history-filters form {
+  margin-top: 16px;
+}
+.secondary-charts > .card {
+  margin-top: 16px;
+}
+.embedded-analysis .analysis-layout {
+  display: block;
+}
+.embedded-analysis .analysis-context {
+  position: static;
+  margin-top: 16px;
+}
+.embedded-analysis .analysis-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.embedded-analysis .analysis-metrics .metric:nth-child(n + 5) {
+  display: none;
+}
+.embedded-feedback {
+  margin: 32px 0;
+  scroll-margin-top: 24px;
+}
+.embedded-feedback .feedback-layout {
+  display: block;
+}
+.embedded-feedback .feedback-layout > .profile-stack + .profile-stack {
+  margin-top: 18px;
+}
+.embedded-feedback .feedback-layout .profile-stack {
+  gap: 12px;
+}
+.embedded-feedback .section-title {
+  margin-bottom: 16px;
+}
+.embedded-feedback .feedback-save {
+  position: static;
+  margin-top: 16px;
+}
+.demo-session-banner {
+  border-left: 0;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 11px;
+}
+@media (max-width: 767px) {
+  .work-link {
+    gap: 12px;
+    padding-block: 16px;
+  }
+  .embedded-analysis .analysis-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .embedded-feedback {
+    scroll-margin-top: 80px;
+  }
+  .section-heading h2 {
+    font-size: 16px;
+  }
+}

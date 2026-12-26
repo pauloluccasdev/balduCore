@@ -114,7 +114,14 @@ function SegmentCard({
     </div>
   );
 }
-export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
+export function AnalysisWorkspace({
+  initial,
+  embedded = false,
+}: {
+  initial: Workspace;
+  embedded?: boolean;
+}) {
+  const Container = embedded ? 'section' : 'main';
   const [workspace, setWorkspace] = useState(initial),
     [a, setA] = useState<Selection>({ kind: 'time', from: 0, to: 300 }),
     [b, setB] = useState<Selection>({ kind: 'time', from: 300, to: 600 });
@@ -264,38 +271,52 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
   }
   if (!selectionActive) range = null;
   return (
-    <main id="dashboard" className="main-content analysis-page" tabIndex={-1}>
-      <nav className="feedback-links" aria-label="Feedback da atividade">
-        <Link
-          className="button"
-          href={`/atividades/${initial.activity.id}/feedback`}
-        >
-          Feedback do treinador →
-        </Link>
-      </nav>
-      <header className="page-header">
-        <div>
-          <Link
-            className="muted small"
-            href={`/atividades?athleteId=${activity.athleteId}`}
-          >
-            Atividades / {activity.athleteName}
-          </Link>
-          <h1>Análise esportiva</h1>
-          <p className="subtitle">
-            {sports[activity.sport]} ·{' '}
-            {new Date(activity.startedAt).toLocaleString('pt-BR', {
-              timeZone: 'UTC',
-            })}{' '}
-            UTC · {sources[activity.source]}
-          </p>
+    <Container
+      id={embedded ? 'analise' : 'dashboard'}
+      className={
+        embedded
+          ? 'analysis-page embedded-analysis'
+          : 'main-content analysis-page'
+      }
+      tabIndex={-1}
+    >
+      {!embedded && (
+        <>
+          <nav className="feedback-links" aria-label="Feedback da atividade">
+            <Link
+              className="button"
+              href={`/atividades/${initial.activity.id}/feedback`}
+            >
+              Feedback do treinador →
+            </Link>
+          </nav>
+          <header className="page-header">
+            <div>
+              <Link
+                className="muted small"
+                href={`/atividades?athleteId=${activity.athleteId}`}
+              >
+                Atividades / {activity.athleteName}
+              </Link>
+              <h1>Análise esportiva</h1>
+              <p className="subtitle">
+                {sports[activity.sport]} ·{' '}
+                {new Date(activity.startedAt).toLocaleString('pt-BR', {
+                  timeZone: 'UTC',
+                })}{' '}
+                UTC · {sources[activity.source]}
+              </p>
+            </div>
+            <ThemeToggle />
+          </header>
+        </>
+      )}
+      {!embedded && (
+        <div className="demo-banner">
+          <Badge tone="warning">Dados sintéticos</Badge> Análise determinística
+          · regras demonstrativas · {statusLabels[workspace.analysis.status]}
         </div>
-        <ThemeToggle />
-      </header>
-      <div className="demo-banner">
-        <Badge tone="warning">Dados sintéticos</Badge> Análise determinística ·
-        regras demonstrativas · {statusLabels[workspace.analysis.status]}
-      </div>
+      )}
       <div className="analysis-layout">
         <div className="analysis-main">
           <section className="metrics-grid analysis-metrics">
@@ -374,8 +395,13 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               atual.
             </p>
           )}
-          <Charts workspace={workspace} range={range} onPoint={point} />
-          <Card title="Comparação por segmentos">
+          <Charts
+            workspace={workspace}
+            range={range}
+            onPoint={point}
+            compact={embedded}
+          />
+          <Card title="Comparar trechos" collapsible={embedded}>
             <p className="muted small">
               Dois cliques no gráfico selecionam os limites do trecho A. Use os
               controles para teclado, celular e comparação. Limites ajustados
@@ -495,7 +521,10 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               </>
             )}
           </Card>
-          <Card title={`Splits recebidos (${workspace.splits.total})`}>
+          <Card
+            title={`Splits (${workspace.splits.total})`}
+            collapsible={embedded}
+          >
             <div
               className="table-scroll activities-scroll"
               tabIndex={0}
@@ -601,6 +630,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
           </Card>
           <Card
             title="Eventos detectados"
+            collapsible={embedded}
             aside={<Badge>{result?.eventCount ?? 0} eventos</Badge>}
           >
             {!result ? (
@@ -733,7 +763,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
           </Card>
         </div>
         <aside className="analysis-context">
-          <Card title="Contexto da análise">
+          <Card title="Detalhes da análise" collapsible={embedded}>
             <Badge>Determinístico · sem IA</Badge>
             <h3>{activity.athleteName}</h3>
             <p>
@@ -787,15 +817,9 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                 ))}
               </ul>
             )}
-            <Link href={`/atividades/${activity.id}`}>
-              Consultar dados recebidos →
-            </Link>
-            <p className="muted small">
-              AI Coach: adiado como débito técnico DT-IA-01.
-            </p>
           </Card>
         </aside>
       </div>
-    </main>
+    </Container>
   );
 }

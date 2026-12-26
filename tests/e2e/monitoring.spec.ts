@@ -1,3 +1,4 @@
+import { openTools } from './disclosures';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 // Exercita hidratação com navegador em fuso diferente do servidor UTC.
@@ -9,6 +10,7 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/login');
+  await openTools(page);
   await page
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
@@ -115,9 +117,10 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
 
     const central = `/monitoramento?athleteId=${athlete.id}`;
     await page.goto(central);
+    await openTools(page);
     await expect(
       page.getByRole('heading', {
-        name: 'Central de Monitoramento',
+        name: 'Histórico do acompanhamento',
         exact: true,
       }),
     ).toBeVisible();
@@ -136,17 +139,18 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
     await pendingRow
       .getByRole('link', { name: 'Registrar feedback', exact: true })
       .click();
-    await expect(page).toHaveURL(`/atividades/${id}/feedback`);
+    await expect(page).toHaveURL(`/atividades/${id}#avaliacao`);
     await page
       .getByRole('textbox', { name: 'Observações', exact: true })
       .fill('Observação sintética para acompanhamento da revisão atual.');
     await page
-      .getByRole('button', { name: 'Salvar diário', exact: true })
+      .getByRole('button', { name: 'Salvar avaliação', exact: true })
       .click();
     await expect(
       page.getByRole('status').filter({ hasText: 'Diário salvo. Revisão 1.' }),
     ).toBeVisible();
     await page.goto(central);
+    await openTools(page);
     await expect(
       pendingRow.getByText('Resolvido / contexto anterior', { exact: true }),
     ).toBeVisible();
@@ -264,15 +268,17 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
       )
       .toBe(1);
     await page.goto(central);
+    await openTools(page);
     await expect(
       page.getByRole('row').filter({ hasText: 'Falha de sincronização' }),
     ).toHaveCount(1);
-    await expect(
-      page
-        .getByRole('heading', { name: 'Pendências ativas', exact: true })
-        .locator('..')
-        .getByText('2', { exact: true }),
-    ).toBeVisible();
+    expect(
+      (
+        await (
+          await page.request.get(`/api/monitoring?athleteId=${athlete.id}`)
+        ).json()
+      ).pending,
+    ).toBe(2);
     await page
       .getByRole('textbox', { name: 'Buscar aluno', exact: true })
       .fill(name);
