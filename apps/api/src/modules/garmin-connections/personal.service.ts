@@ -30,6 +30,7 @@ import {
 } from './personal-confirmation.js';
 const confirmation = z
   .object({
+    athleteId: z.uuid(),
     confirmOwnData: z.literal(true),
     version: z.literal(PERSONAL_CONFIRMATION_VERSION),
   })
@@ -71,7 +72,14 @@ export class PersonalGarminService {
     this.owner(coachId);
     const access = await this.db.personalDataAccess.findUnique({
       where: { coachId },
-      include: { relationship: { include: { garminConnection: true } } },
+      include: {
+        relationship: {
+          include: {
+            garminConnection: true,
+            athlete: { select: { name: true } },
+          },
+        },
+      },
     });
     const connection = access?.relationship.garminConnection;
     const event = connection
@@ -104,7 +112,14 @@ export class PersonalGarminService {
       confirmation: PERSONAL_CONFIRMATION,
       confirmationVersion: PERSONAL_CONFIRMATION_VERSION,
       athleteId: access?.athleteId ?? null,
-      status: keyChanged ? 'error' : (connection?.status ?? 'not_connected'),
+      athleteName: access?.relationship.athlete.name ?? null,
+      status:
+        keyChanged ||
+        (access &&
+          !access.withdrawnAt &&
+          access.confirmationVersion !== PERSONAL_CONFIRMATION_VERSION)
+          ? 'error'
+          : (connection?.status ?? 'not_connected'),
       active: Boolean(access && !access.withdrawnAt),
       lastError: keyChanged
         ? 'personal_key_changed'
@@ -121,20 +136,44 @@ export class PersonalGarminService {
   }
   async connect(coachId: string, body: unknown) {
     this.configured(coachId);
-    if (!confirmation.safeParse(body).success)
+    const parsed = confirmation.safeParse(body);
+    if (!parsed.success)
       throw new BadRequestException(
-        'Confirme o uso pessoal dos seus próprios dados.',
+        'Selecione o seu cadastro de aluno e confirme o uso dos seus dados neste teste.',
+      );
+    const athleteId = parsed.data.athleteId;
+    const target = await this.db.coachAthleteRelationship.findUnique({
+      where: { coachId_athleteId: { coachId, athleteId } },
+    });
+    if (!target) throw new NotFoundException('Aluno não encontrado.');
+    if (target.status === 'ended')
+      throw new ConflictException(
+        'O vínculo deste aluno está encerrado. Revise o cadastro antes de conectar.',
       );
     const access = await this.db.personalDataAccess.findUnique({
       where: { coachId },
-      include: { relationship: { include: { garminConnection: true } } },
+      include: {
+        relationship: {
+          include: {
+            garminConnection: true,
+            athlete: { select: { name: true } },
+          },
+        },
+      },
     });
+    if (access && access.athleteId !== athleteId)
+      throw new ConflictException(
+        'A chave deste piloto já está vinculada a outro aluno e não pode ser reassociada.',
+      );
     if (access && !access.withdrawnAt) {
       if (access.credentialFingerprint !== this.fingerprint())
         throw new ConflictException(
           'A chave mudou. Desconecte o acesso anterior antes de conectar novamente.',
         );
-      if (access.relationship.garminConnection?.status === 'connected')
+      if (
+        access.relationship.garminConnection?.status === 'connected' &&
+        access.confirmationVersion === PERSONAL_CONFIRMATION_VERSION
+      )
         return this.status(coachId);
     }
     const credentials = await this.provider
@@ -153,24 +192,10 @@ export class PersonalGarminService {
       let current = await tx.personalDataAccess.findUnique({
         where: { coachId },
       });
-      let athleteId = current?.athleteId;
-      if (!athleteId) {
-        if (
-          await tx.athlete.findUnique({
-            where: { coachId_email: { coachId, email: coach.email } },
-          })
-        )
-          throw new ConflictException(
-            'Já existe um cadastro com seu e-mail. Revise o cadastro antes de criar o perfil pessoal.',
-          );
-        const athlete = await tx.athlete.create({
-          data: { coachId, name: coach.name, email: coach.email },
-        });
-        athleteId = athlete.id;
-        await tx.coachAthleteRelationship.create({
-          data: { coachId, athleteId, status: 'active' },
-        });
-      }
+      if (current && current.athleteId !== athleteId)
+        throw new ConflictException(
+          'A chave deste piloto já foi vinculada a outro aluno.',
+        );
       const scope = { coachId, athleteId };
       await lockRelationship(tx, scope);
       current = await tx.personalDataAccess.findUnique({ where: { coachId } });
@@ -203,8 +228,18 @@ export class PersonalGarminService {
       )
         throw new ConflictException('Desconecte antes de trocar a chave.');
       // Uma conexão concorrente que já concluiu não muda a geração nem cancela jobs.
-      if (current && !current.withdrawnAt && existing?.status === 'connected')
+      if (
+        current &&
+        !current.withdrawnAt &&
+        existing?.status === 'connected' &&
+        current.confirmationVersion === PERSONAL_CONFIRMATION_VERSION
+      )
         return;
+      const relationship = await tx.coachAthleteRelationship.findUniqueOrThrow({
+        where: { coachId_athleteId: scope },
+      });
+      if (relationship.status === 'ended')
+        throw new ConflictException('Vínculo encerrado durante a conexão.');
       await tx.coachAthleteRelationship.update({
         where: { coachId_athleteId: scope },
         data: { status: 'active', endedAt: null },

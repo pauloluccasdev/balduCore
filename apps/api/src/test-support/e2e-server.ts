@@ -54,7 +54,7 @@ if (personalMode)
       id: ownerId,
       issuer: 'urn:balducore:local',
       subject: 'personal-e2e-isolated',
-      name: 'Titular TESTE ISOLADO',
+      name: 'Arthur TREINADOR TESTE',
       email: 'personal-e2e@balducore.test',
       localCredential: {
         create: {

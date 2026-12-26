@@ -382,3 +382,9 @@ ADR-014 aprovado pelo responsável antes da implementação. Provider oficial pe
 Token/perfil reais aceitos pela Garmin, sem importar atividades automaticamente pelo agente. Titular confirma o uso próprio em Configurações antes de sincronizar. Backup anterior à migration, aplicação em banco existente/vazio e configuração local registrados na [operação](operations/pilot.md#garmin-personal-local--26122026). Ambiente disponível em localhost:3002, worker online; Business segue aguardando liberação já solicitada.
 
 Validação: 40 unitários, 53 de integração e dois E2E passaram; builds, tipos, lint, formatação e diff verificados. Uso pessoal/local, limitado a resumos e lote recente. Histórico completo/curvas/FIT, exclusão definitiva automatizada, jornada Business de alunos, e-mail de convites, IA e TrainingPeaks real continuam pendentes. Entrega no PR consolidado #18, sem merge ou próxima sprint automática.
+
+## Correção de fluxo Garmin — aluno distinto do treinador, 26/12/2026
+
+Instrução do responsável corrigiu a interpretação anterior: Arthur é treinador; a Garmin do responsável deve representar seu cadastro como aluno. Conexão/sincronização movidas para Convite e conexão Garmin no perfil do aluno. Configurações mostra somente atalho. Backend exige aluno já cadastrado do treinador e impede reassociação posterior; não cria Athlete com dados do Coach. Confirmação local versionada, mesmo provider/modelo/fila, sem migration ou movimentação de históricos.
+
+O piloto não envia e-mail/convite nem simula sua entrega. A chave privada já configurada conecta exclusivamente o aluno confirmado pelo titular durante o teste local; Business continua pendente. Operação e limites no ADR-014/runbook. 40 unitários, 53 de integração e dois E2E passaram; builds/tipos/lint/formatação/diff verificados. Alteração segue no PR consolidado #18, sem merge ou conclusão automática de sprint.

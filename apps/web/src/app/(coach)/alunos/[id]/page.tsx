@@ -1,3 +1,7 @@
+import {
+  PersonalConnection,
+  type PersonalStatus,
+} from '../../../../features/garmin/personal-connection';
 import { AthleteFeedbackHistory } from '../../../../features/feedback/athlete-history';
 import { FitImport } from '../../../../features/activities/fit-import';
 import { GarminPanel } from '../../../../features/garmin/garmin-panel';
@@ -37,6 +41,11 @@ export default async function Profile({
   const invitations = invitationsResponse
     ? (await invitationsResponse.json()).items
     : [];
+  const personalResponse =
+    session.mode === 'local' ? await serverApi('/garmin/personal') : null;
+  const personal: PersonalStatus | null = personalResponse?.ok
+    ? await personalResponse.json()
+    : null;
   return (
     <main className="main-content" id="dashboard" tabIndex={-1}>
       <header className="page-header">
@@ -51,13 +60,7 @@ export default async function Profile({
       </header>
       <div className="students-layout">
         <div className="profile-stack">
-          <Card
-            title={
-              garmin.provider === 'garmin_personal'
-                ? 'Meu perfil esportivo'
-                : 'Dados do aluno'
-            }
-          >
+          <Card title="Dados do aluno">
             <AthleteForm key={athlete.version} athlete={athlete} />
           </Card>
           {session.mode === 'demo' && (
@@ -69,13 +72,20 @@ export default async function Profile({
               />
             </Card>
           )}
-          <Card title="Conexão e sincronização">
-            <GarminPanel
-              athleteId={athlete.id}
-              relationshipStatus={athlete.relationship?.status ?? 'pending'}
-              initial={garmin}
+          {personal?.allowed ? (
+            <PersonalConnection
+              initial={personal}
+              athlete={{ id: athlete.id, name: athlete.name }}
             />
-          </Card>
+          ) : (
+            <Card title="Conexão e sincronização">
+              <GarminPanel
+                athleteId={athlete.id}
+                relationshipStatus={athlete.relationship?.status ?? 'pending'}
+                initial={garmin}
+              />
+            </Card>
+          )}
           <Card title="Diários do treinador">
             <AthleteFeedbackHistory athleteId={athlete.id} />
           </Card>
@@ -110,9 +120,9 @@ export default async function Profile({
             <dd>{connectionLabel(garmin.status, garmin.isSynthetic)}</dd>
           </dl>
           <p className="muted small">
-            Vínculo e autorização Garmin são independentes. O aceite será feito
-            pelo aluno na página pública. Convites estão disponíveis no modo
-            demonstrativo local.
+            {personal?.allowed
+              ? 'No piloto local, a conexão é feita neste cadastro, sem envio de e-mail. Vínculo do aluno e conexão Garmin continuam estados separados.'
+              : 'Vínculo e autorização Garmin são independentes. O aceite será feito pelo aluno na página pública.'}
           </p>
         </Card>
       </div>

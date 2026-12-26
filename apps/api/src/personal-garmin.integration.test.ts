@@ -11,7 +11,7 @@ import {
 } from './modules/auth/local-credentials.js';
 import type { IntegrationJob } from './modules/activity-processing/queue.js';
 const password = 'Frase sintética para testes isolados!';
-const confirmation = {
+const baseConfirmation = {
   confirmOwnData: true,
   version: PERSONAL_CONFIRMATION_VERSION,
 };
@@ -38,6 +38,22 @@ async function cleanup(
   } finally {
     await server.close();
   }
+}
+async function student(
+  server: Awaited<ReturnType<typeof createTestApp>>,
+  coachId: string,
+) {
+  const athlete = await server.database.client.athlete.create({
+    data: {
+      coachId,
+      name: 'Paulo ALUNO TESTE',
+      email: `student-${randomUUID()}@example.test`,
+    },
+  });
+  await server.database.client.coachAthleteRelationship.create({
+    data: { coachId, athleteId: athlete.id, status: 'pending' },
+  });
+  return athlete;
 }
 async function coach(
   server: Awaited<ReturnType<typeof createTestApp>>,
@@ -121,6 +137,8 @@ test('Personal: sessão/CSRF, titular único, autorização própria, publicaç�
   try {
     const owner = await coach(server, ownerId);
     await coach(server, otherId);
+    const target = await student(server, ownerId);
+    const confirmation = { ...baseConfirmation, athleteId: target.id };
     assert.equal((await fetch(`${server.base}/garmin/personal`)).status, 401);
     const signed = await post('/auth/local/login', {
       email: owner.email,
@@ -176,6 +194,22 @@ test('Personal: sessão/CSRF, titular único, autorização própria, publicaç�
     assert.equal(overview.officialAvailable, true);
     assert.equal(overview.businessAvailable, false);
     assert.equal(overview.isSynthetic, false);
+    assert.equal(connection.athleteId, target.id);
+    const profile = await db.athlete.findUniqueOrThrow({
+      where: { id: target.id },
+    });
+    assert.notEqual(profile.email, owner.email);
+    const forbidden = await student(server, otherId);
+    await assert.rejects(
+      personal.connect(ownerId, { ...confirmation, athleteId: forbidden.id }),
+      (error) =>
+        Boolean(
+          error &&
+          typeof error === 'object' &&
+          'status' in error &&
+          error.status === 404,
+        ),
+    );
     assert.equal(connection.generation, 1);
     assert.equal(connection.isSynthetic, false);
     assert.equal(connection.encryptedCredentials!.includes(token), false);
@@ -325,6 +359,17 @@ test('Personal: sessão/CSRF, titular único, autorização própria, publicaç�
       ).total,
       0,
     );
+    const another = await student(server, ownerId);
+    await assert.rejects(
+      personal.connect(ownerId, { ...confirmation, athleteId: another.id }),
+      (error) =>
+        Boolean(
+          error &&
+          typeof error === 'object' &&
+          'status' in error &&
+          error.status === 409,
+        ),
+    );
     assert.equal(
       JSON.stringify(await personal.status(ownerId)).includes(token),
       false,
@@ -364,6 +409,8 @@ test('Personal: desconexão durante leitura remota impede publicação tardia e 
   let running: Promise<void> | undefined;
   try {
     await coach(server, ownerId);
+    const target = await student(server, ownerId);
+    const confirmation = { ...baseConfirmation, athleteId: target.id };
     const personal = server.garmin.service.personal!;
     await personal.connect(ownerId, confirmation);
     const request = await personal.sync(ownerId);

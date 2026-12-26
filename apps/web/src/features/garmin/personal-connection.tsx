@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge, Card } from '../../components/ui';
 import { mutate } from '../../lib/client-api';
@@ -9,6 +10,7 @@ export interface PersonalStatus {
   confirmation?: string;
   confirmationVersion?: string;
   athleteId?: string | null;
+  athleteName?: string | null;
   status?: string;
   active?: boolean;
   lastError?: string | null;
@@ -35,7 +37,14 @@ const errors: Record<string, string> = {
   personal_invalid_activity:
     'Uma atividade retornou dados incompatíveis. O lote não foi importado.',
 };
-export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
+export function PersonalConnection({
+  initial,
+  athlete,
+}: {
+  initial: PersonalStatus;
+  athlete?: { id: string; name: string };
+}) {
+  const router = useRouter();
   const [data, setData] = useState(initial);
   const [now, setNow] = useState(Date.now);
   const [confirmed, setConfirmed] = useState(false);
@@ -67,11 +76,17 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
     setError('');
     setNotice('');
     try {
+      if (!athlete)
+        throw new Error('Abra o perfil do aluno para gerenciar esta conexão.');
       await mutate(
         `/garmin/personal/${path}`,
         'POST',
         path === 'connect'
-          ? { confirmOwnData: confirmed, version: data.confirmationVersion }
+          ? {
+              athleteId: athlete?.id,
+              confirmOwnData: confirmed,
+              version: data.confirmationVersion,
+            }
           : undefined,
       );
       const r = await fetch('/api/garmin/personal', { cache: 'no-store' });
@@ -79,12 +94,13 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
         throw new Error('Não foi possível atualizar o estado da conexão.');
       setData(await r.json());
       setConfirmed(false);
+      router.refresh();
       setNotice(
         path === 'sync'
           ? 'Sincronização solicitada. O processamento acontece em segundo plano.'
           : path === 'disconnect'
             ? 'Acesso local encerrado. Para revogar a chave também na Garmin, exclua-a no Garmin Connect.'
-            : 'Garmin conectada. Você já pode sincronizar suas atividades.',
+            : 'Garmin conectada ao aluno selecionado. Você já pode sincronizar as atividades.',
       );
     } catch (err) {
       setError(
@@ -97,6 +113,42 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
     }
   }
   if (!data.allowed) return null;
+  if (!athlete)
+    return (
+      <Card title="Garmin — piloto local">
+        <p className="small muted">
+          A Garmin configurada será conectada ao cadastro do aluno usado no
+          teste, separado da conta do treinador.
+        </p>
+        {data.athleteId ? (
+          <>
+            <p>
+              Aluno vinculado: <strong>{data.athleteName}</strong>
+            </p>
+            <Link className="button" href={`/alunos/${data.athleteId}`}>
+              Gerenciar Garmin do aluno
+            </Link>
+          </>
+        ) : (
+          <Link className="button" href="/alunos">
+            Cadastrar ou selecionar o aluno
+          </Link>
+        )}
+      </Card>
+    );
+  if (data.athleteId && data.athleteId !== athlete.id)
+    return (
+      <Card title="Convite e conexão Garmin">
+        <p>
+          Esta chave de teste já está vinculada a{' '}
+          <strong>{data.athleteName}</strong>. Ela não será usada neste
+          cadastro.
+        </p>
+        <Link className="button" href={`/alunos/${data.athleteId}`}>
+          Abrir aluno vinculado
+        </Link>
+      </Card>
+    );
   const pending = Boolean(
     data.event && ['queued', 'retry', 'processing'].includes(data.event.status),
   );
@@ -104,7 +156,7 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
     data.nextRequestAt && Date.parse(data.nextRequestAt) > now,
   );
   return (
-    <Card title="Garmin Personal — minha conta">
+    <Card title="Convite e conexão Garmin">
       <Badge
         tone={
           data.status === 'connected'
@@ -117,8 +169,9 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
         {labels[data.status ?? 'not_connected'] ?? 'Não conectada'}
       </Badge>
       <p className="small muted">
-        Leitura dos seus próprios dados reais neste ambiente local. Este acesso
-        não conecta outros alunos.
+        Neste piloto local, conecte a Garmin já autorizada ao cadastro de{' '}
+        {athlete.name}. O envio de convite por e-mail será habilitado em uma
+        etapa posterior.
       </p>
       {!data.configured && (
         <p role="status">
@@ -144,8 +197,8 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
             {busy
               ? 'Aguarde…'
               : data.active
-                ? 'Reconectar minha Garmin'
-                : 'Conectar minha Garmin'}
+                ? 'Reconectar Garmin do aluno'
+                : 'Conectar Garmin do aluno'}
           </button>
         </div>
       )}
@@ -202,7 +255,7 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
               className="button"
               href={`/atividades?athleteId=${data.athleteId}`}
             >
-              Ver minhas atividades
+              Ver atividades do aluno
             </Link>
           )}
           <details className="consent-document">
@@ -216,7 +269,7 @@ export function PersonalConnection({ initial }: { initial: PersonalStatus }) {
               disabled={busy}
               onClick={() => void action('disconnect')}
             >
-              Desconectar minha Garmin
+              Desconectar Garmin do aluno
             </button>
           </details>
         </>

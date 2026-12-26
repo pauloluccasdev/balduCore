@@ -156,4 +156,8 @@ Responsável autorizou substituir os acessos fictícios no piloto local por sua 
 
 ## Piloto individual Garmin Personal — 2026-12-26
 
-Autorizado validar a própria conta do responsável enquanto aguarda Business. Configurações permite confirmação de uso pessoal, conexão, sincronização manual de até 20 atividades recentes e desconexão. Dados são reais, identificados como Garmin Personal; primeiro incremento importa resumos, sem curvas/splits reconstruídos ou histórico completo. Acesso não é oferecido a outros alunos e não substitui a futura jornada de convite/autorização Business. Chave privada reutilizada do Diazen por instrução explícita, sem copiar contas ou configurações daquele produto.
+Autorizado validar a própria conta do responsável enquanto aguarda Business. O perfil do aluno permite confirmação de uso pessoal, conexão, sincronização manual de até 20 atividades recentes e desconexão; Configurações contém um atalho. Dados são reais, identificados como Garmin Personal; primeiro incremento importa resumos, sem curvas/splits reconstruídos ou histórico completo. Acesso não é oferecido a outros alunos e não substitui a futura jornada de convite/autorização Business. Chave privada reutilizada do Diazen por instrução explícita, sem copiar contas ou configurações daquele produto.
+
+### Fluxo local corrigido — treinador Arthur, aluno titular Garmin
+
+Treinador e titular Garmin são pessoas/perfis distintos no teste: entrar como Arthur, cadastrar o responsável como aluno, abrir seu perfil e usar Convite e conexão Garmin. A chave privada já autorizada é usada nesse cadastro, sem envio de e-mail nesta etapa. Primeiro vínculo da chave fica fixo ao aluno selecionado; não se cria atleta a partir do treinador e não se permite usar a chave em outros alunos. O fluxo comercial de convite/autorização Business continua pendente.

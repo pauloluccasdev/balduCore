@@ -1,5 +1,5 @@
 import { digest } from '../auth/security.js';
-export const PERSONAL_CONFIRMATION_VERSION = 'personal-1';
+export const PERSONAL_CONFIRMATION_VERSION = 'personal-student-local-1';
 export const PERSONAL_CONFIRMATION =
-  'Confirmo que a chave Garmin e as atividades são minhas. Autorizo a leitura dos meus dados esportivos para análise pessoal neste ambiente local do BalduCore, sem compartilhamento com outros treinadores ou alunos. Posso encerrar esse acesso nas Configurações; excluir a chave no Garmin Connect é uma ação separada.';
+  'Neste teste local, sou o titular da Garmin configurada e confirmo que o cadastro de aluno selecionado me representa. Autorizo a leitura dos meus dados esportivos nesse cadastro para validar o acompanhamento pelo treinador do teste. Posso encerrar o acesso pelo perfil do aluno. A chave não poderá ser vinculada a outro aluno neste piloto.';
 export const PERSONAL_CONFIRMATION_HASH = digest(PERSONAL_CONFIRMATION);

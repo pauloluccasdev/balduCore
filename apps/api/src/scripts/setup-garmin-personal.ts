@@ -57,7 +57,7 @@ try {
   renameSync(temporary, path);
   temporary = undefined;
   console.log(
-    'Garmin Personal preparada somente para o titular local. Reinicie API e worker e confirme a conexão em Configurações. Nenhuma atividade foi importada.',
+    'Garmin Personal preparada somente para o titular local. Reinicie API e worker e abra o perfil do aluno do teste e confirme a conexão. Nenhuma atividade foi importada.',
   );
 } catch {
   console.error(

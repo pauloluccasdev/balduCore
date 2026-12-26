@@ -201,3 +201,7 @@ Login por e-mail/senha aprovado e implementado para revisão no [ADR-012](../dec
 ## Garmin Personal local — 2026-12-26
 
 ADR-014 aprovado e implementado para revisão. PersonalGarminService coordena autorização do titular, conexão e intenção de sincronização; GarminPersonalProvider encapsula exclusivamente o contrato HTTP oficial pessoal. Worker/fila existentes recebem IntegrationEvent personal_sync e publicam resumos reais/análises na mesma transação. Não foram generalizados os métodos mock como se fossem OAuth Business. PersonalDataAccess separa a autorização pessoal dos aceites demonstrativos e é verificada nas consultas Prisma/SQL, publicação, análise e monitoramento. Configuração recusa origem/bind públicos, produção e outro coach; provider e configuração Business continuam pendentes. Sem serviço, Redis ou dependência adicional.
+
+### Correção do ponto de entrada Garmin Personal
+
+A pedido do responsável, a conexão local agora parte de um aluno existente do treinador, não de um perfil esportivo criado a partir do coach. PersonalGarminService valida e fixa o athleteId selecionado; frontend coloca confirmação/conexão/sincronização no perfil do aluno e mantém em Configurações somente o atalho. Arthur/treinador e Paulo/titular Garmin são perfis distintos do teste. Sem alteração de provider, fila, schema ou habilitação Business; sem envio de convite antecipado.

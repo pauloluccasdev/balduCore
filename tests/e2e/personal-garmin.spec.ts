@@ -56,10 +56,33 @@ test('Garmin pessoal: conectar, sincronizar pela fila, consultar origem e encerr
   await expect(page).toHaveURL('/');
   await page.goto('/configuracoes');
   await expect(
-    page.getByRole('heading', { name: 'Garmin Personal — minha conta' }),
+    page.getByRole('heading', { name: 'Garmin — piloto local' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Conectar Garmin do aluno', exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('link', { name: 'Cadastrar ou selecionar o aluno' })
+    .click();
+  await page
+    .getByLabel('Nome completo', { exact: true })
+    .fill('Paulo ALUNO TESTE');
+  await page
+    .getByLabel('E-mail', { exact: true })
+    .fill('paulo-student-e2e@balducore.test');
+  await page
+    .getByRole('button', { name: 'Cadastrar aluno', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/alunos\/[^/?]+$/);
+  const studentPath = new URL(page.url()).pathname;
+  await expect(
+    page.getByRole('heading', {
+      name: 'Convite e conexão Garmin',
+      exact: true,
+    }),
   ).toBeVisible();
   const connect = page.getByRole('button', {
-    name: 'Conectar minha Garmin',
+    name: 'Conectar Garmin do aluno',
     exact: true,
   });
   await expect(connect).toBeDisabled();
@@ -67,7 +90,7 @@ test('Garmin pessoal: conectar, sincronizar pela fila, consultar origem e encerr
   await connect.click();
   await expect(
     page.getByText(
-      'Garmin conectada. Você já pode sincronizar suas atividades.',
+      'Garmin conectada ao aluno selecionado. Você já pode sincronizar as atividades.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -77,14 +100,16 @@ test('Garmin pessoal: conectar, sincronizar pela fila, consultar origem e encerr
   await expect(
     page.getByText('Última sincronização concluída.', { exact: true }),
   ).toBeVisible({ timeout: 20000 });
-  await page.getByRole('link', { name: 'Ver minhas atividades' }).click();
+  await page.getByRole('link', { name: 'Ver atividades do aluno' }).click();
   await expect(
     page.locator('td').getByText('Garmin Personal', { exact: true }).first(),
   ).toBeVisible();
   await expect(
     page.getByText('Dado real', { exact: true }).first(),
   ).toBeVisible();
-  await page.goto('/configuracoes');
+  const students = await page.request.get('/api/athletes');
+  expect((await students.json()).total).toBe(1);
+  await page.goto(studentPath);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
@@ -93,7 +118,7 @@ test('Garmin pessoal: conectar, sincronizar pela fila, consultar origem e encerr
   ).toBe(true);
   await page.getByText('Encerrar acesso pessoal', { exact: true }).click();
   await page
-    .getByRole('button', { name: 'Desconectar minha Garmin', exact: true })
+    .getByRole('button', { name: 'Desconectar Garmin do aluno', exact: true })
     .click();
   await expect(
     page.getByText('Acesso local encerrado.', { exact: false }),
