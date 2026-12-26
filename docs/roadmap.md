@@ -360,3 +360,11 @@ Transporte concreto adicionado ao BalduCore no PR consolidado #18 e rota dedicad
 ## Base local limpa — 2026-12-26
 
 Limpeza dos dados de demonstração autorizada e executada no banco operacional local, sem alterar código/schema: 2 alunos e 3 atividades sintéticas removidos com dependências e jobs relacionados, após cópia integral do banco e verificação de escopo. Resultado: zero alunos/atividades; configurações, credenciais e auditoria preservadas. GARMIN_PROVIDER local desabilitado para impedir novas simulações pela integração. Contas de acesso demo permanecem até implementação do login real. Evidência e recuperação em [operação do piloto](operations/pilot.md#limpeza-operacional-autorizada--2026-12-26). Não representa ativação das integrações reais.
+
+## Login por e-mail/senha autorizado — 2026-12-26
+
+Solicitado retirar as contas fictícias para o próprio responsável criar uma conta de teste; login/senha autorizados. Implementados LocalCredential/Argon2id, entrada/saída com sessões e CSRF existentes, limites por IP/identificador e primeiro cadastro exclusivamente local, transacional e de uso único. UI mantém o design aprovado; modo local não mostra botões demo/Google. Histórico/ownership de demo/OIDC não é reaproveitado por e-mail coincidente.
+
+Duas contas fictícias operacionais removidas após backup integral verificado, sem dados esportivos associados. Ambiente local usa AUTH_MODE=local e primeira configuração habilitada; usuário define sua própria senha, sem conta gerada pelo agente. O deploy/migration não apaga contas automaticamente. Registro operacional em [piloto](operations/pilot.md#login-local-e-retirada-das-contas-fictícias--2026-12-26); decisões no ADR-012.
+
+Validação: 35 testes unitários, 51 de integração e um E2E cobrindo cadastro/entrada/saída em desktop, tablet e celular passaram; migration em banco existente e vazio, builds, tipos, lint, formatação e diff verificados. Alteração fica no PR consolidado #18 para revisão, sem merge em main e sem nova sprint declarada concluída. Recuperação de senha, provisionamento produtivo, convites por e-mail, IA e integrações esportivas reais permanecem pendentes.

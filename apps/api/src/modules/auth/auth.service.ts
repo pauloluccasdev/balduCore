@@ -1,6 +1,16 @@
+import {
+  hashPassword,
+  verifyPassword,
+  dummyPasswordHash,
+  localLoginSchema,
+  localSetupSchema,
+  LOCAL_ISSUER,
+} from './local-credentials.js';
 import { randomUUID } from 'node:crypto';
 import {
   ForbiddenException,
+  BadRequestException,
+  ConflictException,
   NotFoundException,
   HttpException,
   ServiceUnavailableException,
@@ -40,10 +50,15 @@ export class AuthService {
     readonly config: Config,
     readonly provider: IdentityProvider,
   ) {}
-  async rateLimit(request: Request, category: string, limit: number) {
+  async rateLimit(
+    request: Request,
+    category: string,
+    limit: number,
+    global = false,
+  ) {
     // Chaves derivadas, sem armazenar IP em claro. Forwarded headers não são confiados.
     const key = digest(
-      `${this.config.AUTH_SECRET}:${this.config.APP_ORIGIN}:${category}:${request.ip ?? request.socket.remoteAddress ?? 'unknown'}`,
+      `${this.config.AUTH_SECRET}:${this.config.APP_ORIGIN}:${category}:${global ? 'global' : (request.ip ?? request.socket.remoteAddress ?? 'unknown')}`,
     );
     const rows = await this.db.$queryRaw<{ count: number }[]>`
       INSERT INTO "RateLimitBucket" ("key", "count", "expiresAt") VALUES (${key}, 1, NOW() + INTERVAL '1 minute')
@@ -151,13 +166,97 @@ export class AuthService {
     await this.rateLimit(request, 'demo-login', 15);
     return this.issueSession(DEMO_ACCOUNTS[account], request);
   }
+  async localSetupAvailable() {
+    return (
+      this.config.AUTH_MODE === 'local' &&
+      this.config.LOCAL_SETUP_ENABLED === 'true' &&
+      (await this.db.localCredential.count()) === 0
+    );
+  }
+  private async localRequest(request: Request) {
+    if (this.config.AUTH_MODE !== 'local') throw new NotFoundException();
+    if (request.headers.origin !== this.config.APP_ORIGIN)
+      throw new ForbiddenException();
+    await this.rateLimit(request, 'local-auth', 10);
+  }
+  async localSetup(request: Request, body: unknown) {
+    await this.localRequest(request);
+    if (this.config.LOCAL_SETUP_ENABLED !== 'true')
+      throw new NotFoundException();
+    if (!(await this.localSetupAvailable()))
+      throw new ConflictException(
+        'Configuração inicial já concluída. Entre com sua conta.',
+      );
+    const parsed = localSetupSchema.safeParse(body);
+    if (!parsed.success)
+      throw new BadRequestException(
+        'Informe nome, e-mail válido e senha entre 15 e 128 caracteres.',
+      );
+    const { name, email, password } = parsed.data;
+    const passwordHash = await hashPassword(password);
+    await this.db.$transaction(async (tx) => {
+      // Serializa o primeiro cadastro entre processos e instâncias.
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(284001, 12)`;
+      if (await tx.localCredential.count())
+        throw new ConflictException(
+          'Configuração inicial já concluída. Entre com sua conta.',
+        );
+      const coach = await tx.coach.create({
+        data: {
+          issuer: LOCAL_ISSUER,
+          subject: randomUUID(),
+          name,
+          email,
+          localCredential: { create: { email, passwordHash } },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          coachId: coach.id,
+          action: 'coach.local-created',
+          resourceId: coach.id,
+        },
+      });
+    });
+  }
+  async localLogin(request: Request, body: unknown) {
+    await this.localRequest(request);
+    const parsed = localLoginSchema.safeParse(body);
+    if (!parsed.success)
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
+    const { email, password } = parsed.data;
+    // Também limita o identificador entre IPs sem persistir e-mail em claro.
+    await this.rateLimit(request, `local-identity:${digest(email)}`, 5, true);
+    const credential = await this.db.localCredential.findUnique({
+      where: { email },
+      include: { coach: true },
+    });
+    const valid = await verifyPassword(
+      credential?.passwordHash ?? (await dummyPasswordHash()),
+      password,
+    );
+    if (!credential || !valid || !credential.coach.enabled)
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
+    const coach = credential.coach;
+    return this.issueSession(
+      {
+        issuer: LOCAL_ISSUER,
+        subject: coach.subject,
+        name: coach.name,
+        email,
+        verified: false,
+      },
+      request,
+    );
+  }
   private async issueSession(identity: Identity, request: Request) {
     const token = randomToken();
     const expiresAt = new Date(
       Date.now() + this.config.SESSION_HOURS * 3_600_000,
     );
     await this.db.$transaction(async (tx) => {
-      await tx.$executeRaw`
+      if (identity.issuer !== LOCAL_ISSUER)
+        await tx.$executeRaw`
         INSERT INTO "Coach" ("id", "issuer", "subject", "name", "email")
         VALUES (${randomUUID()}, ${identity.issuer}, ${identity.subject}, ${identity.name}, ${identity.email})
         ON CONFLICT ("issuer", "subject") DO NOTHING`;
@@ -211,7 +310,11 @@ export class AuthService {
       session.expiresAt <= new Date() ||
       !session.coach.enabled ||
       session.coach.issuer !==
-        (this.config.AUTH_MODE === 'demo' ? DEMO_ISSUER : GOOGLE_ISSUER)
+        (this.config.AUTH_MODE === 'demo'
+          ? DEMO_ISSUER
+          : this.config.AUTH_MODE === 'local'
+            ? LOCAL_ISSUER
+            : GOOGLE_ISSUER)
     )
       throw new UnauthorizedException();
     return {

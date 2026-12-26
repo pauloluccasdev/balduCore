@@ -151,3 +151,13 @@ Resultado do inventário após limpeza: zero alunos, zero atividades e zero ativ
 AUTH_MODE=demo continua necessário enquanto o login real não for implementado. Limpar os registros não habilita autenticação real, conexão Garmin oficial, leitura TrainingPeaks ou envio de convites. Não retirar essa identificação nem marcar atividades futuras reais como sintéticas para contornar as guardas. Testes de produto não foram repetidos para esta operação de dados.
 
 Verificação após reinício com Agent Browser: login local e readiness funcionaram; dashboard retornou 0 alunos, 0 atividades, 0 itens de atenção e 0 pendências; integração Garmin enabled=false. Nenhum erro de página registrado na sessão de conferência.
+
+## Login local e retirada das contas fictícias — 2026-12-26
+
+Solicitação explícita: usuário criará sua própria conta de teste e autorizou implementar e-mail/senha. Duas contas de issuer demo e subjects trainer-1/trainer-2 removidas do banco operacional; 18 sessões removidas. Os 54 eventos de auditoria sintéticos dessas contas foram arquivados no backup antes da remoção, para respeitar a FK sem associar histórico fictício à conta nova. Nenhum aluno/atividade estava vinculado e nenhuma conta real foi selecionada.
+
+Backup integral PostgreSQL `balducore_accounts_backup_1798314912027`, antes da migration e remoção, com contagem de todas as tabelas públicas conferida. Conexões ao backup desabilitadas. Recibo privado em `~/.local/share/balducore/backups/`, sem dump ou segredos no Git. Recuperação exige parar a aplicação e revisar o destino; não sobrescrever futuros dados reais.
+
+Migration LocalCredential aplicada ao banco existente e validada também em banco vazio temporário (oito migrations; banco temporário removido). Ambiente operacional: AUTH_MODE=local, LOCAL_SETUP_ENABLED=true, Garmin/e-mail desabilitados. `/login` permite o primeiro cadastro; não há conta/senha criada pelo agente. Depois da primeira credencial, a criação fica fechada no servidor e no novo carregamento da tela. Colocar LOCAL_SETUP_ENABLED=false após configurar. Login Google/demo não autentica no modo local; versões legadas permanecem para regressão isolada.
+
+Validação da implementação: 35 testes unitários, 51 de integração PostgreSQL e um E2E com primeiro cadastro, login inválido/válido, temas, desktop/tablet/celular e logout passaram. Build API/web, tipos, lint, formatação e diff verificados. O E2E removeu sua própria conta no banco de teste; não criou conta no operacional. Recuperação de senha e convites por e-mail continuam pendentes, assim como as integrações Garmin/TrainingPeaks reais.

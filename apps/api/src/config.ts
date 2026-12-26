@@ -17,7 +17,8 @@ const schema = z.object({
     .string()
     .regex(/^[a-z0-9-]{1,50}$/)
     .default('balducore'),
-  AUTH_MODE: z.enum(['google', 'demo']).default('google'),
+  AUTH_MODE: z.enum(['google', 'demo', 'local']).default('google'),
+  LOCAL_SETUP_ENABLED: z.enum(['true', 'false']).default('false'),
   APP_ORIGIN: z.string().url().default('http://127.0.0.1:3000'),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
@@ -67,6 +68,22 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
     if (!config.AUTH_SECRET)
       config.AUTH_SECRET = randomBytes(32).toString('base64');
   }
+  if (
+    config.LOCAL_SETUP_ENABLED === 'true' &&
+    (config.AUTH_MODE !== 'local' ||
+      config.NODE_ENV === 'production' ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
+      !['127.0.0.1', 'localhost', '::1'].includes(config.API_HOST))
+  )
+    throw new Error(
+      'Configuração inicial permitida somente no modo local fora de produção.',
+    );
+  if (
+    config.AUTH_MODE === 'local' &&
+    (!/^[A-Za-z0-9+/]{43}=$/.test(config.AUTH_SECRET) ||
+      Buffer.from(config.AUTH_SECRET, 'base64').length !== 32)
+  )
+    throw new Error('Configuração inválida: AUTH_SECRET');
   const googleConfigured =
     config.AUTH_MODE === 'google' &&
     Boolean(

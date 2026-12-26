@@ -38,7 +38,9 @@ export default async function Settings() {
           <p className="small muted">
             {session.mode === 'demo'
               ? 'Conta fictícia local, sem login Google real.'
-              : 'Autenticação gerenciada pelo Google.'}
+              : session.mode === 'local'
+                ? 'Acesso por e-mail e senha.'
+                : 'Autenticação gerenciada pelo Google.'}
           </p>
         </Card>
         <Card title="Integração Garmin">

@@ -1,6 +1,6 @@
 # ADR-012 — Login local do treinador e convites por e-mail
 
-Status: direção de produto aprovada em 21/12/2026; detalhes técnicos abaixo propostos para revisão. Transporte de e-mail implementado para revisão; login local, recuperação e integração dos convites ainda não implementados. Substitui a escolha de Google OIDC do ADR-002 para o fluxo futuro; não altera retroativamente as entregas existentes.
+Status: direção de produto aprovada em 21/12/2026; implementação de login por e-mail/senha e primeiro cadastro local autorizada em 26/12/2026. Login local implementado para revisão. Recuperação e integração dos convites com e-mail permanecem pendentes. Substitui a escolha de Google OIDC do ADR-002 para o fluxo futuro; não altera retroativamente as entregas existentes.
 
 ## Decisão aprovada
 
@@ -20,7 +20,7 @@ O modo demo permanece restrito ao desenvolvimento local até a implementação e
 | Sessão                | Reaproveitar sessão opaca, cookies, CSRF e autorização reduz mudança; JWT no browser criaria novo ciclo de revogação sem necessidade atual.               | Manter sessão opaca existente.                                                                                                                                                                |
 | Identidade persistida | Acrescentar credencial ao coach é simples, mas mistura perfis demo/OIDC/local; separar credencial local permite ciclo de senha independente.              | Credencial local vinculada ao coach com e-mail normalizado único no universo de login local; validar migration antes da implementação. Não unir contas existentes automaticamente por e-mail. |
 
-As recomendações ainda dependem de revisão do responsável técnico; não constituem aprovação presumida de pacote ou migration. O padrão de relay HTTPS Lucx Tech com SMTP Hostinger já está aprovado. Publicação de rota própria para BalduCore e configuração permanecem pendentes.
+A tabela registra as alternativas originais. O recorte de login/primeira conta foi autorizado e concretizado na seção de 26/12/2026; as demais recomendações continuam pendentes. O padrão de relay HTTPS Lucx Tech com SMTP Hostinger já está aprovado. Publicação de rota própria para BalduCore e configuração permanecem pendentes.
 
 ## Contrato existente e adaptação para BalduCore
 
@@ -79,3 +79,17 @@ Referências consultadas em 21/12/2026: [OWASP — armazenamento de senhas](http
 ## Infraestrutura de envio preparada — 2026-12-26
 
 A pedido do responsável técnico, preparado relay dedicado na Lucx Tech e cliente backend no BalduCore. Uma mensagem por destinatário, segredo independente do Liora, identidade de envio no servidor e nenhum retry cego. Configuração desabilitada por padrão. Detalhes, testes e ativação em [e-mail](../integrations/email.md). Isso não altera a aprovação pendente das demais decisões de autenticação/persistência nem habilita envio real automaticamente.
+
+## Login local autorizado — 2026-12-26
+
+Aprovação: responsável solicitou retirar as duas contas fictícias para criar sua própria conta de teste e autorizou implementar login/senha. Escopo desta entrega: entrada e saída por e-mail/senha, primeiro cadastro controlado local e retirada operacional dos acessos demo. Não inclui cadastro público de treinadores, recuperação por e-mail, migração de ownership ou ativação de integrações esportivas.
+
+- `AUTH_MODE=local`: apenas credenciais locais emitem sessões; Google falha fechado e o controller demo não é registrado. Modos legados explícitos continuam disponíveis para regressão isolada; não há botões demo no modo local.
+- `LocalCredential` separa e-mail normalizado único e hash do perfil Coach; issuer `urn:balducore:local`, subject aleatório. Não vincular contas por e-mail coincidente. Sessão opaca/cookie/CSRF/auditoria existentes preservados; login renova token e revoga a sessão anterior do navegador. Desativação do coach e expiração/revogação são verificadas em cada acesso.
+- Biblioteca `argon2@0.45.3` fixada após consulta ao registro npm e [documentação oficial](https://github.com/ranisalt/node-argon2), compatível com Node 24 do projeto. Build nativo explicitamente permitido no pnpm; Argon2id, memória de 64 MiB, três iterações, paralelismo 1 e salt aleatório gerado pela biblioteca. Hash codificado inclui versão/parâmetros/salt. Senhas entre 15 e 128 caracteres, sem trim ou conversão de caixa; não são retornadas ou registradas.
+- Respostas genéricas para conta ausente/senha errada/inativa; verificação contra hash fictício para conta ausente. Limite por IP e por identificador derivado, inclusive entre IPs; logs HTTP sem corpo/URL/segredos.
+- `LOCAL_SETUP_ENABLED=true` libera apenas a **primeira conta** e somente em ambiente não produtivo, bind e origem loopback. `POST /auth/local/setup` exige origem exata e JSON validado. Lock transacional PostgreSQL e nova contagem sob lock impedem dois cadastros concorrentes; credencial, perfil e auditoria são atômicos. Após a primeira credencial, UI mostra somente login e novas tentativas de criação são rejeitadas, mesmo mantendo a variável true. Desabilitar a variável após configurar.
+- A primeira senha é definida diretamente pelo titular na tela local, sem e-mail ou senha predefinida. Isso permite validar login enquanto o relay não está publicado; não declara e-mail verificado. Provisionamento produtivo e recuperação por link continuam pendentes e bloqueiam uso como autenticação produtiva completa.
+- `AUTH_SECRET` estável de 32 bytes em base64 é obrigatório no modo local. Nenhuma chave efêmera como no demo e nenhum segredo no frontend.
+
+A migration adiciona somente LocalCredential, FK para Coach e unicidade de e-mail. A remoção dos coaches de teste é operação local explícita com backup, não efeito da migration nem do deploy. Históricos reais nunca são transferidos ou apagados por coincidência de e-mail.

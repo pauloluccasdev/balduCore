@@ -142,3 +142,7 @@ ActivitySourceRecord conserva identidade externa, revisão, proveniência e evid
 PlannedWorkoutVersion representa estrutura congelada, com várias WorkoutAssignments. Cada atribuição pertence a um aluno, preserva data/fuso e metas finais/zonas próprias; mudar o rascunho não altera snapshots publicados. Execução observada e prescrição são entidades diferentes, com associação opcional e confirmada quando ambígua.
 
 PublicationIntent/Attempt registra intenção por atribuição/versão/destino, tentativas e resultado verificado. Uma atribuição pode ter várias tentativas, mas uma resposta incerta não autoriza outra escrita. Conexão externa pertence ao coach; FKs/ownership impedem lote misturar alunos de outro treinador. Conceitos e cardinalidades ainda dependem de aprovação antes de virar tabelas.
+
+## Credencial local do treinador — 2026-12-26
+
+`LocalCredential` é persistida porque tem unicidade e ciclo de autenticação próprios: 0..1 por Coach, `coachId` PK/FK, e-mail normalizado globalmente único entre credenciais locais, hash Argon2id versionado e data de criação. Coach local usa issuer próprio e subject aleatório; email coincidente com demo/OIDC não une identidades. Senha e hash nunca aparecem em DTO de sessão/perfil. Criação inicial local é transacional com auditoria, restrita à ausência de qualquer credencial local. Não autoriza cadastro público ou conta de aluno. Recuperação/alteração de senha e seus tokens ainda não implementados; quando entregues devem revogar sessões existentes.

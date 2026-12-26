@@ -1826,3 +1826,18 @@ tbody tr:hover {
     animation: none !important;
   }
 }
+
+.local-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.local-login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.local-login-form input {
+  width: 100%;
+  min-width: 0;
+}

@@ -8,7 +8,7 @@ Plataforma web exclusiva para treinadores acompanharem alunos e atividades, inve
 
 ## Autenticação e convite — direção aprovada em 21/12/2026
 
-Treinador usará e-mail e senha no BalduCore, sem exigir Google. Aluno receberá convite por e-mail com link/código, sem senha ou acesso ao dashboard. Implementação pendente, com detalhes e alternativas no [ADR-012](../decisions/adr-012-local-auth-email.md); demo continua como estado atual.
+Treinador usará e-mail e senha no BalduCore, sem exigir Google. Aluno receberá convite por e-mail com link/código, sem senha ou acesso ao dashboard. Login local implementado para revisão em 26/12/2026; integração dos convites com e-mail permanece pendente. Detalhes e limites no [ADR-012](../decisions/adr-012-local-auth-email.md).
 
 ## Escopo funcional e critérios de aceitação
 
@@ -149,3 +149,7 @@ SPRINT 10 aprovada e mesclada; plano de qualidade no [ADR-011](../decisions/adr-
 ## SPRINT 11 — qualidade em revisão
 
 ADR-011 aprovado para piloto técnico local sintético. Ensaio isolado de migrations/backup/restore, verificação de conteúdo cifrado/fila, medições delimitadas, sanitização de erros e melhorias de foco/tabelas estão implementados em revisão no PR #13. Ver [operação e evidências](../operations/pilot.md). Arquitetura/contratos de domínio preservados, sem fornecedor/dependência/migration nova. CI autorizado tem publicação bloqueada pelo escopo da credencial; template preparado não é CI executado. Nenhum deploy ou uso real autorizado; IA DT-IA-01 e políticas/integrações reais continuam pendentes.
+
+## Entrada do treinador por e-mail/senha — 2026-12-26
+
+Responsável autorizou substituir os acessos fictícios no piloto local por sua própria conta. Primeiro cadastro local com nome/e-mail/senha e entrada/saída implementados para revisão. Aluno continua exclusivamente na jornada de convite; não recebe credencial de treinador. Cadastro público e recuperação por e-mail não foram entregues. Autenticação local não indica conexão Garmin/TrainingPeaks ou envio de e-mail ativo. Ver ADR-012.

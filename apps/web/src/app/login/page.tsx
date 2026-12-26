@@ -1,4 +1,5 @@
 import { API_ORIGIN } from '../../lib/server-auth';
+import { LocalLogin } from '../../components/local-login';
 import { DemoLogin } from '../../components/demo-login';
 import { ThemeToggle } from '../../components/theme-toggle';
 export const dynamic = 'force-dynamic';
@@ -8,7 +9,8 @@ export default async function Login({
   searchParams: Promise<{ error?: string }>;
 }) {
   let configured = false;
-  let mode: 'google' | 'demo' = 'google';
+  let mode: 'google' | 'demo' | 'local' = 'local';
+  let setupAvailable = false;
   try {
     const response = await fetch(`${API_ORIGIN}/auth/status`, {
       cache: 'no-store',
@@ -16,7 +18,13 @@ export default async function Login({
     if (response.ok) {
       const status = await response.json();
       configured = Boolean(status.configured);
-      mode = status.mode === 'demo' ? 'demo' : 'google';
+      mode =
+        status.mode === 'local'
+          ? 'local'
+          : status.mode === 'demo'
+            ? 'demo'
+            : 'google';
+      setupAvailable = status.setupAvailable === true;
     }
   } catch {
     /* Falha fechada: não prometer login disponível. */
@@ -29,11 +37,17 @@ export default async function Login({
           Baldu<span>Training</span>
         </div>
         <p className="muted">Gestão e inteligência esportiva</p>
-        <h1>Seu acompanhamento começa aqui.</h1>
+        <h1>
+          {mode === 'local' && setupAvailable
+            ? 'Crie sua conta.'
+            : mode === 'local'
+              ? 'Entre na sua conta.'
+              : 'Seu acompanhamento começa aqui.'}
+        </h1>
         <p>
           {mode === 'demo'
             ? 'Acesso demonstrativo com contas fictícias. Nenhuma autenticação Google é necessária.'
-            : 'Acesso exclusivo para treinadores previamente autorizados.'}
+            : 'Acesso exclusivo para treinadores.'}
         </p>
         {error && (
           <p role="alert" className="form-error">
@@ -41,7 +55,9 @@ export default async function Login({
             novamente.
           </p>
         )}
-        {mode === 'demo' && configured ? (
+        {mode === 'local' && configured ? (
+          <LocalLogin setupAvailable={setupAvailable} />
+        ) : mode === 'demo' && configured ? (
           <DemoLogin />
         ) : configured ? (
           <a className="button primary-button" href="/api/auth/google">

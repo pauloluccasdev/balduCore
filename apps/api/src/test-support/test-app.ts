@@ -9,7 +9,7 @@ import { oidcFixture } from './oidc-fixture.js';
 export async function createTestApp(
   port = 0,
   origin?: string,
-  mode: 'google' | 'demo' = 'google',
+  mode: 'google' | 'demo' | 'local' = 'google',
   worker = false,
   garminDisabled = false,
 ) {
@@ -33,6 +33,7 @@ export async function createTestApp(
     DATABASE_URL: process.env.TEST_DATABASE_URL,
     NODE_ENV: 'test',
     AUTH_MODE: mode,
+    LOCAL_SETUP_ENABLED: mode === 'local' ? 'true' : 'false',
     GARMIN_PROVIDER: mode === 'demo' && !garminDisabled ? 'mock' : 'disabled',
     GARMIN_TOKEN_KEY: randomBytes(32).toString('base64'),
     GARMIN_MOCK_SIGNING_KEY: randomBytes(32).toString('base64'),

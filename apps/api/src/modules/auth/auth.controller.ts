@@ -4,7 +4,7 @@ import {
   ApiTags,
   ApiResponse,
 } from '@nestjs/swagger';
-import { Controller, Get, Post, Req, Res, Inject } from '@nestjs/common';
+import { Controller, Get, Post, Req, Res, Inject, Body } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { ATTEMPT_COOKIE, SESSION_COOKIE, cookie } from './security.js';
@@ -13,15 +13,51 @@ import { ATTEMPT_COOKIE, SESSION_COOKIE, cookie } from './security.js';
 export class AuthController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
   @Get('status')
-  status() {
+  async status() {
     return {
+      ...(this.auth.config.AUTH_MODE === 'local'
+        ? { setupAvailable: await this.auth.localSetupAvailable() }
+        : {}),
       mode: this.auth.config.AUTH_MODE,
       configured:
         this.auth.config.AUTH_MODE === 'demo' ||
+        this.auth.config.AUTH_MODE === 'local' ||
         Boolean(
           this.auth.config.GOOGLE_CLIENT_ID && this.auth.config.AUTH_SECRET,
         ),
     };
+  }
+  @Post('local/setup')
+  @ApiResponse({
+    status: 201,
+    description:
+      'Primeira conta criada; configuração somente local e de uso único',
+  })
+  async setup(@Req() request: Request, @Body() body: unknown) {
+    await this.auth.localSetup(request, body);
+    return { created: true };
+  }
+  @Post('local/login')
+  @ApiResponse({
+    status: 200,
+    description: 'Sessão emitida por e-mail e senha',
+  })
+  async localLogin(
+    @Req() request: Request,
+    @Body() body: unknown,
+    @Res() response: Response,
+  ) {
+    const token = await this.auth.localLogin(request, body);
+    response.setHeader(
+      'Set-Cookie',
+      cookie(
+        SESSION_COOKIE,
+        token,
+        this.auth.config.SESSION_HOURS * 3600,
+        this.auth.config.NODE_ENV === 'production',
+      ),
+    );
+    response.status(200).json({ authenticated: true });
   }
   @Get('google')
   @ApiResponse({
