@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: '**/local-auth.spec.ts',
+  testMatch:
+    process.env.E2E_GARMIN_PERSONAL === 'true'
+      ? '**/personal-garmin.spec.ts'
+      : '**/local-auth.spec.ts',
   workers: 1,
   reporter: [['list']],
   use: {
@@ -13,7 +16,10 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @balducore/api test:e2e:server',
-      env: { E2E_AUTH_MODE: 'local' },
+      env: {
+        E2E_AUTH_MODE:
+          process.env.E2E_GARMIN_PERSONAL === 'true' ? 'personal' : 'local',
+      },
       url: 'http://127.0.0.1:3001/health',
       reuseExistingServer: false,
     },

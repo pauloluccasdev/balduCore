@@ -1,3 +1,4 @@
+import { GarminPersonalController } from './personal.controller.js';
 import { Module, type DynamicModule } from '@nestjs/common';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { Config } from '../../config.js';
@@ -18,6 +19,9 @@ export class GarminModule {
       imports: [AuthModule.register(client, config, provider)],
       controllers: [
         GarminController,
+        ...(config.AUTH_MODE === 'local' && config.NODE_ENV !== 'production'
+          ? [GarminPersonalController]
+          : []),
         ...(config.GARMIN_PROVIDER === 'mock' ? [GarminMockController] : []),
       ],
       providers: [{ provide: GarminService, useValue: service }],

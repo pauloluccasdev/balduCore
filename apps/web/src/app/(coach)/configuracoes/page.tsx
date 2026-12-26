@@ -1,8 +1,12 @@
+import {
+  PersonalConnection,
+  type PersonalStatus,
+} from '../../../features/garmin/personal-connection';
 import Link from 'next/link';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { Badge, Card } from '../../../components/ui';
 import {
-  garminLabels,
+  connectionLabel,
   type GarminStatus,
 } from '../../../features/garmin/types';
 export default async function Settings() {
@@ -11,15 +15,22 @@ export default async function Settings() {
   if (!response.ok)
     throw new Error('Não foi possível consultar as configurações.');
   const data: {
+    mode: 'disabled' | 'mock' | 'personal';
     enabled: boolean;
     workerOnline: boolean;
     connections: {
       athleteId: string;
       athleteName: string;
+      isSynthetic: boolean;
       status: GarminStatus;
       revocationStatus: string;
     }[];
   } = await response.json();
+  const personalResponse =
+    session.mode === 'local' ? await serverApi('/garmin/personal') : null;
+  const personal: PersonalStatus | null = personalResponse?.ok
+    ? await personalResponse.json()
+    : null;
   return (
     <main className="main-content" id="dashboard" tabIndex={-1}>
       <header className="page-header">
@@ -43,16 +54,22 @@ export default async function Settings() {
                 : 'Autenticação gerenciada pelo Google.'}
           </p>
         </Card>
-        <Card title="Integração Garmin">
-          <Badge tone="warning">Integração oficial indisponível</Badge>
+        {personal && <PersonalConnection initial={personal} />}
+        <Card title="Garmin para alunos — Business">
+          <Badge tone="warning">Aguardando liberação Business</Badge>
           <p className="small muted">
             Acesso real depende de aprovação, credenciais e documentação
-            oficial. Não há sincronização com contas Garmin reais nesta entrega.
+            oficial. A conexão pessoal do titular é gerenciada separadamente
+            acima.
           </p>
           <dl className="profile-status">
             <dt>Ambiente de teste</dt>
             <dd>
-              {data.enabled ? 'Mock local — dados sintéticos' : 'Desabilitado'}
+              {data.mode === 'personal'
+                ? 'Personal — somente titular local'
+                : data.mode === 'mock'
+                  ? 'Mock local — dados sintéticos'
+                  : 'Desabilitado'}
             </dd>
             <dt>Processamento de teste</dt>
             <dd>{data.workerOnline ? 'Disponível' : 'Offline'}</dd>
@@ -70,7 +87,7 @@ export default async function Settings() {
                     {connection.athleteName}
                   </Link>
                   <p className="small">
-                    {garminLabels[connection.status]}
+                    {connectionLabel(connection.status, connection.isSynthetic)}
                     {connection.revocationStatus === 'pending'
                       ? ' · Revogação pendente, coleta bloqueada'
                       : ''}

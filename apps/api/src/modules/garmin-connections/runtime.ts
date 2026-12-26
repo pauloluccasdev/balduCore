@@ -1,3 +1,5 @@
+import { PersonalGarminService } from './personal.service.js';
+import { GarminPersonalProvider } from './personal-provider.js';
 import type { Logger } from 'pino';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { Config } from '../../config.js';
@@ -9,9 +11,10 @@ export async function createGarminRuntime(
   client: PrismaClient,
   config: Config,
   logger: Logger,
+  personalProvider?: GarminPersonalProvider,
 ) {
   const queue =
-    config.GARMIN_PROVIDER === 'mock' || config.AUTH_MODE === 'demo'
+    config.GARMIN_PROVIDER !== 'disabled' || config.AUTH_MODE === 'demo'
       ? new IntegrationQueue(config, logger)
       : undefined;
   try {
@@ -27,6 +30,12 @@ export async function createGarminRuntime(
       ? new GarminMockProvider(config.GARMIN_MOCK_SIGNING_KEY)
       : undefined,
     queue,
+    new PersonalGarminService(
+      client,
+      config,
+      personalProvider ?? new GarminPersonalProvider(),
+      queue,
+    ),
   );
   const worker = queue
     ? new ActivityProcessingWorker(service, logger)

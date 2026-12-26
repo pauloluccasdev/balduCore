@@ -21,6 +21,7 @@ model Coach {
   email     String
   enabled   Boolean @default(true)
   createdAt DateTime @default(now())
+  personalDataAccess PersonalDataAccess?
   localCredential LocalCredential?
   sessions  CoachSession[]
   athletes  Athlete[]
@@ -35,6 +36,21 @@ model LocalCredential {
   email String @unique
   passwordHash String
   createdAt DateTime @default(now())
+}
+
+model PersonalDataAccess {
+  coachId String @id
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  athleteId String @unique
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  confirmationVersion String
+  confirmationHash String
+  credentialFingerprint String
+  externalOwnerHash String?
+  acceptedAt DateTime @default(now())
+  withdrawnAt DateTime?
+  nextRequestAt DateTime?
+  @@unique([coachId, athleteId])
 }
 
 model CoachSession {
@@ -84,6 +100,7 @@ model CoachAthleteRelationship {
   invitations Invitation[]
   consents ConsentEvidence[]
   withdrawalAccesses WithdrawalAccess[]
+  personalDataAccess PersonalDataAccess?
   garminConnection GarminConnection?
   activities Activity[]
   fitImports FitImport[]

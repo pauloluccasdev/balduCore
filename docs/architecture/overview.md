@@ -197,3 +197,7 @@ Activity atualmente depende de GarminConnection e fontes restritas. A nova fonte
 ## Autenticação local — 2026-12-26
 
 Login por e-mail/senha aprovado e implementado para revisão no [ADR-012](../decisions/adr-012-local-auth-email.md). AuthModule mantém sessão opaca, cookie HttpOnly e CSRF existentes; LocalCredential guarda hash Argon2id e identidade local separada de demo/OIDC. Primeiro cadastro somente local e explicitamente habilitado; lock transacional evita duplicidade. Não há cadastro público, recuperação por e-mail ou migração automática de contas. Modo local não ativa Garmin, IA ou envio de convites. Referências anteriores ao demo/OIDC descrevem entregas históricas.
+
+## Garmin Personal local — 2026-12-26
+
+ADR-014 aprovado e implementado para revisão. PersonalGarminService coordena autorização do titular, conexão e intenção de sincronização; GarminPersonalProvider encapsula exclusivamente o contrato HTTP oficial pessoal. Worker/fila existentes recebem IntegrationEvent personal_sync e publicam resumos reais/análises na mesma transação. Não foram generalizados os métodos mock como se fossem OAuth Business. PersonalDataAccess separa a autorização pessoal dos aceites demonstrativos e é verificada nas consultas Prisma/SQL, publicação, análise e monitoramento. Configuração recusa origem/bind públicos, produção e outro coach; provider e configuração Business continuam pendentes. Sem serviço, Redis ou dependência adicional.

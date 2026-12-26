@@ -320,7 +320,7 @@ export async function projectIntegration(
     where: { id },
     include: { connection: true },
   });
-  if (i.kind !== 'activity') return;
+  if (!['activity', 'personal_sync'].includes(i.kind)) return;
   const key = `sync-failure:${id}`;
   if (
     !(await eligible(tx, i)) ||

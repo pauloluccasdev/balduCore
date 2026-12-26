@@ -153,3 +153,7 @@ ADR-011 aprovado para piloto técnico local sintético. Ensaio isolado de migrat
 ## Entrada do treinador por e-mail/senha — 2026-12-26
 
 Responsável autorizou substituir os acessos fictícios no piloto local por sua própria conta. Primeiro cadastro local com nome/e-mail/senha e entrada/saída implementados para revisão. Aluno continua exclusivamente na jornada de convite; não recebe credencial de treinador. Cadastro público e recuperação por e-mail não foram entregues. Autenticação local não indica conexão Garmin/TrainingPeaks ou envio de e-mail ativo. Ver ADR-012.
+
+## Piloto individual Garmin Personal — 2026-12-26
+
+Autorizado validar a própria conta do responsável enquanto aguarda Business. Configurações permite confirmação de uso pessoal, conexão, sincronização manual de até 20 atividades recentes e desconexão. Dados são reais, identificados como Garmin Personal; primeiro incremento importa resumos, sem curvas/splits reconstruídos ou histórico completo. Acesso não é oferecido a outros alunos e não substitui a futura jornada de convite/autorização Business. Chave privada reutilizada do Diazen por instrução explícita, sem copiar contas ou configurações daquele produto.

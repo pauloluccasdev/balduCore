@@ -55,7 +55,7 @@ export async function disconnectInTransaction(
   await tx.integrationEvent.updateMany({
     where: {
       connectionId: connection.id,
-      kind: 'activity',
+      kind: { in: ['activity', 'personal_sync'] },
       status: { in: ['queued', 'processing', 'retry'] },
     },
     data: {
@@ -67,7 +67,9 @@ export async function disconnectInTransaction(
     },
   });
   const pending = Boolean(
-    connection.encryptedCredentials && !externallyRevoked,
+    connection.encryptedCredentials &&
+    !externallyRevoked &&
+    connection.provider === 'garmin_mock',
   );
   await tx.garminConnection.update({
     where: { id: connection.id },
@@ -83,6 +85,11 @@ export async function disconnectInTransaction(
       lastError: null,
     },
   });
+  if (connection.provider === 'garmin_personal')
+    await tx.personalDataAccess.updateMany({
+      where: { ...scope, withdrawnAt: null },
+      data: { withdrawnAt: new Date() },
+    });
   await projectConnection(tx, connection.id);
   if (pending) {
     const event = await tx.integrationEvent.create({
@@ -109,9 +116,12 @@ export async function disconnectInTransaction(
     data: {
       coachId: scope.coachId,
       resourceId: connection.id,
-      action: externallyRevoked
-        ? 'garmin.mock.provider_revoked'
-        : 'garmin.mock.disconnected',
+      action:
+        connection.provider === 'garmin_personal'
+          ? 'garmin.personal.disconnected'
+          : externallyRevoked
+            ? 'garmin.mock.provider_revoked'
+            : 'garmin.mock.disconnected',
     },
   });
 }

@@ -1,3 +1,4 @@
+import type { PersonalGarminService } from './personal.service.js';
 import { projectConnection } from '../monitoring/projection.js';
 import { InvitationsService } from '../invitations/invitations.service.js';
 import {
@@ -54,6 +55,7 @@ export class GarminService {
     readonly config: Config,
     readonly provider?: ActivityProvider,
     readonly queue?: IntegrationQueue,
+    readonly personal?: PersonalGarminService,
   ) {}
   private configured() {
     if (!this.provider || !this.queue || this.config.GARMIN_PROVIDER !== 'mock')
@@ -308,7 +310,7 @@ export class GarminService {
       return {
         status: connection?.status ?? 'not_connected',
         isSynthetic: true,
-        enabled: this.config.GARMIN_PROVIDER === 'mock',
+        enabled: this.config.GARMIN_PROVIDER !== 'disabled',
       };
     });
   }
@@ -352,9 +354,13 @@ export class GarminService {
       }),
     ]);
     return {
-      enabled: this.config.GARMIN_PROVIDER === 'mock',
+      mode: this.config.GARMIN_PROVIDER,
+      enabled:
+        this.config.GARMIN_PROVIDER === 'mock' ||
+        (this.config.GARMIN_PROVIDER === 'personal' &&
+          connection?.provider === 'garmin_personal'),
       provider: connection?.provider ?? null,
-      isSynthetic: true,
+      isSynthetic: connection?.isSynthetic ?? true,
       status: connection?.status ?? 'not_connected',
       revocationStatus: connection?.revocationStatus ?? 'none',
       lastReceivedAt: connection?.lastReceivedAt ?? null,
@@ -365,7 +371,10 @@ export class GarminService {
       workerOnline: Boolean(
         heartbeat && heartbeat.seenAt.getTime() > Date.now() - 15_000,
       ),
-      officialAvailable: false,
+      officialAvailable:
+        connection?.provider === 'garmin_personal' &&
+        this.config.GARMIN_PROVIDER === 'personal',
+      businessAvailable: false,
     };
   }
   async overview(coachId: string) {
@@ -387,9 +396,16 @@ export class GarminService {
       where: { name: this.config.GARMIN_QUEUE_NAMESPACE },
     });
     return {
-      enabled: this.config.GARMIN_PROVIDER === 'mock',
-      officialAvailable: false,
-      isSynthetic: true,
+      mode: this.config.GARMIN_PROVIDER,
+      enabled:
+        this.config.GARMIN_PROVIDER === 'mock' ||
+        (this.config.GARMIN_PROVIDER === 'personal' &&
+          coachId === this.config.GARMIN_PERSONAL_OWNER_COACH_ID),
+      officialAvailable:
+        this.config.GARMIN_PROVIDER === 'personal' &&
+        coachId === this.config.GARMIN_PERSONAL_OWNER_COACH_ID,
+      businessAvailable: false,
+      isSynthetic: this.config.AUTH_MODE === 'demo',
       workerOnline: Boolean(
         heartbeat && heartbeat.seenAt.getTime() > Date.now() - 15_000,
       ),
@@ -400,6 +416,11 @@ export class GarminService {
     };
   }
   async disconnect(scope: Scope) {
+    const personalAccess = await this.db.personalDataAccess.findUnique({
+      where: { coachId: scope.coachId },
+    });
+    if (personalAccess?.athleteId === scope.athleteId && this.personal)
+      return this.personal.disconnect(scope.coachId);
     await this.db.$transaction(async (tx) => {
       await lockRelationship(tx, scope);
       await disconnectInTransaction(

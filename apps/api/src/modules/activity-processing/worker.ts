@@ -1,3 +1,4 @@
+import { processPersonalSync } from '../garmin-connections/personal-processing.js';
 import {
   projectIntegration,
   projectConnection,
@@ -140,6 +141,8 @@ export class ActivityProcessingWorker {
       where: { id: job.data.eventId, namespace: config.GARMIN_QUEUE_NAMESPACE },
     });
     if (!seed) return;
+    if (seed.kind === 'personal_sync')
+      return processPersonalSync(this.garmin, job);
     const event = await db.$transaction(async (tx) => {
       await lockRelationship(tx, seed);
       const current = await tx.integrationEvent.findUniqueOrThrow({

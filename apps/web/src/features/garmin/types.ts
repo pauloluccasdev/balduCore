@@ -7,6 +7,7 @@ export const garminLabels = {
 };
 export type GarminStatus = keyof typeof garminLabels;
 export type GarminSnapshot = {
+  provider?: string | null;
   enabled: boolean;
   status: GarminStatus;
   revocationStatus: string;
@@ -25,3 +26,12 @@ export type GarminSnapshot = {
     createdAt: string;
   }[];
 };
+
+export function connectionLabel(
+  status: string,
+  isSynthetic: boolean | null = true,
+) {
+  return status === 'connected' && isSynthetic === false
+    ? 'Conectada'
+    : (garminLabels[status as GarminStatus] ?? 'Indisponível');
+}

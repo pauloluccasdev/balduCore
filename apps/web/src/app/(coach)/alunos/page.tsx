@@ -1,4 +1,4 @@
-import { garminLabels } from '../../../features/garmin/types';
+import { connectionLabel } from '../../../features/garmin/types';
 import Link from 'next/link';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { ThemeToggle } from '../../../components/theme-toggle';
@@ -110,12 +110,12 @@ export default async function Athletes({
                         {statusLabel[athlete.relationship?.status ?? 'pending']}
                       </td>
                       <td>
-                        {
-                          garminLabels[
-                            athlete.relationship?.garminConnection?.status ??
-                              'not_connected'
-                          ]
-                        }
+                        {connectionLabel(
+                          athlete.relationship?.garminConnection?.status ??
+                            'not_connected',
+                          athlete.relationship?.garminConnection?.isSynthetic ??
+                            true,
+                        )}
                       </td>
                       <td>
                         <Link className="button" href={`/alunos/${athlete.id}`}>

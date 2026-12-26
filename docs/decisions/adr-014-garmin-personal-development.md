@@ -1,6 +1,6 @@
 # ADR-014 — Garmin Personal para validação individual local
 
-Status: uso temporário da credencial pessoal para desenvolvimento solicitado em 26/12/2026. Contrato público inspecionado; desenho de acesso/persistência abaixo proposto para aprovação antes da implementação. Não representa provider ativo ou conexão validada. Integração Business continua aguardando liberação externa solicitada pelo responsável.
+Status: uso temporário pessoal e desenho de acesso/persistência aprovados pelo responsável em 26/12/2026. Implementação em validação local; não representa acesso Business. Integração Business continua aguardando liberação externa solicitada pelo responsável.
 
 ## Objetivo e limites
 
@@ -13,7 +13,7 @@ Fontes consultadas em 26/12/2026:
 - [Personal API FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/): chave pessoal é criada pelo titular no Garmin Connect; gera access token, com validade máxima de 24 horas ou até expirar a chave. Não existe refresh token. A chave não é usada diretamente nas consultas de atividades.
 - [Swagger oficial](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/): OpenAPI 3.0.1, título Garmin Connect Personal API, versão 1.0.0. Especificação inspecionada no JSON embutido no bundle público da própria página, sem executar código remoto ou obter dados pessoais.
 - Servidor global documentado: `https://personal.connectapi.garmin.com`. Servidor China é distinto e não será selecionado por entrada livre do cliente.
-- FAQ documenta `POST /personalapitoken-service/personal-api/personal-api-key/token` com `Authorization: ApiKey ...`. O formato da resposta da troca deve ser confirmado na documentação/ambiente autorizado antes de programar o parser; não assumir payload por semelhança com outra API.
+- FAQ documenta `POST /personalapitoken-service/personal-api/personal-api-key/token` com `Authorization: ApiKey ...`. Formato confirmado no [cliente oficial Garmin](https://github.com/garmin/connect-personal-api-python): token JWT em texto puro; dados usam Authorization Bearer. `exp` orienta somente validade do cache, nunca identidade/autorização.
 - Swagger documenta `GET /activitylist-service/activities/search/activities` (paginação start/limit), `GET /activity-service/activity/{activityId}` (ActivitySummaryDTO) e download de arquivos compactados por atividade. O primeiro incremento usará apenas JSON de resumos, sem download ZIP/FIT, GPS ou dados de saúde diária.
 
 ID int64 deve ser validado sem arredondamento silencioso. Campos ausentes continuam ausentes/null; datas, duração e unidades devem seguir os DTOs documentados, sem atribuir UTC a horários locais sem evidência. Resumos não comprovam disponibilidade de séries temporais ou splits completos. Nenhuma chamada autenticada executada nesta preparação.
@@ -30,7 +30,7 @@ A política compartilhada de autorização esportiva exige vínculo ativo e os d
 | Implementar toda a jornada Business, textos de acompanhamento e convite real agora | Serve ao produto futuro, mas mistura leitura pessoal com compartilhamento profissional e depende de definições ainda não concluídas.          |
 | Acesso pessoal explícito, restrito ao titular, com vínculo persistido próprio      | Acrescenta um registro e uma alternativa estreita na autorização, sem fingir acompanhamento de aluno. Recomendada para este incremento local. |
 
-## Recomendação para aprovação
+## Decisão aprovada
 
 1. Provider separado `garmin_personal`, somente `AUTH_MODE=local`, ambiente não produtivo, origem e bind loopback. Continua desabilitado até configuração válida. Business e mock permanecem contratos separados.
 2. Credencial privada no `.env` ignorado, sem valores no Git, frontend ou logs. Distinguir Personal API Key de access token; aceitar somente o formato confirmado. Token expirado exige nova autorização/troca documentada, sem inventar refresh. Sem URLs externas configuráveis para envio de segredos; TLS, timeouts, limites de resposta, redirects proibidos e tratamento de 401/403/429/5xx.
@@ -43,7 +43,7 @@ A política compartilhada de autorização esportiva exige vínculo ativo e os d
 9. Normalizar os resumos disponíveis, preservar métricas ausentes e publicar pela mesma fronteira transacional de atividades/análises/monitoramento. Recuperar retentativas transitórias com limite e Retry-After; expiração/revogação deve ficar visível sem expor payload ou segredo.
 10. Desconexão bloqueia consultas externas e novos jobs/publicações. Apagar a chave no Garmin Connect é ação distinta e deve ficar explícita; o provider pessoal não inventará endpoint de revogação remota. Retenção/exclusão dos dados pessoais importados precisa de controle explícito; não converter em dados de demonstração.
 
-A mudança relevante é a persistência e autorização do acesso pessoal; sua aprovação é necessária antes de alterar schema/políticas. O pedido de uso da credencial pessoal não é aprovação presumida para remover guardas de acesso ou compartilhar dados com alunos.
+A persistência e autorização do acesso pessoal foram aprovadas explicitamente pelo responsável antes da implementação. O pedido de uso da credencial pessoal não é aprovação presumida para remover guardas de acesso ou compartilhar dados com alunos.
 
 ## Critérios de aceitação
 
@@ -55,6 +55,6 @@ A mudança relevante é a persistência e autorização do acesso pessoal; sua a
 - E2E cobre habilitação pessoal, estados de sincronização/erro, lista real e desconexão. Chamada real somente com credencial configurada pelo titular; testes sintéticos permanecem isolados do operacional.
 - Atualizar ADR, arquitetura/domínio, operação e roadmap; PR para main, sem merge automático e sem declarar Business disponível.
 
-## Pendências antes da execução
+## Configuração e validação
 
-Identificar se a credencial disponível é Personal API Key ou access token; titular configura o valor no `.env` sem compartilhar pelo chat. Aprovar o recorte PersonalDataAccess e sua regra de autorização. Confirmar a resposta do token endpoint caso seja necessário gerar access token a partir da chave. Aguardar aprovação Business para a jornada comercial de alunos.
+Titular confirmou Personal API Key e autorizou reutilizar a chave privada do Diazen. Somente a chave foi copiada para o `.env` ignorado do BalduCore; configuração/banco do Diazen preservados. Uma troca real por token e consulta mínima de perfil foram aceitas pela API oficial, sem registrar token ou dados do perfil e sem importar atividades nessa checagem. O titular confirma o acesso pessoal em Configurações antes da importação. Aguardar aprovação Business para a jornada comercial de alunos.

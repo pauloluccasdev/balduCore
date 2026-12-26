@@ -1,3 +1,4 @@
+import type { GarminPersonalProvider } from '../modules/garmin-connections/personal-provider.js';
 import { createGarminRuntime } from '../modules/garmin-connections/runtime.js';
 import { randomBytes } from 'node:crypto';
 import { pino } from 'pino';
@@ -12,6 +13,11 @@ export async function createTestApp(
   mode: 'google' | 'demo' | 'local' = 'google',
   worker = false,
   garminDisabled = false,
+  personal?: {
+    ownerCoachId: string;
+    key: string;
+    provider: GarminPersonalProvider;
+  },
 ) {
   let isolated = false;
   try {
@@ -34,7 +40,13 @@ export async function createTestApp(
     NODE_ENV: 'test',
     AUTH_MODE: mode,
     LOCAL_SETUP_ENABLED: mode === 'local' ? 'true' : 'false',
-    GARMIN_PROVIDER: mode === 'demo' && !garminDisabled ? 'mock' : 'disabled',
+    GARMIN_PROVIDER: personal
+      ? 'personal'
+      : mode === 'demo' && !garminDisabled
+        ? 'mock'
+        : 'disabled',
+    GARMIN_PERSONAL_API_KEY: personal?.key ?? '',
+    GARMIN_PERSONAL_OWNER_COACH_ID: personal?.ownerCoachId ?? '',
     GARMIN_TOKEN_KEY: randomBytes(32).toString('base64'),
     GARMIN_MOCK_SIGNING_KEY: randomBytes(32).toString('base64'),
     GARMIN_QUEUE_NAMESPACE: `test-${randomBytes(8).toString('hex')}`,
@@ -53,6 +65,7 @@ export async function createTestApp(
     database.client,
     config,
     pino({ level: 'silent' }),
+    personal?.provider,
   );
   const app = await createApp(database, pino({ level: 'silent' }), false, {
     client: database.client,

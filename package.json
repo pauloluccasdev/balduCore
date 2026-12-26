@@ -29,7 +29,9 @@
     "test:e2e:monitoring": "playwright test --config playwright.monitoring.config.ts",
     "test:e2e:analysis": "playwright test --config playwright.activities.config.ts analysis.spec.ts",
     "db:recovery:drill": "pnpm --filter @balducore/api recovery:drill",
-    "test:e2e:local-auth": "playwright test --config playwright.local-auth.config.ts"
+    "test:e2e:local-auth": "playwright test --config playwright.local-auth.config.ts",
+    "garmin:personal:setup": "pnpm --filter @balducore/api garmin:personal:setup",
+    "test:e2e:personal": "E2E_GARMIN_PERSONAL=true playwright test --config playwright.local-auth.config.ts"
   },
   "devDependencies": {
     "typescript": "6.0.3",

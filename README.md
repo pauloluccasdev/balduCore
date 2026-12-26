@@ -12,7 +12,17 @@ Testes: `pnpm test`, `pnpm test:integration` com banco isolado migrado, e `pnpm 
 
 Plataforma de gestão e inteligência esportiva para treinadores. Operação inicial: **BalduTraining**.
 
-SPRINTS 01–06 mescladas; gráficos, segmentos e análise determinística disponíveis. SPRINT 07 adiada como débito técnico DT-IA-01; IA não implementada. SPRINT 08 mesclada no PR #10: diário e histórico do treinador. SPRINT 09 mesclada no PR #11: Central de Monitoramento. SPRINT 10 mesclada no PR #12, conforme ADR-010 aprovado. SPRINT 11 aprovada e mesclada no PR #13, conforme ADR-011. Revisão do piloto e correções mescladas nos PRs #14 e #15. Pendências consolidadas no [roadmap](docs/roadmap.md#pendências-atuais--21122026). Histórico de atividades, métricas/splits/amostras e FIT de teste disponíveis. Login local por e-mail/senha implementado para revisão; integração dos convites com e-mail permanece pendente; [ADR-012](docs/decisions/adr-012-local-auth-email.md). Google deixa de ser requisito futuro; Garmin oficial permanece bloqueada. Dashboard consulta dados persistidos autorizados; os registros de demonstração continuam identificados como sintéticos. IA permanece pendente, sem data de retomada.
+SPRINTS 01–06 mescladas; gráficos, segmentos e análise determinística disponíveis. SPRINT 07 adiada como débito técnico DT-IA-01; IA não implementada. SPRINT 08 mesclada no PR #10: diário e histórico do treinador. SPRINT 09 mesclada no PR #11: Central de Monitoramento. SPRINT 10 mesclada no PR #12, conforme ADR-010 aprovado. SPRINT 11 aprovada e mesclada no PR #13, conforme ADR-011. Revisão do piloto e correções mescladas nos PRs #14 e #15. Pendências consolidadas no [roadmap](docs/roadmap.md#pendências-atuais--21122026). Histórico de atividades, métricas/splits/amostras e FIT de teste disponíveis. Login local por e-mail/senha implementado para revisão; integração dos convites com e-mail permanece pendente; [ADR-012](docs/decisions/adr-012-local-auth-email.md). Google deixa de ser requisito futuro; Garmin Business permanece bloqueada; Personal individual local disponível para revisão. Dashboard consulta dados persistidos autorizados; os registros de demonstração continuam identificados como sintéticos. IA permanece pendente, sem data de retomada.
+
+## Minha Garmin — piloto pessoal local
+
+Com sua conta local criada, configure `GARMIN_PERSONAL_API_KEY` no `.env` ignorado, aplique `pnpm db:deploy` e execute `pnpm garmin:personal:setup`. O comando vincula o provider exclusivamente ao titular local; se houver várias contas, configure o próprio `GARMIN_PERSONAL_OWNER_COACH_ID`. Reinicie `pnpm dev`.
+
+Em Configurações, confirme o uso dos seus próprios dados e clique em **Conectar minha Garmin**. Depois, **Sincronizar atividades recentes** e **Ver minhas atividades**. A busca importa até 20 resumos recentes por solicitação, pela fila; não representa histórico completo ou conexão de alunos. Distância/tempo/FC/cadência/elevação entram apenas quando disponíveis; não há curvas ou splits nesta etapa pessoal.
+
+Desconectar encerra o acesso esportivo local e bloqueia novas publicações. Histórico não é apagado automaticamente; revogar a chave na Garmin é outra ação, feita pelo titular no Garmin Connect. Uso pessoal/local; Business continua aguardando liberação. Detalhes e testes em [Garmin](docs/integrations/garmin.md#garmin-personal-implementada--2026-12-26) e ADR-014.
+
+`pnpm test:e2e:personal` exercita esse fluxo somente com fixture e banco de teste isolados; API 3001 deve estar livre. Não configura chave real, não modifica a base operacional e não publica treinos.
 
 ## Execução local
 

@@ -79,6 +79,7 @@ export function ActivityTable({ items }: { items: Activity[] }) {
                     <td>{formatPace(item.paceSecondsPerKm)}</td>
                     <td>
                       <small>{sources[item.source] ?? item.source}</small>
+                      {!item.isSynthetic && <Badge>Dado real</Badge>}
                       <br />
                       <Badge>
                         {item.sampleCount ? 'Com amostras' : 'Somente resumo'}

@@ -2,7 +2,7 @@ import { AthleteFeedbackHistory } from '../../../../features/feedback/athlete-hi
 import { FitImport } from '../../../../features/activities/fit-import';
 import { GarminPanel } from '../../../../features/garmin/garmin-panel';
 import {
-  garminLabels,
+  connectionLabel,
   type GarminSnapshot,
 } from '../../../../features/garmin/types';
 import Link from 'next/link';
@@ -51,7 +51,13 @@ export default async function Profile({
       </header>
       <div className="students-layout">
         <div className="profile-stack">
-          <Card title="Dados do aluno">
+          <Card
+            title={
+              garmin.provider === 'garmin_personal'
+                ? 'Meu perfil esportivo'
+                : 'Dados do aluno'
+            }
+          >
             <AthleteForm key={athlete.version} athlete={athlete} />
           </Card>
           {session.mode === 'demo' && (
@@ -101,7 +107,7 @@ export default async function Profile({
             <dt>Vínculo esportivo</dt>
             <dd>{statusLabel[athlete.relationship?.status ?? 'pending']}</dd>
             <dt>Garmin</dt>
-            <dd>{garminLabels[garmin.status]}</dd>
+            <dd>{connectionLabel(garmin.status, garmin.isSynthetic)}</dd>
           </dl>
           <p className="muted small">
             Vínculo e autorização Garmin são independentes. O aceite será feito

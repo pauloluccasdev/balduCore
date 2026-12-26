@@ -10,7 +10,9 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(['disabled', 'lucx-relay']).default('disabled'),
   EMAIL_RELAY_URL: z.string().default(''),
   EMAIL_RELAY_SECRET: z.string().default(''),
-  GARMIN_PROVIDER: z.enum(['disabled', 'mock']).default('disabled'),
+  GARMIN_PROVIDER: z.enum(['disabled', 'mock', 'personal']).default('disabled'),
+  GARMIN_PERSONAL_API_KEY: z.string().default(''),
+  GARMIN_PERSONAL_OWNER_COACH_ID: z.string().default(''),
   GARMIN_TOKEN_KEY: z.string().default(''),
   GARMIN_MOCK_SIGNING_KEY: z.string().default(''),
   GARMIN_QUEUE_NAMESPACE: z
@@ -101,6 +103,29 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
     throw new Error(
       'Configuração inválida: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_SECRET',
     );
+  }
+  if (config.GARMIN_PROVIDER === 'personal') {
+    if (
+      config.AUTH_MODE !== 'local' ||
+      config.NODE_ENV === 'production' ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
+      !['127.0.0.1', 'localhost', '::1'].includes(config.API_HOST)
+    )
+      throw new Error(
+        'Garmin Personal exige modo local, bind e origem loopback fora de produção.',
+      );
+    if (!z.uuid().safeParse(config.GARMIN_PERSONAL_OWNER_COACH_ID).success)
+      throw new Error('Configuração inválida: GARMIN_PERSONAL_OWNER_COACH_ID');
+    if (
+      config.GARMIN_PERSONAL_API_KEY &&
+      !/^[\x21-\x7E]{16,4096}$/.test(config.GARMIN_PERSONAL_API_KEY)
+    )
+      throw new Error('Configuração inválida: GARMIN_PERSONAL_API_KEY');
+    if (
+      !/^[A-Za-z0-9+/]{43}=$/.test(config.GARMIN_TOKEN_KEY) ||
+      Buffer.from(config.GARMIN_TOKEN_KEY, 'base64').length !== 32
+    )
+      throw new Error('Configuração inválida: GARMIN_TOKEN_KEY');
   }
   if (config.GARMIN_PROVIDER === 'mock') {
     if (config.AUTH_MODE !== 'demo' || config.NODE_ENV === 'production')

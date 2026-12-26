@@ -1,10 +1,11 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { mutate } from '../../lib/client-api';
 import { ShareLink } from '../invitations/invitation-panel';
 import { Badge } from '../../components/ui';
-import { garminLabels, type GarminSnapshot } from './types';
+import { connectionLabel, type GarminSnapshot } from './types';
 const scenarios = [
   ['sample', 'Atividade demonstrativa'],
   ['duplicate', 'Entrega repetida'],
@@ -82,6 +83,20 @@ export function GarminPanel({
       setBusy(false);
     }
   }
+  if (data.provider === 'garmin_personal')
+    return (
+      <div className="invitation-panel">
+        <Badge>{connectionLabel(data.status, data.isSynthetic)}</Badge>
+        <p>Garmin Personal — dados reais do titular.</p>
+        <p className="small muted">
+          {data.activityCount} atividade(s) importada(s). Gerencie a
+          sincronização e o acesso pessoal em Configurações.
+        </p>
+        <Link className="button" href="/configuracoes">
+          Gerenciar minha Garmin
+        </Link>
+      </div>
+    );
   return (
     <div className="invitation-panel">
       <Badge
@@ -93,7 +108,7 @@ export function GarminPanel({
               : 'neutral'
         }
       >
-        {garminLabels[data.status]}
+        {connectionLabel(data.status, data.isSynthetic)}
       </Badge>
       <p className="small muted">
         Integração oficial indisponível. Esta área usa somente atividades e
