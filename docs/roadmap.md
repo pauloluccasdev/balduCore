@@ -368,3 +368,9 @@ Solicitado retirar as contas fictícias para o próprio responsável criar uma c
 Duas contas fictícias operacionais removidas após backup integral verificado, sem dados esportivos associados. Ambiente local usa AUTH_MODE=local e primeira configuração habilitada; usuário define sua própria senha, sem conta gerada pelo agente. O deploy/migration não apaga contas automaticamente. Registro operacional em [piloto](operations/pilot.md#login-local-e-retirada-das-contas-fictícias--2026-12-26); decisões no ADR-012.
 
 Validação: 35 testes unitários, 51 de integração e um E2E cobrindo cadastro/entrada/saída em desktop, tablet e celular passaram; migration em banco existente e vazio, builds, tipos, lint, formatação e diff verificados. Alteração fica no PR consolidado #18 para revisão, sem merge em main e sem nova sprint declarada concluída. Recuperação de senha, provisionamento produtivo, convites por e-mail, IA e integrações esportivas reais permanecem pendentes.
+
+## Garmin Personal — preparação para validação individual, 2026-12-26
+
+Responsável solicitou uso da própria credencial pessoal enquanto aguarda liberação Developer/Business. Contrato público Personal/Swagger inspecionado e [ADR-014](decisions/adr-014-garmin-personal-development.md) preparado com alternativas e recorte recomendado: leitura somente do titular em ambiente local, proveniência real, lote assíncrono limitado pela fila existente, idempotência e acesso pessoal explícito. Não habilita outros alunos, produção ou publicação de treinos.
+
+Antes de implementar schema/política: aprovar PersonalDataAccess e autorização restrita ao titular; identificar tipo de credencial e configurá-la privadamente. Aceites demonstrativos atuais não serão apresentados como autorização para dados reais. Nenhum provider pessoal, migration ou chamada autenticada entregue nesta preparação; Business continua dependência externa.

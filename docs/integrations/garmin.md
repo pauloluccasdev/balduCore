@@ -112,3 +112,9 @@ FIT usa SDK oficial em thread limitada, somente demo local/arquivos sintéticos;
 ## Data das atividades mock — correção do piloto em 21/12/2026
 
 O simulador inicializa mockActivityStartedAt com 30 minutos antes do primeiro evento válido desta geração, no material mock já cifrado da conexão. Repetições/atualizações/retries preservam o início para manter idempotência; refresh conserva a data mais recente persistida sob lock. Conexões legadas com mock-run-1 publicado reaproveitam o início existente, sem reescrever atividades. Nova autorização/geração recebe material novo. Campo exclusivo do adapter mock, sem nova tabela/migration e sem definir payload ou capacidade Garmin oficial.
+
+## Validação pessoal solicitada — 2026-12-26
+
+Titular solicitou usar a própria credencial pessoal enquanto aguarda acesso Developer/Business já pedido. A documentação pública da Personal API e o Swagger foram inspecionados; desenho proposto no [ADR-014](../decisions/adr-014-garmin-personal-development.md). Personal oferece leitura individual por token/pull, distinta do OAuth e entrega Business. Integração ainda desabilitada, sem credencial pessoal recebida e sem chamada autenticada.
+
+Bloqueio interno encontrado: consultas esportivas exigem documentos demonstrativos, que não autorizam dados reais. Proposta de acesso pessoal explícito, sem forjar aceites de aluno nem afrouxar a autorização global, aguarda aprovação arquitetural. Chaves/tokens ficam somente na configuração privada local e não autorizam outros alunos ou uso comercial da Personal API.
