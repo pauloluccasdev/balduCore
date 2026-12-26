@@ -312,3 +312,7 @@ Ativação de CI aprovada, porém a publicação do workflow foi recusada por es
 ## Correções do piloto: FIT no dev e data da simulação
 
 O upload FIT também é validado em subprocesso node --watch: a thread não herda a sinalização interna de dependências do dev, mantendo os limites e a verificação de integridade. Simulação nova usa data recente e estável entre duplicatas/revisões/refresh; atividades legadas mantêm sua data. Detalhes e validação em [operação do piloto](docs/operations/pilot.md). Correções mescladas no PR #15 em 21/12/2026; sem nova dependência ou migration. O ajuste de overflow móvel e seus testes foram mesclados no PR #14.
+
+## Transporte de e-mail Lucx Tech
+
+Cliente backend e configuração preparados, desabilitados por padrão; [contrato e ativação](docs/integrations/email.md). Reutiliza relay HTTPS dedicado na Lucx Tech, onde ficam as credenciais SMTP. Login local e envio automático dos convites ainda pendentes; nenhum e-mail real foi enviado nessa preparação.

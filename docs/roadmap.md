@@ -350,3 +350,9 @@ A pedido do responsável técnico, as três frentes foram reunidas na branch spr
 Escopo consolidado: pendências e plano de login local/e-mail via relay Lucx Tech (ADR-012), redesign grafite/vermelho com navegação original preservada, e proposta TrainingPeaks/seleção de alunos/treinos em lote (ADR-013). A simplificação de telas foi desfeita e não integra o resultado. As implementações futuras de autenticação, envio e TrainingPeaks não se tornam concluídas ou aprovadas por essa consolidação.
 
 Conflitos limitados ao roadmap foram resolvidos conservando os registros das três frentes. Código da aplicação comparado e confirmado idêntico ao PR #17 após a reversão. Ancestralidade das três frentes, formatação dos documentos, links locais e diff verificados; testes históricos não foram apresentados como nova execução.
+
+## Relay Lucx Tech autorizado — 2026-12-26
+
+Transporte concreto adicionado ao BalduCore no PR consolidado #18 e rota dedicada preparada no [PR #1 do repositório Lucx Tech](https://github.com/pauloluccasdev/lucxtech/pull/1). Os projetos são distintos: a rota exige PR/deploy naquele repositório, sem tocar no relay Liora. Sem dependência ou migration nova. EMAIL_PROVIDER permanece disabled e convites ainda não chamam o transporte; nenhuma mensagem externa enviada.
+
+33 testes unitários/HTTP/SDK do BalduCore e oito do relay passaram; build/tipos da Lucx Tech verificados. Banco/E2E não repetidos para esse transporte. Segredo compartilhado dedicado preparado apenas nos arquivos locais ignorados, sem cópia de SMTP ao BalduCore. Configuração remota não verificada porque a conexão Vercel exige reautenticação. Publicação/configuração e integração do convite com intenção/expiração/revogação continuam pendentes. Ver [e-mail](integrations/email.md).

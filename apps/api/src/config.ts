@@ -7,6 +7,9 @@ const schema = z.object({
     .refine((value) =>
       ['postgres:', 'postgresql:'].includes(new URL(value).protocol),
     ),
+  EMAIL_PROVIDER: z.enum(['disabled', 'lucx-relay']).default('disabled'),
+  EMAIL_RELAY_URL: z.string().default(''),
+  EMAIL_RELAY_SECRET: z.string().default(''),
   GARMIN_PROVIDER: z.enum(['disabled', 'mock']).default('disabled'),
   GARMIN_TOKEN_KEY: z.string().default(''),
   GARMIN_MOCK_SIGNING_KEY: z.string().default(''),
@@ -95,6 +98,25 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
       )
         throw new Error(`Configuração inválida: ${key}`);
     }
+  }
+  if (config.EMAIL_PROVIDER === 'lucx-relay') {
+    let relay: URL;
+    try {
+      relay = new URL(config.EMAIL_RELAY_URL);
+    } catch {
+      throw new Error('Configuração inválida: EMAIL_RELAY_URL');
+    }
+    if (
+      relay.protocol !== 'https:' ||
+      relay.username ||
+      relay.password ||
+      relay.search ||
+      relay.hash ||
+      relay.pathname !== '/api/email/balducore'
+    )
+      throw new Error('Configuração inválida: EMAIL_RELAY_URL');
+    if (!/^[\x21-\x7E]{32,512}$/.test(config.EMAIL_RELAY_SECRET))
+      throw new Error('Configuração inválida: EMAIL_RELAY_SECRET');
   }
   return config;
 }

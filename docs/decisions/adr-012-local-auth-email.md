@@ -1,6 +1,6 @@
 # ADR-012 — Login local do treinador e convites por e-mail
 
-Status: direção de produto aprovada em 21/12/2026; detalhes técnicos abaixo propostos para revisão. Implementação ainda não iniciada. Substitui a escolha de Google OIDC do ADR-002 para o fluxo futuro; não altera retroativamente as entregas existentes.
+Status: direção de produto aprovada em 21/12/2026; detalhes técnicos abaixo propostos para revisão. Transporte de e-mail implementado para revisão; login local, recuperação e integração dos convites ainda não implementados. Substitui a escolha de Google OIDC do ADR-002 para o fluxo futuro; não altera retroativamente as entregas existentes.
 
 ## Decisão aprovada
 
@@ -75,3 +75,7 @@ A documentação da Hostinger Mail API foi analisada anteriormente, mas não blo
 Lucx Tech aprovada como serviço de envio; isso não autoriza contratar plano pago ou enviar mensagens de teste a terceiros. Cadastro público e migração automática de identidades permanecem sem aprovação. IA, Garmin oficial, CI e deploy não fazem parte desta alteração.
 
 Referências consultadas em 21/12/2026: [OWASP — armazenamento de senhas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) e [OWASP — recuperação de senha](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html). A orientação usada é hashing adaptativo com salt e recuperação por token temporário de uso único; parâmetros e limites serão validados na implementação.
+
+## Infraestrutura de envio preparada — 2026-12-26
+
+A pedido do responsável técnico, preparado relay dedicado na Lucx Tech e cliente backend no BalduCore. Uma mensagem por destinatário, segredo independente do Liora, identidade de envio no servidor e nenhum retry cego. Configuração desabilitada por padrão. Detalhes, testes e ativação em [e-mail](../integrations/email.md). Isso não altera a aprovação pendente das demais decisões de autenticação/persistência nem habilita envio real automaticamente.
