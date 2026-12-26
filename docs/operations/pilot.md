@@ -137,3 +137,17 @@ Atividade demonstrativa nova usa início recente (30 minutos antes da primeira s
 Revalidação por Agent Browser no ambiente http://127.0.0.1:3002, em pnpm dev: FIT detalhado aceito/publicado, 44 amostras e dois splits visíveis, gráficos de ritmo/FC/cadência/elevação presentes, comparação de trechos 0–1 km e 1–2 km com diferença de 30 s/km. Dashboard padrão mostra mock de 5 km e FIT de 2 km do novo aluno fictício, com datas de 21/12. Sessão de revalidação sem erros JS registrados. O aluno de QA desta correção fica ativo para revisão manual; o caso anterior encerrado não foi reativado.
 
 28 unitários e 50 integração passaram, incluindo regressões de concorrência e legado; tipos/lint/formatação também. Banco de testes separado do piloto. Sem alterações de UI, dependências, migrations ou deploy; CI continua pendente. O relatório e as capturas de QA locais são evidência do teste manual assistido, não publicação externa.
+
+## Limpeza operacional autorizada — 2026-12-26
+
+O responsável pediu retirar os dados mockados do banco local. Aplicação/worker pausados durante backup e limpeza; escopo limitado ao banco balducore em loopback. Selecionados apenas alunos ligados ao issuer demo com endereços de teste (.test); verificações adicionais impediram remoção de atividades, conexões ou consentimentos não sintéticos. Nenhum dado real estava no escopo.
+
+Criada cópia integral PostgreSQL antes da transação, com contagens de todas as tabelas públicas conferidas contra a origem. Banco de backup local: balducore_demo_backup_20261226192944_9bdfe5, com conexões desabilitadas para impedir uso acidental. Não é dump externo nem recurso de produção. Recibo privado em /home/paulo_luccas/.local/share/balducore/backups/balducore_demo_backup_20261226192944_9bdfe5.json; nenhum segredo ou conteúdo desse backup foi adicionado ao Git. Eventual restauração exige parar a aplicação e revisar o destino, sem sobrescrever futuros dados reais.
+
+Removidos em transação: 2 alunos, 2 vínculos, 3 atividades, 44 amostras, 2 splits, 3 análises, 1 feedback/2 revisões, 10 eventos da central, 1 importação FIT, 2 conexões sintéticas, 5 eventos de integração, 2 tentativas de autorização, 6 evidências demonstrativas, 2 sessões de inscrição, 2 convites e 5 acessos de encerramento. Nove jobs associados foram retirados da fila. Configurações, documentos de consentimento, contas de acesso e auditoria foram preservados; registrado evento de manutenção.
+
+Resultado do inventário após limpeza: zero alunos, zero atividades e zero atividades reais. GARMIN_PROVIDER=disabled configurado apenas no .env local, preservando as demais variáveis e credenciais. Reinicialização mantém a origem localhost:3002. A documentação anterior de QA descreve dados que existiam antes desta limpeza; os alunos/casos não permanecem ativos agora.
+
+AUTH_MODE=demo continua necessário enquanto o login real não for implementado. Limpar os registros não habilita autenticação real, conexão Garmin oficial, leitura TrainingPeaks ou envio de convites. Não retirar essa identificação nem marcar atividades futuras reais como sintéticas para contornar as guardas. Testes de produto não foram repetidos para esta operação de dados.
+
+Verificação após reinício com Agent Browser: login local e readiness funcionaram; dashboard retornou 0 alunos, 0 atividades, 0 itens de atenção e 0 pendências; integração Garmin enabled=false. Nenhum erro de página registrado na sessão de conferência.
