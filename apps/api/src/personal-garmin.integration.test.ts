@@ -370,6 +370,19 @@ test('Personal: desconexão durante leitura remota impede publicação tardia e 
     const run = server.garmin.worker!.process(job(request.eventId));
     running = run;
     await reached;
+    // Lease expirado invalida o processo antigo e recupera a intenção mesmo sem job útil.
+    await server.database.client.integrationEvent.update({
+      where: { id: request.eventId },
+      data: { leaseUntil: new Date(0) },
+    });
+    await server.garmin.worker!.recoverIntents();
+    const recovered =
+      await server.database.client.integrationEvent.findUniqueOrThrow({
+        where: { id: request.eventId },
+      });
+    assert.equal(recovered.status, 'queued');
+    assert.equal(recovered.runToken, null);
+    assert.ok(recovered.jobId);
     await personal.disconnect(ownerId);
     release();
     await run;

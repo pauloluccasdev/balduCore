@@ -11,6 +11,37 @@ import {
   projectConnection,
   projectIntegration,
 } from '../monitoring/projection.js';
+// Intenções sobrevivem ao esgotamento/perda do job de transporte e ao crash do processo.
+export async function recoverPersonalSyncs(service: GarminService) {
+  const seeds = await service.db.integrationEvent.findMany({
+    where: {
+      kind: 'personal_sync',
+      namespace: service.config.GARMIN_QUEUE_NAMESPACE,
+      status: 'processing',
+      attempts: { lt: 5 },
+      leaseUntil: { lte: new Date() },
+    },
+    take: 50,
+  });
+  for (const seed of seeds)
+    await service.db.$transaction(async (tx) => {
+      await lockRelationship(tx, seed);
+      await tx.integrationEvent.updateMany({
+        where: {
+          id: seed.id,
+          status: 'processing',
+          attempts: { lt: 5 },
+          leaseUntil: { lte: new Date() },
+        },
+        data: {
+          status: 'queued',
+          runToken: null,
+          leaseUntil: null,
+          jobId: null,
+        },
+      });
+    });
+}
 export async function processPersonalSync(
   service: GarminService,
   job: JobWithMetadata<IntegrationJob>,

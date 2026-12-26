@@ -1,4 +1,7 @@
-import { processPersonalSync } from '../garmin-connections/personal-processing.js';
+import {
+  processPersonalSync,
+  recoverPersonalSyncs,
+} from '../garmin-connections/personal-processing.js';
 import {
   projectIntegration,
   projectConnection,
@@ -33,6 +36,7 @@ export class ActivityProcessingWorker {
     private readonly logger: Logger,
   ) {}
   async recoverIntents() {
+    await recoverPersonalSyncs(this.garmin);
     await recoverFitImports(this.garmin);
     await recoverAnalyses(this.garmin);
     const exhausted = await this.garmin.db.integrationEvent.findMany({
