@@ -6,7 +6,7 @@ BalduCore é a plataforma; BalduTraining é a operação e identidade visual ini
 - Trabalhe somente na sprint autorizada. Apresente plano, alternativas relevantes, trade-offs e recomendação; aguarde aprovação para decisões arquiteturais relevantes e para iniciar a próxima sprint. Não marque sprint concluída sem aprovação e documentação atualizada.
 - Use uma branch por sprint (`sprint/NN-descricao`) e abra PR para `main`. Não faça push direto ou merge em `main` sem autorização explícita. Descreva comportamento, validação e limitações no PR.
 - Prefira monólito modular, responsabilidades claras e abstrações que resolvam problemas concretos. Não antecipe microsserviços, SaaS complexo ou MVP 2.
-- Preserve as oito imagens em [referências](docs/design/references/) como fonte de verdade visual. Cor principal: `#EF3338`; respeite dark/light, sidebar e layout responsivo. Não trate PNG como código-fonte.
+- Preserve as oito imagens em [referências](docs/design/references/) para os fluxos esportivos. A reformulação autorizada em 26/12/2026 segue a [nova referência e design system](docs/design/design-system.md), mantendo `#EF3338`, dark/light, sidebar e responsividade. Não trate imagens como código-fonte.
 - Somente treinador acessa dashboard. Aluno usa convite/autorização e mecanismo seguro de revogação/encerramento. Separe estados de convite, vínculo e Garmin.
 - Verifique autorização por recurso e isolamento por treinador. Valide entradas, proteja tokens e segredos, redija logs e mantenha auditoria e consentimentos. Nunca armazene senha Garmin.
 - Garmin somente por API oficial aprovada; não invente endpoints, escopos ou payloads. Mock e dados sintéticos devem ser identificados. Processamento assíncrono, idempotente e com retentativas controladas.
