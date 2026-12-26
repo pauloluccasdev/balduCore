@@ -6,6 +6,10 @@ Status: SPRINTS 00–06 e 08–11 aprovadas e mescladas no alcance local sintét
 
 Plataforma web exclusiva para treinadores acompanharem alunos e atividades, investigarem métricas e registrarem decisões. O aluno não recebe conta de dashboard: acessa apenas convite público, informa nome e e-mail, aceita acompanhamento e termos aplicáveis, autoriza Garmin e recebe confirmação. Também dispõe de mecanismo público seguro para revogar autorização ou solicitar encerramento do vínculo, sem acesso ao dashboard. O produto poderá atender outros treinadores e assessorias futuramente, sem introduzir organizações, cobrança ou permissões complexas neste MVP.
 
+## Autenticação e convite — direção aprovada em 21/12/2026
+
+Treinador usará e-mail e senha no BalduCore, sem exigir Google. Aluno receberá convite por e-mail com link/código, sem senha ou acesso ao dashboard. Implementação pendente, com detalhes e alternativas no [ADR-012](../decisions/adr-012-local-auth-email.md); demo continua como estado atual.
+
 ## Escopo funcional e critérios de aceitação
 
 | Área           | Entrega e aceite esperado                                                                                                                                                                                                       |

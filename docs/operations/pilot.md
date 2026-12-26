@@ -1,6 +1,6 @@
 # Piloto técnico local — operação e evidências da SPRINT 11
 
-Status: SPRINT 11 aprovada e mesclada no PR #13. Revisão do piloto local escolhida pelo responsável técnico; CI ainda bloqueado pela credencial. Nenhuma autorização para publicação ou dados reais. IA continua DT-IA-01.
+Status: SPRINT 11 aprovada e mesclada no PR #13. Revisão do piloto e correções mescladas nos PRs #14 e #15 em 21/12/2026; CI ainda bloqueado pela credencial. Pendências atuais consolidadas no [roadmap](../roadmap.md#pendências-atuais--21122026). Nenhuma autorização para publicação ou dados reais. IA continua DT-IA-01.
 
 ## Alcance e bloqueios
 
