@@ -343,11 +343,10 @@ Responsável técnico solicitou reformular o design system a partir de nova refe
 
 Tokens, controles, superfícies, sidebar e estados visuais atualizados no CSS compartilhado. Referência preservada e regras em [design system](design/design-system.md). Dark/light e layout responsivo mantidos; nenhuma dependência, migration ou mudança de negócio. Entrega permanece em revisão visual, sem declarar aceite. Validação: build frontend, typecheck web, lint, formatação e diff passaram. Agent Browser: 48 visitas em dark/light e desktop/tablet/mobile conforme matriz do design system, sem overflow; gráficos, menu móvel, filtro e foco verificados. Sem erros de página nessa sessão. Suites de domínio/API não repetidas para CSS; aceite visual pendente.
 
-
 ## Consolidação dos PRs #16, #17 e #18 — 2026-12-26
 
 A pedido do responsável técnico, as três frentes foram reunidas na branch sprint/12-trainingpeaks-planejamento e no PR #18, com destino main. Os PRs #16 e #17 passam a ser substituídos por essa entrega única; suas referências anteriores neste documento preservam o histórico. Nenhum merge direto em main foi realizado.
 
 Escopo consolidado: pendências e plano de login local/e-mail via relay Lucx Tech (ADR-012), redesign grafite/vermelho com navegação original preservada, e proposta TrainingPeaks/seleção de alunos/treinos em lote (ADR-013). A simplificação de telas foi desfeita e não integra o resultado. As implementações futuras de autenticação, envio e TrainingPeaks não se tornam concluídas ou aprovadas por essa consolidação.
 
-Conflitos limitados ao roadmap foram resolvidos conservando os registros das três frentes. Código da aplicação deve permanecer idêntico ao PR #17 após a reversão; validação de consolidação usa comparação de árvores, formatação, links e diff, sem apresentar testes históricos como nova execução.
+Conflitos limitados ao roadmap foram resolvidos conservando os registros das três frentes. Código da aplicação comparado e confirmado idêntico ao PR #17 após a reversão. Ancestralidade das três frentes, formatação dos documentos, links locais e diff verificados; testes históricos não foram apresentados como nova execução.
