@@ -120,6 +120,9 @@ export class AuthController {
     const principal = await this.auth.authenticate(request);
     return {
       mode: this.auth.config.AUTH_MODE,
+      emailInvitations:
+        this.auth.config.EMAIL_PROVIDER === 'lucx-relay' &&
+        this.auth.config.AUTH_MODE !== 'demo',
       isSynthetic: this.auth.config.AUTH_MODE === 'demo',
       coach: {
         id: principal.coachId,

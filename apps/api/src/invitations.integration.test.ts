@@ -782,3 +782,41 @@ test('aceite concorrente com revogação permanece consistente; chave demo rotac
     await app.close();
   }
 });
+
+test('convite por e-mail isola treinador, substitui token e encerra vínculo sem autorizar Garmin', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const { athlete, coach, other } = await context(app);
+    const { EmailInvitations } =
+      await import('./modules/invitations/email-invitations.js');
+    let token = '';
+    const service = new EmailInvitations(app.database.client, app.config, {
+      async send(message) {
+        assert.equal(message.to, athlete.email);
+        token = message.text!.match(/#([A-Za-z0-9_-]{43})/)![1];
+        return { status: 'accepted' };
+      },
+    });
+    await assert.rejects(service.send(other.id, athlete.id));
+    await service.send(coach.id, athlete.id);
+    const old = token;
+    await service.send(coach.id, athlete.id);
+    await assert.rejects(service.visit({ token: old }, 'accept'));
+    assert.equal((await service.visit({ token }, 'preview')).accepted, false);
+    const results = await Promise.allSettled([
+      service.visit({ token }, 'accept'),
+      service.visit({ token }, 'accept'),
+    ]);
+    assert.equal(results.filter((x) => x.status === 'fulfilled').length, 1);
+    assert.equal(
+      await app.database.client.consentEvidence.count({
+        where: { athleteId: athlete.id },
+      }),
+      0,
+    );
+    await service.visit({ token }, 'end');
+    await assert.rejects(service.visit({ token }, 'preview'));
+  } finally {
+    await app.close();
+  }
+});

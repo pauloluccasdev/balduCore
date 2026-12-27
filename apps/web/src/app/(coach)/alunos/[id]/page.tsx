@@ -1,3 +1,4 @@
+import { SendEmailInvite } from '../../../../features/invitations/send-email-invite';
 import { AthleteComparison } from '../../../../features/activities/athlete-comparison';
 import { Pagination } from '../../../../components/pagination';
 import { Activity as ActivityIcon, Pencil } from 'lucide-react';
@@ -220,6 +221,12 @@ export default async function Profile({
         {section === 'conexao' && (
           <>
             {' '}
+            {session.emailInvitations &&
+              athlete.relationship?.status === 'pending' && (
+                <Card title="Convite de acompanhamento">
+                  <SendEmailInvite athleteId={id} />
+                </Card>
+              )}
             {session.mode === 'demo' && (
               <Card title="Convites e aceites">
                 <InvitationPanel

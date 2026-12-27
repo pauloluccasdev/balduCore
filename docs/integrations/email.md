@@ -1,6 +1,6 @@
 # E-mail — relay Lucx Tech
 
-Status: transporte implementado para revisão; envio de convites/recuperação ainda não integrado aos casos de uso. Nenhum e-mail externo enviado nesta entrega. Direção aprovada no [ADR-012](../decisions/adr-012-local-auth-email.md).
+Status: transporte integrado ao convite individual de acompanhamento. Recuperação de conta pendente. Validação com relay simulado, sem envio externo nesta entrega. Direção aprovada no [ADR-012](../decisions/adr-012-local-auth-email.md).
 
 ## Caminho
 
@@ -31,3 +31,9 @@ O cliente não está ligado a controllers de convite: antes de habilitar, implem
 BalduCore: 33 testes unitários/HTTP/SDK passaram, incluindo cinco de configuração/cliente. Lucx Tech: oito testes sem SMTP externo cobrem autenticação, bytes efetivos, destinatário único, identidade controlada, configuração e sanitização de erros. Build e tipos da Lucx Tech passaram. Testes completos de banco/E2E não repetidos nesta infraestrutura, que não altera schema ou UI.
 
 Os testes usam transporte controlado explicitamente de teste; não representam e-mails reais enviados. O contrato cliente BalduCore → handler Lucx Tech foi validado em memória, incluindo aceitação e resultado não confirmado, sem conexão SMTP. Ainda é necessário validar a operação com SMTP no ambiente autorizado. Nenhum acesso Garmin real é habilitado por esta configuração.
+
+### Convite individual de acompanhamento
+
+Com o relay habilitado em autenticação local ou Google, a aba Conexão Garmin de um aluno pendente oferece **Enviar convite por e-mail**. O servidor identifica o destinatário pelo cadastro do treinador. Um novo envio substitui o convite anterior. A confirmação do relay indica aceite para envio. Não há reenvio automático após resultado incerto.
+
+O aluno abre a página pública, confere o nome do treinador e confirma o vínculo. O token é enviado no fragmento da URL e apenas seu hash é persistido. O convite expira em 48 horas para aceite. Após aceitar, o aluno pode reabrir o link original para encerrar o acompanhamento, com confirmação explícita. Tratar o e-mail como acesso pessoal. O aceite do vínculo não concede autorização para coletar dados Garmin.

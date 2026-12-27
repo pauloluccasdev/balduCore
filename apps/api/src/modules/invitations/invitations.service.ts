@@ -224,6 +224,7 @@ export class InvitationsService {
     });
     if (
       !invite ||
+      !['accompaniment', 'garmin'].includes(invite.purpose) ||
       invite.revokedAt ||
       invite.consumedAt ||
       invite.expiresAt <= new Date() ||
@@ -240,7 +241,8 @@ export class InvitationsService {
     const seed = await this.db.invitation.findUnique({
       where: { tokenHash: digest(token) },
     });
-    if (!seed) throw unavailable();
+    if (!seed || !['accompaniment', 'garmin'].includes(seed.purpose))
+      throw unavailable();
     const sessionToken = randomToken();
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await this.db.$transaction(async (tx) => {
