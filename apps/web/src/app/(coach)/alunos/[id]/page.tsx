@@ -1,3 +1,4 @@
+import { AthleteComparison } from '../../../../features/activities/athlete-comparison';
 import { Pagination } from '../../../../components/pagination';
 import { Activity as ActivityIcon, Pencil } from 'lucide-react';
 import {
@@ -28,7 +29,14 @@ export default async function Profile({
   params,
   searchParams,
 }: {
-  searchParams: Promise<{ secao?: string; limit?: string; page?: string }>;
+  searchParams: Promise<{
+    secao?: string;
+    sport?: string;
+    from?: string;
+    to?: string;
+    limit?: string;
+    page?: string;
+  }>;
   params: Promise<{ id: string }>;
 }) {
   const session = await requireCoach();
@@ -58,6 +66,7 @@ export default async function Profile({
     : null;
   const sections = {
     atividades: 'Atividades',
+    comparacao: 'Comparar sessões',
     conexao: 'Conexão Garmin',
     diario: 'Notas',
     cadastro: 'Cadastro',
@@ -128,6 +137,9 @@ export default async function Profile({
           ))}
       </nav>
       <div className="profile-stack">
+        {section === 'comparacao' && (
+          <AthleteComparison athleteId={id} filters={await searchParams} />
+        )}
         {section === 'atividades' && (
           <Card
             title="Últimas atividades"

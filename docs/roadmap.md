@@ -394,3 +394,11 @@ O piloto não envia e-mail/convite nem simula sua entrega. A chave privada já c
 Referência HTML fornecida pelo responsável aplicada ao shell, tipografia, superfícies, controles e login, preservando as melhorias de interação solicitadas. Ver [design system](design/design-system.md). Build/typecheck/lint pertinente e dois E2E visuais/interativos passaram, com matriz desktop/tablet/mobile e dark/light. Regressão ampliada anterior ainda pendente. Alterações exclusivamente locais, sem commit/push por instrução explícita; sem conclusão de sprint ou aprovação estética presumida.
 
 Piloto Garmin Personal: leitura do original sob demanda na análise implementada localmente. Validada na corrida de teste com amostras reais e voltas, sem upload manual.
+
+## Prioridades aprovadas para acompanhamento de alunos
+
+1. Convite por e-mail, vínculo e autorização individual via Garmin Business Activity API, processamento push idempotente e notificação ao treinador. A credencial Starter está aprovada. O retorno publicado é de teste. Validar o contrato no portal antes de implementar a troca de tokens e a entrega push. Homologação depende de backend, worker, banco e relay acessíveis.
+2. Comparação por aluno, período e modalidade com acesso às evidências de cada treino. Primeira entrega na ficha do aluno com duração, distância, ritmo e FC média das sessões disponíveis.
+4. Sono e passos mediante Health API e autorização específica. Planejamento opcional no BalduCore com Training API, começando por uma prescrição individual revisada e confirmação no calendário. O treinador pode manter seu planejamento externo.
+
+Assistente de IA adiado pelo responsável. A sequência mantém a integração com TrainingPeaks fora do caminho necessário para receber atividades da Garmin. Nenhuma sprint declarada concluída.
