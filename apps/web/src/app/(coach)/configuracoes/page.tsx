@@ -16,7 +16,7 @@ export default async function Settings() {
     throw new Error('Não foi possível consultar as configurações.');
   const data: {
     mode: 'disabled' | 'mock' | 'personal';
-    enabled: boolean;
+    businessAvailable: boolean;
     workerOnline: boolean;
     connections: {
       athleteId: string;
@@ -54,30 +54,27 @@ export default async function Settings() {
                 : 'Autenticação gerenciada pelo Google.'}
           </p>
         </Card>
-        {personal && <PersonalConnection initial={personal} />}
-        <Card title="Garmin para alunos — Business">
-          <Badge tone="warning">Aguardando liberação Business</Badge>
+        {personal?.active && <PersonalConnection initial={personal} />}
+        <Card title="Garmin Connect">
+          <Badge tone={data.businessAvailable ? 'success' : 'neutral'}>
+            {data.businessAvailable
+              ? 'Integração configurada'
+              : 'Configuração pendente'}
+          </Badge>
           <p className="small muted">
-            Acesso real depende de aprovação, credenciais e documentação
-            oficial. A conexão pessoal do titular é gerenciada separadamente
-            acima.
+            {data.businessAvailable
+              ? 'Cada aluno autoriza o compartilhamento pelo convite de acompanhamento.'
+              : 'Configure as credenciais da Garmin no servidor para habilitar a autorização dos alunos.'}
           </p>
-          <dl className="profile-status">
-            <dt>Ambiente de teste</dt>
-            <dd>
-              {data.mode === 'personal'
-                ? 'Personal — somente titular local'
-                : data.mode === 'mock'
-                  ? 'Mock local — dados sintéticos'
-                  : 'Desabilitado'}
-            </dd>
-            <dt>Processamento de teste</dt>
-            <dd>{data.workerOnline ? 'Disponível' : 'Offline'}</dd>
-          </dl>
+          {data.businessAvailable && !data.workerOnline && (
+            <p role="status">
+              O processamento está offline. As entregas recebidas aguardam na
+              fila.
+            </p>
+          )}
           {!data.connections.length ? (
             <p className="muted">
-              Nenhuma conexão iniciada. O aluno autoriza pela página do convite
-              após aceitar o acompanhamento.
+              Nenhuma conta vinculada. <Link href="/alunos">Ver alunos</Link>
             </p>
           ) : (
             <ul className="invitation-list">

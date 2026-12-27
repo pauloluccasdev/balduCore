@@ -26,7 +26,7 @@ export function AthleteForm({ athlete }: { athlete?: Athlete }) {
               ...(athlete ? { version: athlete.version } : {}),
             },
           );
-          router.push(`/alunos/${saved.id}`);
+          router.push(`/alunos/${saved.id}${athlete ? '' : '?secao=conexao'}`);
           router.refresh();
         } catch (error) {
           notifyError(

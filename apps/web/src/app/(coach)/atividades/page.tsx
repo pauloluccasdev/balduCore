@@ -124,14 +124,22 @@ export default async function Activities({
         </p>
       ) : (
         <>
-          <ActivityTable key={query.toString()} items={data.items} />
-          <Pagination
-            label="Paginação de atividades"
-            page={data.page}
-            total={data.total}
-            limit={data.limit}
-            href={pageHref}
+          <ActivityTable
+            key={query.toString()}
+            items={data.items}
+            filtered={['q', 'athleteId', 'sport', 'from', 'to'].some((key) =>
+              Boolean(get(key)),
+            )}
           />
+          {data.total > 0 && (
+            <Pagination
+              label="Paginação de atividades"
+              page={data.page}
+              total={data.total}
+              limit={data.limit}
+              href={pageHref}
+            />
+          )}
         </>
       )}
     </main>

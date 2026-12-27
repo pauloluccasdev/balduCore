@@ -20,13 +20,26 @@ const time = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 });
 
-export function ActivityTable({ items }: { items: Activity[] }) {
+export function ActivityTable({
+  items,
+  filtered,
+}: {
+  items: Activity[];
+  filtered: boolean;
+}) {
   return (
     <Card title="Histórico de atividades">
       {!items.length ? (
-        <p className="empty-state">
-          Nenhuma atividade encontrada para os filtros selecionados.
-        </p>
+        <div className="empty-state">
+          <p>
+            {filtered
+              ? 'Nenhuma atividade corresponde aos filtros.'
+              : 'O histórico começa com a primeira atividade recebida de um aluno.'}
+          </p>
+          <Link className="button" href={filtered ? '/atividades' : '/alunos'}>
+            {filtered ? 'Limpar filtros' : 'Ver alunos'}
+          </Link>
+        </div>
       ) : (
         <table
           className="training-history"

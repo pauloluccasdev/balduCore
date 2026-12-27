@@ -21,6 +21,9 @@ export default async function AnalysisIndex({
   const query = new URLSearchParams();
   for (const key of ['q', 'athleteId', 'page', 'limit', 'from', 'to', 'sport'])
     if (value(key)) query.set(key, value(key));
+  const filtered = ['q', 'athleteId', 'from', 'to', 'sport'].some((key) =>
+    Boolean(value(key)),
+  );
   const response = await serverApi(`/activities?${query}`);
   const data: ActivityList | null = response.ok ? await response.json() : null;
   const href = (page: number) => {
@@ -75,11 +78,15 @@ export default async function AnalysisIndex({
         ) : !data.items.length ? (
           <div className="empty-state">
             <p>
-              Nenhuma atividade disponível para análise com os filtros e
-              vínculos atuais.
+              {filtered
+                ? 'Nenhuma atividade corresponde aos filtros.'
+                : 'As atividades recebidas dos alunos aparecerão aqui para análise.'}
             </p>
-            <Link className="button" href="/alunos">
-              Consultar alunos
+            <Link
+              className="button"
+              href={filtered ? '/analise-esportiva' : '/alunos'}
+            >
+              {filtered ? 'Limpar filtros' : 'Ver alunos'}
             </Link>
           </div>
         ) : (

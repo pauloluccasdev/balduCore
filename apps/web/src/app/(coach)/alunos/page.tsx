@@ -96,11 +96,15 @@ export default async function Athletes({
           {!data.items.length ? (
             <div className="empty-state">
               <h3>
-                {params.size
+                {query.q || query.status
                   ? 'Nenhum aluno encontrado.'
                   : 'Seu acompanhamento começa com o primeiro aluno.'}
               </h3>
-              <p>Cadastre um aluno ou ajuste os filtros.</p>
+              <p>
+                {query.q || query.status
+                  ? 'Ajuste a busca ou limpe os filtros.'
+                  : 'Use Novo aluno para cadastrar o nome e o e-mail de quem você acompanha.'}
+              </p>
             </div>
           ) : (
             <div

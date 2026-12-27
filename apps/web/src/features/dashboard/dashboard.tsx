@@ -1,4 +1,5 @@
 'use client';
+import { CreateAthlete } from '../athletes/create-athlete';
 import { Select } from '../../components/select';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -132,53 +133,63 @@ export function Dashboard({
             </form>
           </div>
         </header>
-        <section className="panel insights-shortcuts">
-          <div className="panel-head">
-            <h2>Atalhos rápidos</h2>
-          </div>
-          <div className="quick-actions">
-            {[
-              {
-                href: '/alunos',
-                title: 'Seus atletas',
-                detail: 'Consultar alunos',
-                Icon: Users,
-                tone: 'tan',
-              },
-              {
-                href: '/atividades',
-                title: 'Histórico de atividades',
-                detail: 'Ver treinos realizados',
-                Icon: Activity,
-                tone: 'amber',
-              },
-              {
-                href: '/analise-esportiva',
-                title: 'Análise esportiva',
-                detail: 'Investigar resultados',
-                Icon: ChartNoAxesCombined,
-                tone: 'green',
-              },
-              {
-                href: '/monitoramento',
-                title: 'Monitoramento',
-                detail: 'Consultar pendências',
-                Icon: Bell,
-                tone: 'rose',
-              },
-            ].map(({ href, title, detail, Icon, tone }) => (
-              <Link key={href} href={href} className={`qa ${tone}`}>
-                <span className="qa-icon">
-                  <Icon />
-                </span>
-                <span className="qa-text">
-                  <span className="qa-title">{title}</span>
-                  <span className="qa-sub">{detail}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        {data?.athletes.total === 0 ? (
+          <Card title="Acompanhe seu primeiro aluno">
+            <p>
+              Cadastre o aluno para iniciar o acompanhamento. Depois que ele
+              autorizar a Garmin, os novos treinos aparecerão no histórico.
+            </p>
+            <CreateAthlete />
+          </Card>
+        ) : (
+          <section className="panel insights-shortcuts">
+            <div className="panel-head">
+              <h2>Atalhos rápidos</h2>
+            </div>
+            <div className="quick-actions">
+              {[
+                {
+                  href: '/alunos',
+                  title: 'Seus atletas',
+                  detail: 'Consultar alunos',
+                  Icon: Users,
+                  tone: 'tan',
+                },
+                {
+                  href: '/atividades',
+                  title: 'Histórico de atividades',
+                  detail: 'Ver treinos realizados',
+                  Icon: Activity,
+                  tone: 'amber',
+                },
+                {
+                  href: '/analise-esportiva',
+                  title: 'Análise esportiva',
+                  detail: 'Investigar resultados',
+                  Icon: ChartNoAxesCombined,
+                  tone: 'green',
+                },
+                {
+                  href: '/monitoramento',
+                  title: 'Monitoramento',
+                  detail: 'Consultar pendências',
+                  Icon: Bell,
+                  tone: 'rose',
+                },
+              ].map(({ href, title, detail, Icon, tone }) => (
+                <Link key={href} href={href} className={`qa ${tone}`}>
+                  <span className="qa-icon">
+                    <Icon />
+                  </span>
+                  <span className="qa-text">
+                    <span className="qa-title">{title}</span>
+                    <span className="qa-sub">{detail}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="dashboard-refresh">
           <button
             className="button"
@@ -207,7 +218,7 @@ export function Dashboard({
         <p role="status" aria-live="polite">
           {message}
         </p>
-        {data ? (
+        {data?.athletes.total === 0 ? null : data ? (
           <>
             <div className="metrics-grid history-metrics">
               <MetricCard label="Total de alunos">
@@ -232,8 +243,8 @@ export function Dashboard({
                 </span>{' '}
                 <small>de {data.connections.eligible}</small>
                 <p className="muted small">
-                  {data.connections.simulated} simulação ·{' '}
-                  {data.connections.nonsynthetic} não sintéticos
+                  {data.connections.simulated > 0 &&
+                    `${data.connections.simulated} em simulação`}
                 </p>
               </MetricCard>
               <MetricCard
@@ -244,8 +255,8 @@ export function Dashboard({
                   {data.activities.total}
                 </span>
                 <p className="muted small">
-                  {data.activities.synthetic} sintéticas ·{' '}
-                  {data.activities.real} não sintéticas
+                  {data.activities.synthetic > 0 &&
+                    `${data.activities.synthetic} de demonstração`}
                 </p>
               </MetricCard>
             </div>

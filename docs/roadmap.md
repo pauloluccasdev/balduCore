@@ -410,3 +410,5 @@ OAuth Business implementado no fluxo de convite por e-mail e testado com transpo
 ### Garmin Business — atividades, acompanhamento diário e prescrição individual
 
 O receptor oficial, a importação de resumos e FIT, o histórico de sono e passos e o envio opcional de treinos por tempo estão implementados para homologação. A comparação por aluno continua disponível na ficha. A entrega usa as permissões de cada aluno e o planejamento externo continua opcional. Operação, configuração no portal e limites estão em [Garmin](integrations/garmin.md). Pendentes a homologação com aluno autorizado e a confirmação dos produtos Health e Training no portal. IA segue adiada.
+
+A transição do piloto para a Garmin oficial inclui um início guiado no dashboard, acesso ao convite logo após o cadastro do aluno e estados distintos para falta de atividades e busca sem resultados. Configurações apresenta a disponibilidade da integração no ambiente.
