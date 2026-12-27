@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { Badge, Card } from '../../components/ui';
+import { notifySuccess, notifyError } from '../../components/toast';
 import { mutate } from '../../lib/client-api';
 export interface PersonalStatus {
   allowed: boolean;
@@ -49,20 +50,35 @@ export function PersonalConnection({
   const [now, setNow] = useState(Date.now);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+
   const [notice, setNotice] = useState('');
+  const watching = useRef(false);
+  const revision = useRef(0);
+  const [submittingSync, setSubmittingSync] = useState(false);
+  const applyStatus = useCallback((next: PersonalStatus) => {
+    setData(next);
+    if (watching.current && next.event?.status === 'processed') {
+      watching.current = false;
+      notifySuccess('Sincronização concluída.');
+    } else if (next.event?.status === 'failed') watching.current = false;
+  }, []);
   useEffect(() => {
     if (!data.allowed || !data.active) return;
     const controller = new AbortController();
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       setNow(Date.now());
+      const request = ++revision.current;
       void fetch('/api/garmin/personal', {
         cache: 'no-store',
         signal: controller.signal,
       })
         .then(async (r) => {
-          if (r.ok) setData(await r.json());
+          if (r.ok) {
+            const next = await r.json();
+            if (request === revision.current && !controller.signal.aborted)
+              applyStatus(next);
+          }
         })
         .catch(() => {});
     }, 5000);
@@ -70,10 +86,12 @@ export function PersonalConnection({
       clearInterval(timer);
       controller.abort();
     };
-  }, [data.allowed, data.active]);
+  }, [data.allowed, data.active, applyStatus]);
   async function action(path: 'connect' | 'sync' | 'disconnect') {
     setBusy(true);
-    setError('');
+    watching.current = false;
+    setSubmittingSync(path === 'sync');
+
     setNotice('');
     try {
       if (!athlete)
@@ -89,26 +107,30 @@ export function PersonalConnection({
             }
           : undefined,
       );
+      watching.current = path === 'sync';
+      const request = ++revision.current;
       const r = await fetch('/api/garmin/personal', { cache: 'no-store' });
       if (!r.ok)
         throw new Error('Não foi possível atualizar o estado da conexão.');
-      setData(await r.json());
+      const next = await r.json();
+      if (request === revision.current) applyStatus(next);
       setConfirmed(false);
       router.refresh();
       setNotice(
         path === 'sync'
-          ? 'Sincronização solicitada. O processamento acontece em segundo plano.'
+          ? ''
           : path === 'disconnect'
             ? 'Acesso local encerrado. Para revogar a chave também na Garmin, exclua-a no Garmin Connect.'
             : 'Garmin conectada ao aluno selecionado. Você já pode sincronizar as atividades.',
       );
     } catch (err) {
-      setError(
+      notifyError(
         err instanceof Error
           ? err.message
           : 'Não foi possível concluir a operação.',
       );
     } finally {
+      setSubmittingSync(false);
       setBusy(false);
     }
   }
@@ -156,23 +178,23 @@ export function PersonalConnection({
     data.nextRequestAt && Date.parse(data.nextRequestAt) > now,
   );
   return (
-    <Card title="Convite e conexão Garmin">
-      <Badge
-        tone={
-          data.status === 'connected'
-            ? 'success'
-            : data.status === 'error'
-              ? 'danger'
-              : 'neutral'
-        }
-      >
-        {labels[data.status ?? 'not_connected'] ?? 'Não conectada'}
-      </Badge>
-      <p className="small muted">
-        Neste piloto local, conecte a Garmin já autorizada ao cadastro de{' '}
-        {athlete.name}. O envio de convite por e-mail será habilitado em uma
-        etapa posterior.
-      </p>
+    <Card
+      className="garmin-summary"
+      title="Conexão Garmin"
+      aside={
+        <Badge
+          tone={
+            data.status === 'connected'
+              ? 'success'
+              : data.status === 'error'
+                ? 'danger'
+                : 'neutral'
+          }
+        >
+          {labels[data.status ?? 'not_connected'] ?? 'Não conectada'}
+        </Badge>
+      }
+    >
       {!data.configured && (
         <p role="status">
           A conexão pessoal ainda não foi configurada neste ambiente.
@@ -204,59 +226,61 @@ export function PersonalConnection({
       )}
       {data.active && (
         <>
-          <dl className="profile-status">
-            <dt>Última sincronização</dt>
-            <dd>
-              {data.lastSyncedAt
-                ? new Date(data.lastSyncedAt).toLocaleString('pt-BR')
-                : 'Ainda não sincronizada'}
-            </dd>
-            <dt>Processamento</dt>
-            <dd>
-              {data.workerOnline
-                ? 'Disponível'
-                : 'Offline — solicitações aguardam processamento'}
-            </dd>
+          <dl className="garmin-facts">
+            <div>
+              <dt>Última sincronização</dt>
+              <dd>
+                {data.lastSyncedAt
+                  ? new Date(data.lastSyncedAt).toLocaleString('pt-BR', {
+                      timeZone: 'America/Sao_Paulo',
+                    })
+                  : 'Ainda não sincronizada'}
+              </dd>
+            </div>
+            <div>
+              <dt>Processamento</dt>
+              <dd>
+                {data.workerOnline
+                  ? 'Disponível'
+                  : 'Offline — solicitações aguardam processamento'}
+              </dd>
+            </div>
           </dl>
-          {data.status === 'connected' && (
-            <button
-              className="button primary-button"
-              disabled={busy || pending || cooling}
-              onClick={() => void action('sync')}
-            >
-              {pending
-                ? 'Sincronização em andamento…'
-                : 'Sincronizar atividades recentes'}
-            </button>
-          )}
+          <div className="athlete-actions">
+            {' '}
+            {data.status === 'connected' && (
+              <button
+                className="button primary-button"
+                aria-busy={pending || submittingSync}
+                disabled={busy || pending || cooling}
+                onClick={() => void action('sync')}
+              >
+                {pending || submittingSync
+                  ? data.event?.status === 'retry' && !submittingSync
+                    ? 'Nova tentativa agendada…'
+                    : 'Sincronizando…'
+                  : 'Sincronizar atividades recentes'}
+              </button>
+            )}
+            {data.athleteId && (
+              <Link
+                className="button"
+                href={`/atividades?athleteId=${data.athleteId}`}
+              >
+                Ver atividades do aluno
+              </Link>
+            )}
+          </div>
           <p className="small muted">
-            Até 20 atividades recentes por consulta, com intervalo mínimo de um
-            minuto. O primeiro incremento importa resumos; não inclui curvas,
-            amostras ou histórico completo.
+            Busca automática a cada 15 minutos enquanto o serviço local estiver
+            ativo. Cada consulta verifica os 20 treinos mais recentes.
           </p>
-          {pending && (
-            <p role="status">
-              {data.event?.status === 'retry'
-                ? 'Nova tentativa agendada.'
-                : 'Aguardando conclusão do processamento.'}
-            </p>
-          )}
-          {data.event?.status === 'processed' && (
-            <p role="status">Última sincronização concluída.</p>
-          )}
+
           {(data.lastError || data.event?.status === 'failed') && (
             <p className="form-error" role="status">
               {errors[data.lastError ?? data.event?.errorCode ?? ''] ??
                 'A sincronização encontrou uma falha. Confira a conexão e tente novamente.'}
             </p>
-          )}
-          {data.athleteId && (
-            <Link
-              className="button"
-              href={`/atividades?athleteId=${data.athleteId}`}
-            >
-              Ver atividades do aluno
-            </Link>
           )}
           <details className="consent-document">
             <summary>Encerrar acesso pessoal</summary>
@@ -274,11 +298,7 @@ export function PersonalConnection({
           </details>
         </>
       )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+
       {notice && <p role="status">{notice}</p>}
     </Card>
   );

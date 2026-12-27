@@ -16,6 +16,7 @@ const schema = z
     to: z.iso.date().optional(),
     read: z.enum(['all', 'read', 'unread']).default('all'),
     state: z.enum(['all', 'active', 'resolved']).default('all'),
+    limit: z.coerce.number().int().min(1).max(100).default(5),
     page: z.coerce.number().int().min(1).max(10000).default(1),
   })
   .strict();
@@ -90,7 +91,7 @@ export class MonitoringService {
     return this.db.$transaction(
       async (tx) => {
         const rows = await tx.$queryRaw<MonitoringRow[]>(
-          Prisma.sql`${visible(coachId)} SELECT * FROM visible WHERE ${where} ORDER BY "updatedAt" DESC, id DESC LIMIT 20 OFFSET ${(query.page - 1) * 20}`,
+          Prisma.sql`${visible(coachId)} SELECT * FROM visible WHERE ${where} ORDER BY "updatedAt" DESC, id DESC LIMIT ${query.limit} OFFSET ${(query.page - 1) * query.limit}`,
         );
         const [stats] = await tx.$queryRaw<
           { total: number; unread: number; pending: number }[]
@@ -101,7 +102,7 @@ export class MonitoringService {
           items: rows.map(monitoringItem),
           ...stats,
           page: query.page,
-          limit: 20,
+          limit: query.limit,
           filters: {
             type: query.type,
             athleteId: query.athleteId,

@@ -1,3 +1,4 @@
+import { chooseOption, openAthleteForm } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqueia conexão', async ({
   page,
@@ -14,6 +15,7 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
   await page.goto('/alunos');
   const name = `Aluno mock ${info.project.name} ${Date.now()}`;
   const email = `mock-${info.project.name}-${Date.now()}@example.test`;
+  await openAthleteForm(page);
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page
@@ -28,7 +30,7 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
     .inputValue();
   const context = await browser.newContext({
     viewport: page.viewportSize()!,
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: new URL(page.url()).origin,
   });
   const student = await context.newPage();
   student.on('pageerror', (error) => errors.push(error.message));
@@ -59,7 +61,7 @@ test('autorização mock, worker, duplicatas, retry e reconexão; retirada bloqu
       ))
     )
       await details.locator('summary').click();
-    await page.getByLabel('Cenário de sincronização').selectOption(scenario);
+    await chooseOption(page.getByLabel('Cenário de sincronização'), scenario);
     const response = page.waitForResponse(
       (response) =>
         response.url().endsWith(`/api/athletes/${athleteId}/garmin/mock`) &&

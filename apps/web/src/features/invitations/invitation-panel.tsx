@@ -1,4 +1,5 @@
 'use client';
+import { notifyError } from '../../components/toast';
 import { useCallback, useState, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import { mutate } from '../../lib/client-api';
@@ -72,7 +73,7 @@ export function InvitationPanel({
   const router = useRouter();
   const [items, setItems] = useState<Invitation[]>(initialItems);
   const [url, setUrl] = useState('');
-  const [error, setError] = useState('');
+
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const response = await fetch(`/api/athletes/${athleteId}/invitations`, {
@@ -83,7 +84,7 @@ export function InvitationPanel({
   }, [athleteId]);
   async function action(path: string) {
     setBusy(true);
-    setError('');
+
     try {
       const result = await mutate(`/athletes/${athleteId}/${path}`, 'POST');
       if (result.url) setUrl(result.url);
@@ -91,7 +92,7 @@ export function InvitationPanel({
       await load();
       router.refresh();
     } catch (error) {
-      setError(
+      notifyError(
         error instanceof Error ? error.message : 'Não foi possível concluir.',
       );
     } finally {
@@ -140,22 +141,17 @@ export function InvitationPanel({
         </p>
       )}
       {url && <ShareLink key={url} url={url} />}
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
-      )}
+
       <div className="card-heading">
         <h3>Últimos convites</h3>
         <button
           className="button"
           disabled={busy}
           onClick={async () => {
-            setError('');
             try {
               await load();
             } catch {
-              setError('Não foi possível atualizar.');
+              notifyError('Não foi possível atualizar.');
             }
           }}
         >
@@ -170,7 +166,10 @@ export function InvitationPanel({
               {labels[item.status]}
             </Badge>
             <p className="small">
-              Expira em {new Date(item.expiresAt).toLocaleString('pt-BR')}
+              Expira em{' '}
+              {new Date(item.expiresAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })}
             </p>
             {item.acceptedAt ? (
               <p className="small">Aceite demonstrativo registrado.</p>

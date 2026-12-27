@@ -1,15 +1,18 @@
+import { Pagination } from '../../components/pagination';
 import Link from 'next/link';
 import { serverApi } from '../../lib/server-auth';
 import { sports } from '../activities/types';
 export async function AthleteFeedbackHistory({
   athleteId,
   page = 1,
+  limit = 5,
 }: {
   athleteId: string;
   page?: number;
+  limit?: number;
 }) {
   const response = await serverApi(
-    `/athletes/${encodeURIComponent(athleteId)}/feedback?page=${page}`,
+    `/athletes/${encodeURIComponent(athleteId)}/feedback?page=${page}&limit=${limit}`,
   );
   if (!response.ok)
     return (
@@ -38,14 +41,14 @@ export async function AthleteFeedbackHistory({
         className="table-scroll"
         tabIndex={0}
         role="region"
-        aria-label="Diários do aluno"
+        aria-label="Notas sobre o aluno"
       >
         <table className="data-table">
           <thead>
             <tr>
-              <th>Atividade (UTC)</th>
-              <th>Diário</th>
-              <th>Última edição (UTC)</th>
+              <th>Atividade</th>
+              <th>Nota</th>
+              <th>Última edição</th>
             </tr>
           </thead>
           <tbody>
@@ -55,7 +58,7 @@ export async function AthleteFeedbackHistory({
                   <Link href={`/atividades/${item.activityId}/feedback`}>
                     {sports[item.activity.sport] ?? item.activity.sport} ·{' '}
                     {new Date(item.activity.startedAt).toLocaleString('pt-BR', {
-                      timeZone: 'UTC',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </Link>
                   {item.activity.isSynthetic && (
@@ -65,7 +68,7 @@ export async function AthleteFeedbackHistory({
                 <td>Revisão {item.version}</td>
                 <td>
                   {new Date(item.updatedAt).toLocaleString('pt-BR', {
-                    timeZone: 'UTC',
+                    timeZone: 'America/Sao_Paulo',
                   })}
                 </td>
               </tr>
@@ -73,27 +76,13 @@ export async function AthleteFeedbackHistory({
           </tbody>
         </table>
       </div>
-      {data.total > 20 && (
-        <nav className="pagination" aria-label="Páginas de diários do aluno">
-          {page > 1 && (
-            <Link
-              className="button"
-              href={`/alunos/${athleteId}/feedback?page=${page - 1}`}
-            >
-              Anterior
-            </Link>
-          )}
-          <span>Página {page}</span>
-          {page * 20 < data.total && (
-            <Link
-              className="button"
-              href={`/alunos/${athleteId}/feedback?page=${page + 1}`}
-            >
-              Próxima
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination
+        label="Páginas de notas sobre o aluno"
+        page={page}
+        total={data.total}
+        limit={limit}
+        href={(n) => `/alunos/${athleteId}/feedback?page=${n}&limit=${limit}`}
+      />
     </>
   );
 }

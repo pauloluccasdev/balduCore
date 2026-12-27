@@ -1,8 +1,11 @@
 'use client';
+import { RowActions } from '../../components/row-actions';
+import { Pagination } from '../../components/pagination';
+import { DateInput } from '../../components/date-input';
+import { Select } from '../../components/select';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Card, MetricCard, Badge } from '../../components/ui';
-import { ThemeToggle } from '../../components/theme-toggle';
 import { mutate } from '../../lib/client-api';
 import { AthleteFilter } from './athlete-filter';
 import { labels, type AthleteOptions, type MonitoringList } from './types';
@@ -94,7 +97,6 @@ export function MonitoringWorkspace({
             Atividades, análises e pendências que merecem sua atenção.
           </p>
         </div>
-        <ThemeToggle />
       </header>
       <p className="muted small">
         Leitura não significa resolução. Eventos esportivos são observações
@@ -108,38 +110,58 @@ export function MonitoringWorkspace({
         />
         <label>
           Categoria
-          <select name="type" defaultValue={filters.type ?? ''}>
+          <Select
+            aria-label="Categoria"
+            name="type"
+            defaultValue={filters.type ?? ''}
+          >
             <option value="">Todas as categorias</option>
             {Object.entries(labels).map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Leitura
-          <select name="read" defaultValue={filters.read ?? 'all'}>
+          <Select
+            aria-label="Leitura"
+            name="read"
+            defaultValue={filters.read ?? 'all'}
+          >
             <option value="all">Todos</option>
             <option value="unread">Não lidos</option>
             <option value="read">Lidos</option>
-          </select>
+          </Select>
         </label>
         <label>
           Estado
-          <select name="state" defaultValue={filters.state ?? 'all'}>
+          <Select
+            aria-label="Estado"
+            name="state"
+            defaultValue={filters.state ?? 'all'}
+          >
             <option value="all">Todos</option>
             <option value="active">Ativos</option>
             <option value="resolved">Resolvidos / contexto anterior</option>
-          </select>
+          </Select>
         </label>
         <label>
-          De (UTC)
-          <input type="date" name="from" defaultValue={filters.from ?? ''} />
+          De
+          <DateInput
+            aria-label="De"
+            name="from"
+            defaultValue={filters.from ?? ''}
+          />
         </label>
         <label>
-          Até (UTC)
-          <input type="date" name="to" defaultValue={filters.to ?? ''} />
+          Até
+          <DateInput
+            aria-label="Até"
+            name="to"
+            defaultValue={filters.to ?? ''}
+          />
         </label>
         <button type="submit" className="button primary">
           Aplicar filtros
@@ -161,9 +183,9 @@ export function MonitoringWorkspace({
           <span className="muted small">
             Consultado em{' '}
             {new Date(data.queriedAt).toLocaleString('pt-BR', {
-              timeZone: 'UTC',
+              timeZone: 'America/Sao_Paulo',
             })}{' '}
-            UTC · atualização manual
+            · atualização manual
           </span>
         )}
       </div>
@@ -223,7 +245,7 @@ export function MonitoringWorkspace({
                   <thead>
                     <tr>
                       <th>Aluno / item</th>
-                      <th>Atualização (UTC)</th>
+                      <th>Atualização</th>
                       <th>Estado / leitura</th>
                       <th>Ações</th>
                     </tr>
@@ -269,7 +291,7 @@ export function MonitoringWorkspace({
                         </td>
                         <td>
                           {new Date(item.updatedAt).toLocaleString('pt-BR', {
-                            timeZone: 'UTC',
+                            timeZone: 'America/Sao_Paulo',
                           })}
                           {item.timeBasis === 'reconstructed' && (
                             <p className="muted small">
@@ -298,34 +320,36 @@ export function MonitoringWorkspace({
                           </p>
                         </td>
                         <td>
-                          <div className="monitoring-actions">
-                            <Link className="button" href={item.href}>
-                              {item.kind === 'feedback_pending'
-                                ? 'Registrar feedback'
-                                : item.kind === 'sports_events' ||
-                                    item.kind === 'analysis_completed' ||
-                                    item.kind === 'analysis_failure'
-                                  ? 'Abrir análise'
-                                  : item.kind === 'activity_available'
-                                    ? 'Abrir atividade'
-                                    : 'Ver conexão / processamento'}
-                            </Link>
-                            <button
-                              className="button"
-                              type="button"
-                              disabled={busy !== null}
-                              onClick={() =>
-                                void mark(item.id, item.version, !item.read)
-                              }
-                              aria-label={`${item.read ? 'Marcar como não lido' : 'Marcar como lido'}: ${labels[item.kind]} de ${item.athleteName}`}
-                            >
-                              {busy === item.id
-                                ? 'Salvando…'
-                                : item.read
-                                  ? 'Marcar não lido'
-                                  : 'Marcar lido'}
-                            </button>
-                          </div>
+                          <RowActions label={item.athleteName}>
+                            <div className="monitoring-actions">
+                              <Link className="button" href={item.href}>
+                                {item.kind === 'feedback_pending'
+                                  ? 'Registrar feedback'
+                                  : item.kind === 'sports_events' ||
+                                      item.kind === 'analysis_completed' ||
+                                      item.kind === 'analysis_failure'
+                                    ? 'Abrir análise'
+                                    : item.kind === 'activity_available'
+                                      ? 'Abrir atividade'
+                                      : 'Ver conexão / processamento'}
+                              </Link>
+                              <button
+                                className="button"
+                                type="button"
+                                disabled={busy !== null}
+                                onClick={() =>
+                                  void mark(item.id, item.version, !item.read)
+                                }
+                                aria-label={`${item.read ? 'Marcar como não lido' : 'Marcar como lido'}: ${labels[item.kind]} de ${item.athleteName}`}
+                              >
+                                {busy === item.id
+                                  ? 'Salvando…'
+                                  : item.read
+                                    ? 'Marcar não lido'
+                                    : 'Marcar lido'}
+                              </button>
+                            </div>
+                          </RowActions>
                         </td>
                       </tr>
                     ))}
@@ -333,21 +357,13 @@ export function MonitoringWorkspace({
                 </table>
               </div>
             )}
-            <nav className="pagination" aria-label="Páginas da central">
-              {data.page > 1 && (
-                <Link className="button" href={pageHref(data.page - 1)}>
-                  Anterior
-                </Link>
-              )}
-              <span>
-                Página {data.page} · {data.total} itens
-              </span>
-              {data.page * 20 < data.total && (
-                <Link className="button" href={pageHref(data.page + 1)}>
-                  Próxima
-                </Link>
-              )}
-            </nav>
+            <Pagination
+              label="Páginas da central"
+              page={data.page}
+              total={data.total}
+              limit={data.limit}
+              href={pageHref}
+            />
           </Card>
         </>
       ) : (

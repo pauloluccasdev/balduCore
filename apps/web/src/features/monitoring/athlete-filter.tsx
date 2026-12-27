@@ -1,4 +1,5 @@
 'use client';
+import {Select} from '../../components/select';
 import { useEffect, useState } from 'react';
 import type { AthleteOptions } from './types';
 export function AthleteFilter({
@@ -56,7 +57,7 @@ export function AthleteFilter({
       </label>
       <label>
         Aluno
-        <select
+        <Select aria-label="Aluno"
           name="athleteId"
           value={selected}
           onChange={(e) => {
@@ -74,7 +75,7 @@ export function AthleteFilter({
               {a.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {error && (
         <p className="form-error" role="status">

@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Post,
+  Param,
+  ParseUUIDPipe,
   Req,
   Inject,
   NotFoundException,
@@ -49,6 +51,18 @@ export class GarminPersonalController {
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
   async sync(@Req() request: Request) {
     return this.service().sync((await this.principal(request)).coachId);
+  }
+  @Post('activities/:id/original')
+  @HttpCode(204)
+  @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  async original(
+    @Req() request: Request,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    await this.service().loadOriginal(
+      (await this.principal(request)).coachId,
+      id,
+    );
   }
   @Post('disconnect')
   @HttpCode(200)

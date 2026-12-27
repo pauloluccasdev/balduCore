@@ -30,7 +30,7 @@ const filters = z
     to: date.optional(),
     status: z.enum(['with_samples', 'summary_only']).optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+    limit: z.coerce.number().int().min(1).max(100).default(5),
   })
   .strict();
 const seriesQuery = z

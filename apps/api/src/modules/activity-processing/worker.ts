@@ -30,6 +30,7 @@ import type { IntegrationJob } from './queue.js';
 
 export class ActivityProcessingWorker {
   private started = false;
+  private nextPersonalCheck = 0;
   private timer?: ReturnType<typeof setInterval>;
   constructor(
     readonly garmin: GarminService,
@@ -110,6 +111,13 @@ export class ActivityProcessingWorker {
       update: { seenAt: new Date() },
     });
     await this.recoverIntents();
+    if (
+      this.garmin.config.GARMIN_PROVIDER === 'personal' &&
+      Date.now() >= this.nextPersonalCheck
+    ) {
+      this.nextPersonalCheck = Date.now() + 60_000;
+      await this.garmin.personal?.syncIfDue();
+    }
   }
   async start() {
     await this.heartbeat();

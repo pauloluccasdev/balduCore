@@ -1,47 +1,7 @@
+import { openAthleteForm } from './helpers/controls';
 import { test, expect } from '@playwright/test';
-import { createRequire } from 'node:module';
-const { Client } = createRequire(`${process.cwd()}/apps/api/package.json`)(
-  'pg',
-);
-const ownerId = '00000000-0000-4000-8000-000000000014';
-test.afterAll(async () => {
-  const url = process.env.TEST_DATABASE_URL;
-  if (
-    !url ||
-    !process.env.DATABASE_URL ||
-    new URL(url).pathname === new URL(process.env.DATABASE_URL).pathname
-  )
-    throw new Error('Banco E2E deve ser isolado.');
-  const db = new Client({ connectionString: url });
-  await db.connect();
-  try {
-    await db.query('BEGIN');
-    for (const table of [
-      'MonitoringEvent',
-      'SportsAnalysis',
-      'ActivitySample',
-      'ActivitySplit',
-      'Activity',
-      'IntegrationEvent',
-      'GarminConnection',
-      'PersonalDataAccess',
-      'CoachAthleteRelationship',
-      'Athlete',
-      'AuditLog',
-    ])
-      await db.query(`DELETE FROM "${table}" WHERE "coachId"=$1`, [ownerId]);
-    await db.query('DELETE FROM "Coach" WHERE id=$1 AND email=$2', [
-      ownerId,
-      'personal-e2e@balducore.test',
-    ]);
-    await db.query('COMMIT');
-  } catch (error) {
-    await db.query('ROLLBACK');
-    throw error;
-  } finally {
-    await db.end();
-  }
-});
+import { cleanupPersonalFixture } from './helpers/personal-fixture';
+test.afterAll(cleanupPersonalFixture);
 test('Garmin pessoal: conectar, sincronizar pela fila, consultar origem e encerrar o acesso em desktop/mobile', async ({
   page,
 }) => {
@@ -64,6 +24,7 @@ test('Garmin pessoal: conectar, sincronizar pela fila, consultar origem e encerr
   await page
     .getByRole('link', { name: 'Cadastrar ou selecionar o aluno' })
     .click();
+  await openAthleteForm(page);
   await page
     .getByLabel('Nome completo', { exact: true })
     .fill('Paulo ALUNO TESTE');

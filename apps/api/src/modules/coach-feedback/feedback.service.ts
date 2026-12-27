@@ -84,6 +84,7 @@ export class FeedbackService {
           id,
           athleteId: activity.athleteId,
           athleteName: athlete.name,
+          name: activity.name,
           sport: activity.sport,
           startedAt: activity.startedAt,
           source: activity.source,
@@ -298,8 +299,8 @@ export class FeedbackService {
         items: await tx.coachFeedbackRevision.findMany({
           where,
           orderBy: { version: 'desc' },
-          skip: (parsed.data.page - 1) * 20,
-          take: 20,
+          skip: (parsed.data.page - 1) * parsed.data.limit,
+          take: parsed.data.limit,
           select: {
             version: true,
             createdAt: true,
@@ -311,7 +312,7 @@ export class FeedbackService {
         }),
         total: await tx.coachFeedbackRevision.count({ where }),
         page: parsed.data.page,
-        limit: 20,
+        limit: parsed.data.limit,
       };
     });
   }
@@ -328,8 +329,8 @@ export class FeedbackService {
         items: await tx.coachFeedback.findMany({
           where,
           orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-          skip: (parsed.data.page - 1) * 20,
-          take: 20,
+          skip: (parsed.data.page - 1) * parsed.data.limit,
+          take: parsed.data.limit,
           select: {
             activityId: true,
             version: true,
@@ -341,7 +342,7 @@ export class FeedbackService {
         }),
         total: await tx.coachFeedback.count({ where }),
         page: parsed.data.page,
-        limit: 20,
+        limit: parsed.data.limit,
       };
     });
   }

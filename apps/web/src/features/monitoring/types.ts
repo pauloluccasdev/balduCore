@@ -2,7 +2,7 @@ export const labels: Record<string, string> = {
   activity_available: 'Atividade disponível',
   analysis_completed: 'Análise concluída',
   sports_events: 'Eventos esportivos',
-  feedback_pending: 'Sem feedback nesta revisão',
+  feedback_pending: 'Sem nota nesta revisão',
   fit_failure: 'Falha na importação FIT',
   analysis_failure: 'Falha na análise',
   sync_failure: 'Falha de sincronização',

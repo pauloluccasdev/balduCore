@@ -21,7 +21,13 @@ import {
   eligible,
   lockRelationship,
 } from './lifecycle.js';
-import { cancelAnalyses } from '../sports-analysis/processing.js';
+import { originalFit } from '../activities/original-fit.js';
+import { decodeFit } from '../activities/fit-decoder.js';
+import { replaceDetails } from '../activities/activity-data.js';
+import {
+  cancelAnalyses,
+  enqueueAnalysis,
+} from '../sports-analysis/processing.js';
 import { projectConnection } from '../monitoring/projection.js';
 import {
   PERSONAL_CONFIRMATION,
@@ -335,26 +341,62 @@ export class PersonalGarminService {
       );
     return result;
   }
-  async sync(coachId: string) {
+  sync(coachId: string) {
+    return this.enqueueSync(coachId, false);
+  }
+
+  async syncIfDue() {
+    await this.enqueueSync(this.config.GARMIN_PERSONAL_OWNER_COACH_ID, true);
+  }
+
+  private async enqueueSync(coachId: string, automatic: boolean) {
     this.configured(coachId);
+    const skipped = { queued: false, eventId: '' };
     return this.db.$transaction(async (tx) => {
+      const seed = await tx.personalDataAccess.findUnique({
+        where: { coachId },
+      });
+      if (!seed) {
+        if (automatic) return skipped;
+        throw new ConflictException('Conecte sua Garmin primeiro.');
+      }
+      await lockRelationship(tx, seed);
       const access = await tx.personalDataAccess.findUnique({
         where: { coachId },
       });
-      if (!access) throw new ConflictException('Conecte sua Garmin primeiro.');
-      await lockRelationship(tx, access);
-      const connection = await tx.garminConnection.findUniqueOrThrow({
-        where: { coachId_athleteId: { coachId, athleteId: access.athleteId } },
+      const connection = await tx.garminConnection.findUnique({
+        where: { coachId_athleteId: { coachId, athleteId: seed.athleteId } },
       });
       if (
+        !access ||
         access.withdrawnAt ||
+        access.athleteId !== seed.athleteId ||
         access.credentialFingerprint !== this.fingerprint() ||
+        connection?.provider !== 'garmin_personal' ||
         connection.status !== 'connected' ||
         !(await eligible(tx, access))
-      )
+      ) {
+        if (automatic) return skipped;
         throw new ConflictException(
           'Reconecte seu acesso pessoal antes de sincronizar.',
         );
+      }
+      if (automatic) {
+        const cutoff = new Date(Date.now() - 15 * 60_000);
+        if (
+          (access.nextRequestAt && access.nextRequestAt > new Date()) ||
+          (connection.lastSyncedAt && connection.lastSyncedAt > cutoff) ||
+          (await tx.integrationEvent.count({
+            where: {
+              connectionId: connection.id,
+              generation: connection.generation,
+              kind: 'personal_sync',
+              createdAt: { gt: cutoff },
+            },
+          }))
+        )
+          return skipped;
+      }
       const pending = await tx.integrationEvent.findFirst({
         where: {
           connectionId: connection.id,
@@ -388,12 +430,119 @@ export class PersonalGarminService {
       await tx.auditLog.create({
         data: {
           coachId,
-          action: 'garmin.personal.sync-requested',
+          action: automatic
+            ? 'garmin.personal.auto-sync-requested'
+            : 'garmin.personal.sync-requested',
           resourceId: event.id,
         },
       });
       return { queued: true, eventId: event.id };
     });
+  }
+  private readonly loading = new Map<string, Promise<void>>();
+  async loadOriginal(coachId: string, id: string) {
+    this.configured(coachId);
+    const pending = this.loading.get(id);
+    if (pending) return pending;
+    const task = this.importOriginal(coachId, id).finally(() =>
+      this.loading.delete(id),
+    );
+    this.loading.set(id, task);
+    return task;
+  }
+  private async importOriginal(coachId: string, id: string) {
+    const where = {
+      id,
+      coachId,
+      source: 'garmin_personal',
+      isSynthetic: false,
+    };
+    const activity = await this.db.activity.findFirst({
+      where,
+      include: { connection: true },
+    });
+    const connection = activity?.connection;
+    const access = await this.db.personalDataAccess.findUnique({
+      where: { coachId },
+    });
+    if (
+      !activity ||
+      !connection ||
+      connection.provider !== 'garmin_personal' ||
+      connection.status !== 'connected' ||
+      !access ||
+      access.withdrawnAt ||
+      access.athleteId !== activity.athleteId ||
+      access.credentialFingerprint !== this.fingerprint() ||
+      !(await eligible(this.db, activity))
+    )
+      throw new NotFoundException();
+    if (activity.originalFitHash) return;
+    let data;
+    let hash;
+    try {
+      const credentials = await this.credentials(
+        connection.encryptedCredentials,
+      );
+      const fit = originalFit(
+        await this.provider.original(credentials, activity.externalId),
+      );
+      hash = digest(fit.toString('base64'));
+      data = await decodeFit(fit);
+    } catch (error) {
+      if (error instanceof ProviderFailure) this.connectionFailure(error);
+      throw new ServiceUnavailableException(
+        'Não foi possível ler as medições do arquivo Garmin desta atividade.',
+      );
+    }
+    await this.db.$transaction(
+      async (tx) => {
+        await lockRelationship(tx, activity);
+        const current = await tx.activity.findFirst({
+          where,
+          include: { connection: true },
+        });
+        const currentAccess = await tx.personalDataAccess.findUnique({
+          where: { coachId },
+        });
+        if (
+          !current ||
+          current.connection?.status !== 'connected' ||
+          current.connection.generation !== connection.generation ||
+          !currentAccess ||
+          currentAccess.withdrawnAt ||
+          currentAccess.athleteId !== activity.athleteId ||
+          currentAccess.credentialFingerprint !==
+            access.credentialFingerprint ||
+          !(await eligible(tx, activity))
+        )
+          throw new NotFoundException();
+        if (current.originalFitHash) return;
+        await replaceDetails(tx, current, data);
+        const updated = await tx.activity.update({
+          where: { id },
+          data: {
+            originalFitHash: hash,
+            dataHash: digest(current.dataHash + hash),
+            revision: { increment: 1 },
+          },
+        });
+        await enqueueAnalysis(
+          tx,
+          updated,
+          this.config.GARMIN_QUEUE_NAMESPACE,
+          this.queue,
+        );
+        await tx.auditLog.create({
+          data: {
+            coachId,
+            resourceId: id,
+            action: 'garmin.personal.original-imported',
+          },
+        });
+      },
+      { timeout: 15000 },
+    );
   }
   async disconnect(coachId: string) {
     this.owner(coachId);

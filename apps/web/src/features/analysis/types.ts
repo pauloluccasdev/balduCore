@@ -54,6 +54,7 @@ export interface Workspace {
     id: string;
     athleteId: string;
     athleteName: string;
+    name?: string | null;
     sport: string;
     source: string;
     isSynthetic: boolean;

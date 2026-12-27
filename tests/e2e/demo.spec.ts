@@ -1,3 +1,4 @@
+import { openAthleteForm } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 test('login fictício sem Google, cadastro e isolamento entre contas demo', async ({
   page,
@@ -19,6 +20,7 @@ test('login fictício sem Google, cadastro e isolamento entre contas demo', asyn
     page.getByText('Conta fictícia · Modo demonstração'),
   ).toBeVisible();
   await page.goto('/alunos');
+  await openAthleteForm(page);
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page

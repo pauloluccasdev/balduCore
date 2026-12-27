@@ -30,9 +30,10 @@ const personalProvider = personalMode
   : undefined;
 const server = await createTestApp(
   3001,
-  personalMode || process.env.E2E_AUTH_MODE === 'local'
-    ? 'http://127.0.0.1:3102'
-    : 'http://127.0.0.1:3000',
+  process.env.E2E_APP_ORIGIN ??
+    (personalMode || process.env.E2E_AUTH_MODE === 'local'
+      ? 'http://127.0.0.1:3102'
+      : 'http://127.0.0.1:3000'),
   personalMode || process.env.E2E_AUTH_MODE === 'local'
     ? 'local'
     : process.env.E2E_AUTH_MODE === 'demo'

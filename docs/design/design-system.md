@@ -1,37 +1,44 @@
-# Design system — reformulação visual de 26/12/2026
+# Design system — revisão local Baldu Insights v3
 
-Estado: implementação para revisão visual, não aprovada como entrega concluída. Escopo autorizado pelo responsável técnico: reformular botões, bordas, sombras e componentes compartilhados seguindo a nova referência; manter o vermelho #EF3338, conforme resposta explícita.
+Estado: trabalho local para revisão visual, solicitado pelo responsável. **Não realizar commit, push ou publicação desta reformulação enquanto não houver nova instrução.** Não representa aceite estético ou sprint concluída.
 
-## Referências e alcance
+## Direção autorizada
 
-A [referência enviada](references/refresh-2026-12/dashboard-style.webp) orienta a linguagem de superfícies, controles, profundidade e navegação. As oito imagens originais continuam preservadas para consulta dos fluxos esportivos. A nova imagem prevalece na direção estética autorizada; não implica incorporar finanças, cartões de pagamento, calendário de prescrição, métricas fictícias ou outro recurso do produto retratado.
+O responsável pediu uma revisão completa da apresentação, com referência no projeto local Lucx Tech: fontes, pesos, espaçamentos, botões, bordas, sombras e controles próprios. Também solicitou retirar o cadastro fixo na lateral da lista de alunos e remover setas decorativas dos links/botões. Vermelho #EF3338, dark/light e navegação funcional do BalduCore permanecem como identidade do produto.
 
-Interpretação implementada: grafite neutro, contraste entre superfícies, vermelho como ação e marca, atmosfera discreta, sidebar destacada, cards arredondados, botões em cápsula, campos suaves, filtros segmentados e bordas de baixa intensidade. O tema claro é uma adaptação, pois não foi fornecida referência clara equivalente. A fonte exata da imagem não foi identificada; manter Arial/Helvetica evita baixar ou atribuir uma fonte sem evidência.
+As oito referências originais e a imagem de reformulação anterior continuam preservadas em references. A nova instrução prevalece para os componentes e tokens desta revisão. Elementos editoriais da homepage Lucx são adaptados à densidade de uma ferramenta de gestão; não incorporar seções, números, clientes ou conteúdo da Lucx ao produto.
 
-## Tokens e componentes
+## Referência HTML atual
 
-Fonte dos tokens: `apps/web/src/app/globals.css`, em `:root` e `[data-theme='light']`.
+Em 26/12/2026, o responsável forneceu `Lucx Tech - Baldu Insights v3.html` e autorizou sua aplicação visual preservando os ajustes feitos nesta sessão. Uma cópia integral, incluindo licenças dos assets, está em [references/lucx-baldu-insights-v3.html](references/lucx-baldu-insights-v3.html).
 
-| Grupo        | Tokens / comportamento                                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Superfícies  | `--background`, `--sidebar`, `--surface`, `--surface-raised`, `--surface-hover`, `--control-background`; tema escuro grafite e tema claro neutro quente. |
-| Marca        | `--accent: #ef3338`, `--accent-hover`, `--accent-soft`, `--on-accent`; texto escuro nos botões vermelhos para contraste.                                 |
-| Conteúdo     | `--text`, `--muted`, `--success`, `--warning`, `--danger`; erro não depende só da cor de marca.                                                          |
-| Limites      | `--border` discreta e `--border-strong` para controles; foco visível em vermelho, separado dos estados hover.                                            |
-| Forma        | `--radius: 20px`, `--radius-control: 12px`, `--radius-pill: 999px`; sidebar 24px e cartão de login 28px.                                                 |
-| Profundidade | `--shadow` para superfícies, `--shadow-raised` para login/jornada/menu; sem blur pesado ou novos assets externos.                                        |
-| Movimento    | `--ease: 160ms ease`; preferência reduced-motion remove animações e transições.                                                                          |
+A adaptação usa o fundo bege #EFE7D4, branco nos painéis/sidebar, bordas #ECE3CF e texto marrom escuro no tema claro. Mantém a marca vermelha #EF3338 previamente aprovada e o tema escuro. Sidebar contínua de 224 px, painéis de raio 12 px, ritmo mais compacto e login com formulário e painel editorial em duas colunas. Mobile mantém drawer e formulário de login em uma coluna. O HTML contém dados e fluxos demonstrativos; não foram incorporados ao domínio, à autenticação ou às integrações.
 
-Reutilizar `.button`, `.primary-button`, `.card`, `.badge`, `.period-switch` e tokens para novas interfaces. Campos dos módulos existentes recebem o mesmo tratamento centralizado, sem alterar seus contratos ou estados. Não criar paletas ou sombras específicas por feature. Novos componentes devem preservar estados disabled, foco, erro e carregamento, além dos nomes acessíveis.
+Preservar: modalidade automática sem botão de aplicar; tema apenas no header autenticado; logout em dropdown; ações dos cards em três pontos; rolagem discreta só na navegação; rodapé sem nome; cadastro em diálogo; controles próprios; horários apresentados em America/Sao_Paulo sem sufixo UTC. Datas internas e cálculo dos filtros continuam com a semântica vigente, sem migration nesta revisão.
 
-## Responsividade e limites
+## Tipografia e hierarquia
 
-Sidebar desktop flutuante mantém os pontos de quebra existentes. Abaixo de 768px continua o drawer modal com abertura/fechamento e navegação por teclado. Tabelas mantêm scroll interno acessível; nenhum overflow horizontal de página é desejado. Padding e alvos de interação se adaptam ao celular.
+Geist no corpo, títulos e controles, extraída sem modificação do pacote HTML fornecido e hospedada localmente via next/font/local. Licença SIL Open Font License preservada em apps/web/src/app/fonts/geist-OFL.txt e no HTML de referência. Não há download no build ou chamada ao Google Fonts pelo navegador.
 
-Não há nova biblioteca, dependência de fonte, endpoint, migration, regra de autorização ou mudança de dados. Fluxos demo, avisos de dados sintéticos e estados de funcionalidades adiadas continuam explícitos. A aparência pode ser avaliada localmente antes do aceite; não é uma reprodução pixel a pixel da aplicação financeira.
+- Título de página: 24–28 px/600; login 30 px.
+- Título de card: 16 px/600; seções em 13–14 px/500.
+- Corpo: 14 px/400; controles em 13 px/400–500.
+- Legendas: 11–12 px, pesos moderados; números em 32 px/600 com tabular numerals.
+- Espaçamento de cards: 20–22 px; intervalos de 12–14 px. Superfícies sem glow ou sombra pesada.
 
-## Validação desta entrega
+## Componentes e interação
 
-Build de produção do frontend, typecheck web, lint do monorepo, Prettier dos arquivos alterados e git diff --check passaram. Agent Browser: login demo; 36 visitas (seis telas × dois temas × três larguras: 1440, 1024 e 390px) e 12 visitas a perfil, análise e feedback (dois temas × desktop/mobile), sem overflow horizontal ou redirecionamento inesperado. Quatro gráficos Recharts confirmados após carregamento. Verificados menu móvel com navegação/fechamento, filtro de sete dias, troca de tema e foco visível por teclado. Nenhum erro de página registrado nessa sessão.
+- Botões retangulares suaves, principal vermelho e secundário neutro; links de navegação discretos, sem setas de texto decorativas. Ícones funcionais continuam nos controles que precisam deles.
+- Select compartilhado: combobox próprio com popup/listbox, seleção, estado desabilitado, foco, ArrowUp/Down, Home/End, Enter, Escape, Tab e busca por texto. Hidden input mantém envio dos formulários GET; não há select/dropdown visual do sistema operacional.
+- Datas: campo textual dd/mm/aaaa com calendário próprio, navegação por mês e teclado, limpar/hoje; hidden input preserva ISO yyyy-mm-dd para a API. Sem alterar a semântica UTC dos filtros.
+- Checkboxes/radios e campos numéricos com aparência da aplicação, sem spinners decorativos.
+- Lista de alunos em largura total. Novo aluno abre diálogo com foco, Escape, backdrop e retorno ao gatilho; cadastro continua usando a API/validação/autorização existentes. Edição permanece no perfil.
+- Sidebar sem chevron decorativo em cada item; estados ativos, foco, ícones e drawer mobile preservados.
 
-Capturas inspecionadas localmente em /tmp/baldu-redesign-*.png; não contêm credenciais e não são adicionadas como fixtures. Não houve repetição das suites de domínio/API, pois a implementação altera somente CSS. Esta revisão não certifica acessibilidade completa nem equivalência pixel a pixel; aceite estético permanece com o responsável técnico.
+Os novos controles são componentes de apresentação; não alteram entidades, credenciais, consentimentos, regras de cálculo ou isolamento. Não foi instalada biblioteca, criada migration ou adicionada chamada externa de negócio.
+
+## Validação e revisão
+
+Build de produção, typecheck e lint dos componentes alterados passaram. Os dois cenários E2E de revisão passaram: controles/interações e matriz de telas em 1440/1024/390 px nos dois temas (42 capturas). Também foram verificados filtro automático, menu de ações dos cards, botão único de tema, rodapé sem nome e ausência de UTC no horário de consulta. A revisão estética final continua com o responsável. Revisão E2E isolada usa a fixture pessoal de testes e nunca a chave real: E2E_UI_REVIEW=true node --env-file=.env node_modules/@playwright/test/cli.js test --config playwright.local-auth.config.ts. Capturas de revisão ficam em /tmp/balducore-design-review, fora do repositório.
+
+A matriz cobre dashboard, alunos, atividades, análise, monitoramento, configurações e perfil em light/dark e 1440/1024/390 px, além de calendário, select e diálogo. A regressão funcional ampliada de atividades/análise/feedback, iniciada antes desta referência HTML, ainda tem falhas pendentes e não está declarada aprovada. Não executar fixtures ou alterar dados de teste no banco operacional para avaliar a aparência.

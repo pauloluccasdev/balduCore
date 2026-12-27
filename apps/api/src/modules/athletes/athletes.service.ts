@@ -23,7 +23,7 @@ const listSchema = z
     q: z.string().trim().max(120).default(''),
     status: z.enum(['pending', 'active', 'ended']).optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+    limit: z.coerce.number().int().min(1).max(100).default(5),
   })
   .strict();
 export function input<T>(schema: z.ZodType<T>, value: unknown): T {

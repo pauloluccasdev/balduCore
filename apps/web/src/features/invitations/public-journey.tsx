@@ -1,4 +1,5 @@
 'use client';
+import { notifyError } from '../../components/toast';
 import { PublicGarmin } from '../garmin/public-garmin';
 import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from '../../components/theme-toggle';
@@ -51,7 +52,7 @@ export function PublicJourney({ kind }: { kind: 'invitation' | 'withdrawal' }) {
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -83,7 +84,9 @@ export function PublicJourney({ kind }: { kind: 'invitation' | 'withdrawal' }) {
           setSession(await publicApi(sessionPath));
         }
       } catch (error) {
-        setError(error instanceof Error ? error.message : 'Link indisponível.');
+        notifyError(
+          error instanceof Error ? error.message : 'Link indisponível.',
+        );
       } finally {
         setLoading(false);
       }
@@ -91,11 +94,11 @@ export function PublicJourney({ kind }: { kind: 'invitation' | 'withdrawal' }) {
   }, [withdrawal, sessionPath]);
   async function perform(work: () => Promise<void>) {
     setBusy(true);
-    setError('');
+
     try {
       await work();
     } catch (error) {
-      setError(
+      notifyError(
         error instanceof Error ? error.message : 'Não foi possível concluir.',
       );
     } finally {
@@ -140,11 +143,7 @@ export function PublicJourney({ kind }: { kind: 'invitation' | 'withdrawal' }) {
           </h1>
         </div>
         {loading && <p role="status">Verificando acesso…</p>}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+
         {!loading && ready && !session && (
           <>
             <p>

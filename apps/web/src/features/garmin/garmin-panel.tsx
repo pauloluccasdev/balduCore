@@ -1,4 +1,6 @@
 'use client';
+import { notifyError } from '../../components/toast';
+import { Select } from '../../components/select';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -38,7 +40,7 @@ export function GarminPanel({
   initial: GarminSnapshot;
 }) {
   const [data, setData] = useState(initial);
-  const [error, setError] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('sample');
   const [url, setUrl] = useState('');
@@ -58,14 +60,14 @@ export function GarminPanel({
     if (!pending) return;
     const timer = setInterval(() => {
       void load().catch(() =>
-        setError('Atualização indisponível. Tente novamente.'),
+        notifyError('Atualização indisponível. Tente novamente.'),
       );
     }, 2000);
     return () => clearInterval(timer);
   }, [pending, load]);
   async function action(path: string, body?: unknown) {
     setBusy(true);
-    setError('');
+
     try {
       const result = await mutate(
         `/athletes/${athleteId}/garmin/${path}`,
@@ -76,7 +78,7 @@ export function GarminPanel({
       await load();
       router.refresh();
     } catch (error) {
-      setError(
+      notifyError(
         error instanceof Error ? error.message : 'Não foi possível concluir.',
       );
     } finally {
@@ -132,7 +134,9 @@ export function GarminPanel({
         <dt>Última sincronização</dt>
         <dd>
           {data.lastSyncedAt
-            ? new Date(data.lastSyncedAt).toLocaleString('pt-BR')
+            ? new Date(data.lastSyncedAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })
             : 'Ainda não sincronizada'}
         </dd>
         <dt>Revogação</dt>
@@ -156,12 +160,11 @@ export function GarminPanel({
         className="button"
         disabled={busy}
         onClick={async () => {
-          setError('');
           try {
             await load();
             router.refresh();
           } catch {
-            setError('Não foi possível atualizar a integração.');
+            notifyError('Não foi possível atualizar a integração.');
           }
         }}
       >
@@ -187,7 +190,8 @@ export function GarminPanel({
             <summary>Ferramentas de teste local</summary>
             <div className="athlete-form">
               <label htmlFor="garmin-scenario">Cenário de sincronização</label>
-              <select
+              <Select
+                aria-label="Cenário de sincronização"
                 id="garmin-scenario"
                 value={scenario}
                 onChange={(event) => setScenario(event.target.value)}
@@ -197,7 +201,7 @@ export function GarminPanel({
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 className="button"
                 disabled={busy}
@@ -228,11 +232,7 @@ export function GarminPanel({
           </button>
         </form>
       )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+
       <h3>Recebimentos e sincronização</h3>
       {!data.events.length && (
         <p className="muted small">
@@ -251,8 +251,10 @@ export function GarminPanel({
                   : 'Atividade simulada'}
             </strong>
             <p className="small">
-              {new Date(event.createdAt).toLocaleString('pt-BR')} ·{' '}
-              {eventLabels[event.status] ?? event.status} · {event.attempts}{' '}
+              {new Date(event.createdAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })}{' '}
+              · {eventLabels[event.status] ?? event.status} · {event.attempts}{' '}
               tentativa(s)
             </p>
             {event.status === 'failed' && (

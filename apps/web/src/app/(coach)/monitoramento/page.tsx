@@ -20,6 +20,7 @@ export default async function Monitoring({
     'read',
     'state',
     'page',
+    'limit',
   ])
     if (typeof params[key] === 'string' && params[key])
       query.set(key, params[key]);

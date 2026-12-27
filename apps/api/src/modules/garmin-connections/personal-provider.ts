@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  FIT_LIMITS,
   activityDataSchema,
   type ActivityData,
 } from '../activities/activity-data.js';
@@ -86,6 +87,9 @@ export function normalizePersonalActivity(value: unknown): PersonalActivity {
         : null;
   const duration = metric(raw.duration, 604800);
   const data = activityDataSchema.parse({
+    ...(typeof raw.activityName === 'string' && raw.activityName.trim()
+      ? { name: raw.activityName.trim().slice(0, 256) }
+      : {}),
     sport,
     startedAt: date.toISOString(),
     durationSeconds: duration,
@@ -110,6 +114,26 @@ export function normalizePersonalActivity(value: unknown): PersonalActivity {
 export class GarminPersonalProvider {
   constructor(private readonly transport: typeof fetch = fetch) {}
   private async request(
+    path: string,
+    authorization: string,
+    method = 'GET',
+    limit = 1_048_576,
+  ) {
+    return (await this.bytes(path, authorization, method, limit)).toString(
+      'utf8',
+    );
+  }
+  async original(credentials: PersonalCredentials, externalId: string) {
+    if (!/^\d+$/.test(externalId))
+      throw new ProviderFailure('personal_invalid_activity', false);
+    return this.bytes(
+      '/download-service/files/activity/' + externalId,
+      'Bearer ' + credentials.accessToken,
+      'GET',
+      FIT_LIMITS.bytes + 65536,
+    );
+  }
+  private async bytes(
     path: string,
     authorization: string,
     method = 'GET',
@@ -165,7 +189,7 @@ export class GarminPersonalProvider {
       } finally {
         reader.releaseLock();
       }
-      return Buffer.concat(chunks).toString('utf8');
+      return Buffer.concat(chunks);
     } catch (error) {
       if (error instanceof ProviderFailure) throw error;
       throw new ProviderFailure('personal_network_unavailable', true);

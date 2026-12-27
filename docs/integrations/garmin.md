@@ -140,3 +140,7 @@ Chamada real de autenticação e consulta mínima de perfil aceitas pela Garmin.
 ### Treinador e aluno são identidades distintas no piloto
 
 Arthur é a conta de treinador; Paulo é o titular da Garmin usado como aluno. Não se cria atleta a partir do perfil do treinador. O cadastro do aluno deve existir antes de conectar; athleteId é obrigatório e precisa pertencer à conta de treinador configurada. A seleção inicial fica fixa mesmo depois da desconexão. Não há envio de convite, verificação de e-mail ou autorização Business simulados. Configurações direciona para o perfil do aluno; os controles ficam em Convite e conexão Garmin. Correção autorizada e documentada no ADR-014, sem migration ou reassociação de atividades.
+
+### Medições no piloto pessoal
+
+Ao abrir a análise de uma atividade pessoal com apenas resumo, o frontend solicita ao backend o original pelo ID interno. O servidor verifica o titular e o vínculo, resolve o ID Garmin persistido e usa o download oficial. O leitor aceita FIT ou ZIP com um FIT, com limites de tamanho e validação de integridade. Somente as amostras e voltas normalizadas são persistidas. A publicação revalida a conexão e atualiza a revisão da mesma atividade. As sincronizações posteriores de resumos preservam as medições. Atividades sem medições utilizáveis continuam com o resumo.

@@ -1,9 +1,13 @@
 'use client';
-import { useState } from 'react';
+import { notifyError, notifySuccess } from '../../components/toast';
+import { ChevronDown } from 'lucide-react';
+import { duration } from '../activities/types';
+import { Pagination } from '../../components/pagination';
+import { Select } from '../../components/select';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Card, Badge, MetricCard } from '../../components/ui';
-import { ThemeToggle } from '../../components/theme-toggle';
 import { mutate } from '../../lib/client-api';
 import { sports, sources, formatNumber, formatPace } from '../activities/types';
 import {
@@ -12,7 +16,6 @@ import {
   type Comparison,
   type AnalysisEvent,
   basisLabels,
-  qualityLabels,
   eventLabels,
 } from './types';
 const Charts = dynamic(
@@ -63,7 +66,7 @@ function SegmentCard({
               ? 's'
               : result.requested.kind === 'distance'
                 ? 'm'
-                : 'split'}
+                : 'volta'}
             ).
           </p>
           <dl className="profile-status">
@@ -74,7 +77,7 @@ function SegmentCard({
             </dd>
             <dt>Ritmo · {basisLabels[result.basis ?? 'unavailable']}</dt>
             <dd>{formatPace(result.paceSecondsPerKm ?? null)}</dd>
-            <dt>Amostras / splits</dt>
+            <dt>Amostras / voltas</dt>
             <dd>
               {result.sampleCount ?? 0} / {result.splitCount ?? 0}
             </dd>
@@ -119,19 +122,66 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
     [a, setA] = useState<Selection>({ kind: 'time', from: 0, to: 300 }),
     [b, setB] = useState<Selection>({ kind: 'time', from: 300, to: 600 });
   const [comparison, setComparison] = useState<Comparison | null>(null),
-    [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [anchor, setAnchor] = useState<number | null>(null);
   const [selectionActive, setSelectionActive] = useState(false);
   const activity = workspace.activity,
     result = workspace.analysis.result;
+  const [detailAttempt, setDetailAttempt] = useState(0);
+  const [detailState, setDetailState] = useState<'idle' | 'loading' | 'failed'>(
+    'idle',
+  );
+  useEffect(() => {
+    if (
+      initial.activity.source !== 'garmin_personal' ||
+      initial.splits.total ||
+      initial.series.channels.some((channel) => channel.knownCount)
+    )
+      return;
+    let active = true;
+    async function load() {
+      setDetailState('loading');
+      try {
+        await mutate(
+          '/garmin/personal/activities/' + initial.activity.id + '/original',
+          'POST',
+          {},
+        );
+        const response = await fetch(
+          '/api/activities/' + initial.activity.id + '/analysis?axis=time',
+          { cache: 'no-store' },
+        );
+        if (!response.ok)
+          throw new Error('Não foi possível atualizar a análise.');
+        const refreshed: Workspace = await response.json();
+        if (active) {
+          setWorkspace(refreshed);
+          setDetailState('idle');
+        }
+      } catch (error) {
+        if (active) {
+          setDetailState('failed');
+          notifyError(
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível carregar os gráficos.',
+          );
+        }
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [initial, detailAttempt]);
   async function reload(
     axis = workspace.series.axis,
     eventPage = workspace.eventPage,
     splitPage = workspace.splitPage,
+    splitLimit = workspace.splits.limit,
   ) {
     const response = await fetch(
-      `/api/activities/${activity.id}/analysis?axis=${axis}&eventPage=${eventPage}&splitPage=${splitPage}`,
+      `/api/activities/${activity.id}/analysis?axis=${axis}&eventPage=${eventPage}&splitPage=${splitPage}&splitLimit=${splitLimit}`,
       { cache: 'no-store' },
     );
     if (!response.ok)
@@ -148,17 +198,18 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
     ) {
       setComparison(null);
       setSelectionActive(false);
-      setMessage('Atividade atualizada. Selecione os trechos novamente.');
+      notifySuccess('Atividade atualizada. Selecione os trechos novamente.');
       setAnchor(null);
     }
+    return next.analysis.status;
   }
-  async function action(run: () => Promise<void>) {
+  async function action(run: () => Promise<unknown>) {
     setBusy(true);
-    setMessage('');
+
     try {
       await run();
     } catch (error) {
-      setMessage(
+      notifyError(
         error instanceof Error ? error.message : 'Não foi possível concluir.',
       );
     } finally {
@@ -168,10 +219,15 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
   const request = () =>
     action(async () => {
       await mutate(`/activities/${activity.id}/analysis`, 'POST', {});
-      await reload();
-      setMessage(
-        'Solicitação registrada. Atualize para acompanhar o processamento.',
-      );
+      const status = await reload();
+      if (status === 'failed')
+        notifyError('Falha ao calcular a análise. Tente novamente.');
+      else
+        notifySuccess(
+          status === 'completed'
+            ? 'Análise concluída.'
+            : 'Análise solicitada. Consulte o andamento em Atualizar status.',
+        );
     });
   const inspect = () =>
     action(async () => {
@@ -239,6 +295,22 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
     setComparison(null);
     setSelectionActive(true);
     setAnchor(null);
+    const metric = {
+      pace_change: 'pace',
+      heart_rate_change: 'heartRate',
+      cadence_change: 'cadence',
+    }[event.type];
+    const target =
+      document.getElementById('analysis-chart-' + metric) ??
+      document.getElementById('activity-charts') ??
+      document.getElementById('segment-comparison');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
   }
   let range: [number, number] | null =
     a.kind === workspace.series.axis
@@ -263,99 +335,145 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
       ];
   }
   if (!selectionActive) range = null;
+  const hasCharts = workspace.series.channels.some(
+    (channel) => channel.points.length > 0,
+  );
+  const hasSegments = hasCharts || workspace.splits.total > 0;
+  const distance = activity.distanceMeters;
+  const pace =
+    distance && distance > 0 && activity.durationSeconds
+      ? activity.durationSeconds / (distance / 1000)
+      : null;
   return (
     <main id="dashboard" className="main-content analysis-page" tabIndex={-1}>
-      <nav className="feedback-links" aria-label="Feedback da atividade">
-        <Link
-          className="button"
-          href={`/atividades/${initial.activity.id}/feedback`}
-        >
-          Feedback do treinador →
-        </Link>
-      </nav>
-      <header className="page-header">
+      <header className="page-header activity-overview">
         <div>
           <Link
-            className="muted small"
-            href={`/atividades?athleteId=${activity.athleteId}`}
+            className="activity-owner"
+            href={`/alunos/${activity.athleteId}`}
           >
-            Atividades / {activity.athleteName}
+            {activity.athleteName}
           </Link>
-          <h1>Análise esportiva</h1>
+          <h1>
+            {activity.name ||
+              (activity.sport === 'other'
+                ? 'Outra modalidade'
+                : sports[activity.sport])}
+          </h1>
           <p className="subtitle">
-            {sports[activity.sport]} ·{' '}
             {new Date(activity.startedAt).toLocaleString('pt-BR', {
-              timeZone: 'UTC',
+              timeZone: 'America/Sao_Paulo',
             })}{' '}
-            UTC · {sources[activity.source]}
+            · {sources[activity.source]}
           </p>
         </div>
-        <ThemeToggle />
+        <div className="activity-detail-actions">
+          {activity.isSynthetic && (
+            <Badge tone="warning">Dados sintéticos</Badge>
+          )}
+          <Link className="button" href={`/atividades/${activity.id}`}>
+            Detalhes da atividade
+          </Link>
+          <Link
+            className="button primary-button"
+            href={`/atividades/${activity.id}/feedback`}
+          >
+            Notas do treinador
+          </Link>
+        </div>
       </header>
-      <div className="demo-banner">
-        <Badge tone="warning">Dados sintéticos</Badge> Análise determinística ·
-        regras demonstrativas · {statusLabels[workspace.analysis.status]}
-      </div>
-      <div className="analysis-layout">
-        <div className="analysis-main">
-          <section className="metrics-grid analysis-metrics">
-            <MetricCard label="Distância">
-              {formatNumber(activity.distanceMeters, ' km', 1000)}
+      <div className="analysis-main">
+        <section
+          aria-label="Resumo do treino"
+          className="detail-metric-row performance-stats"
+        >
+          {activity.durationSeconds !== null && (
+            <MetricCard label="Duração">
+              {duration(activity.durationSeconds)}
             </MetricCard>
-            <MetricCard
-              label={`Tempo (${basisLabels[activity.durationBasis]})`}
-            >
-              {formatNumber(activity.durationSeconds, ' min', 60)}
-            </MetricCard>
-            <MetricCard label="Ritmo médio">
-              {formatPace(
-                activity.distanceMeters !== null &&
-                  activity.distanceMeters > 0 &&
-                  activity.durationSeconds !== null &&
-                  activity.durationSeconds > 0
-                  ? activity.durationSeconds / (activity.distanceMeters / 1000)
-                  : null,
-              )}
-            </MetricCard>
+          )}
+          {distance !== null &&
+            (distance > 0 || activity.sport !== 'other') && (
+              <MetricCard label="Distância">
+                {formatNumber(distance, ' km', 1000)}
+              </MetricCard>
+            )}
+          {pace !== null && (
+            <MetricCard label="Ritmo médio">{formatPace(pace)}</MetricCard>
+          )}
+          {activity.avgHeartRateBpm !== null && (
             <MetricCard label="FC média">
               {formatNumber(activity.avgHeartRateBpm, ' bpm')}
             </MetricCard>
+          )}
+          {activity.maxHeartRateBpm !== null && (
             <MetricCard label="FC máxima">
               {formatNumber(activity.maxHeartRateBpm, ' bpm')}
             </MetricCard>
-            <MetricCard label="Splits recebidos">
-              {workspace.splits.total}
+          )}
+          {activity.elapsedSeconds !== null &&
+            activity.elapsedSeconds !== activity.durationSeconds && (
+              <MetricCard label="Tempo decorrido">
+                {duration(activity.elapsedSeconds)}
+              </MetricCard>
+            )}
+          {activity.avgCadenceRpm !== null && (
+            <MetricCard label="Cadência média">
+              {formatNumber(activity.avgCadenceRpm, ' ciclos/min')}
             </MetricCard>
-          </section>
+          )}
+          {activity.totalAscentMeters !== null && (
+            <MetricCard label="Ganho de elevação">
+              {formatNumber(activity.totalAscentMeters, ' m')}
+            </MetricCard>
+          )}
+        </section>
+        <Card
+          title="Resumo da análise"
+          aside={<Badge>{statusLabels[workspace.analysis.status]}</Badge>}
+        >
+          <p className="muted small">
+            {hasSegments
+              ? (result?.summary.replace(
+                  /splits recebidos/g,
+                  'voltas registradas',
+                ) ?? 'Consulte os dados disponíveis abaixo.')
+              : 'A origem forneceu apenas o resumo da atividade. A comparação de trechos requer amostras ou voltas.'}
+          </p>
           <div className="analysis-toolbar">
-            <label>
-              Eixo dos gráficos
-              <select
-                value={workspace.series.axis}
-                disabled={busy}
-                onChange={(event) => {
-                  const axis = event.target.value as 'time' | 'distance';
-                  setAnchor(null);
-                  void action(() => reload(axis));
-                }}
-              >
-                <option value="time">Tempo decorrido</option>
-                <option
-                  value="distance"
-                  disabled={!workspace.series.distanceAxisAvailable}
+            {hasCharts && (
+              <label>
+                Eixo dos gráficos
+                <Select
+                  aria-label="Eixo dos gráficos"
+                  value={workspace.series.axis}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const axis = event.target.value as 'time' | 'distance';
+                    setAnchor(null);
+                    void action(() => reload(axis));
+                  }}
                 >
-                  Distância acumulada
-                </option>
-              </select>
-            </label>
+                  <option value="time">Tempo decorrido</option>
+                  <option
+                    value="distance"
+                    disabled={!workspace.series.distanceAxisAvailable}
+                  >
+                    Distância acumulada
+                  </option>
+                </Select>
+              </label>
+            )}
             <button
               className="button"
               disabled={busy}
               onClick={() => void action(() => reload())}
             >
-              Atualizar análise
+              Atualizar status
             </button>
-            {workspace.analysis.status !== 'completed' && (
+            {['not_requested', 'failed', 'cancelled'].includes(
+              workspace.analysis.status,
+            ) && (
               <button
                 className="button primary-button"
                 disabled={busy}
@@ -363,18 +481,34 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               >
                 {workspace.analysis.status === 'failed'
                   ? 'Tentar análise novamente'
-                  : 'Solicitar análise'}
+                  : 'Calcular análise'}
               </button>
             )}
           </div>
-          <p role="status">{message}</p>
+          {detailState === 'loading' && (
+            <p role="status">Carregando medições da Garmin…</p>
+          )}
+          {detailState === 'failed' && (
+            <button
+              className="button"
+              onClick={() => setDetailAttempt((n) => n + 1)}
+            >
+              Tentar carregar os gráficos novamente
+            </button>
+          )}
           {workspace.analysis.obsolete && (
             <p role="status">
               A análise anterior está obsoleta. Solicite a análise da revisão
               atual.
             </p>
           )}
-          <Charts workspace={workspace} range={range} onPoint={point} />
+        </Card>
+        {hasCharts && (
+          <div id="activity-charts" tabIndex={-1}>
+            <Charts workspace={workspace} range={range} onPoint={point} />
+          </div>
+        )}
+        {hasSegments && (
           <Card title="Comparação por segmentos">
             <p className="muted small">
               Dois cliques no gráfico selecionam os limites do trecho A. Use os
@@ -382,6 +516,8 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               aos dados observados, sem interpolação.
             </p>
             <form
+              id="segment-comparison"
+              tabIndex={-1}
               className="analysis-selections"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -398,7 +534,8 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                   <legend>Trecho {name}</legend>
                   <label>
                     Tipo do trecho {name}
-                    <select
+                    <Select
+                      aria-label={`Tipo do trecho ${name}`}
                       value={value.kind}
                       onChange={(event) => {
                         set({
@@ -417,8 +554,8 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                       >
                         Distância (km)
                       </option>
-                      <option value="splits">Splits (número)</option>
-                    </select>
+                      <option value="splits">Número da volta</option>
+                    </Select>
                   </label>
                   <label>
                     Início do trecho {name}
@@ -490,22 +627,28 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                 <p className="muted small">
                   Médias de sensores são aritméticas das amostras disponíveis,
                   sem ponderação pelo tempo. Trechos de amostras usam tempo
-                  decorrido; splits usam sua base recebida.
+                  decorrido; voltas usam sua base recebida.
                 </p>
               </>
             )}
           </Card>
-          <Card title={`Splits recebidos (${workspace.splits.total})`}>
+        )}
+        {workspace.splits.total > 0 && (
+          <Card title={`Voltas registradas (${workspace.splits.total})`}>
+            <p className="muted small">
+              Cada volta é um trecho que o dispositivo registrou separadamente
+              durante o treino.
+            </p>
             <div
               className="table-scroll activities-scroll"
               tabIndex={0}
               role="region"
-              aria-label="Splits da análise"
+              aria-label="Voltas da análise"
             >
               <table>
                 <thead>
                   <tr>
-                    <th>Split</th>
+                    <th>Volta</th>
                     <th>Distância</th>
                     <th>Ritmo</th>
                     <th>FC média</th>
@@ -548,7 +691,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                             disabled={busy}
                             onClick={() => selectSplit(split.ordinal)}
                           >
-                            Selecionar split {split.ordinal + 1}
+                            Selecionar volta {split.ordinal + 1}
                           </button>
                         </td>
                       </tr>
@@ -558,47 +701,28 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               </table>
             </div>
             {!workspace.splits.total && (
-              <p className="empty-state">
-                Nenhum split recebido; não foram fabricados quilômetros.
-              </p>
+              <p className="empty-state">Nenhuma volta registrada.</p>
             )}
-            <nav className="pagination" aria-label="Paginação de splits">
-              {workspace.splitPage > 1 && (
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void action(() =>
-                      reload(
-                        workspace.series.axis,
-                        workspace.eventPage,
-                        workspace.splitPage - 1,
-                      ),
-                    )
-                  }
-                >
-                  Splits anteriores
-                </button>
-              )}
-              {workspace.splitPage * 100 < workspace.splits.total && (
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void action(() =>
-                      reload(
-                        workspace.series.axis,
-                        workspace.eventPage,
-                        workspace.splitPage + 1,
-                      ),
-                    )
-                  }
-                >
-                  Próximos splits
-                </button>
-              )}
-            </nav>
+            <Pagination
+              label="Paginação de voltas"
+              page={workspace.splitPage}
+              total={workspace.splits.total}
+              limit={workspace.splits.limit}
+              onLimit={(n) =>
+                void action(() =>
+                  reload(workspace.series.axis, workspace.eventPage, 1, n),
+                )
+              }
+              busy={busy}
+              onPage={(n) =>
+                void action(() =>
+                  reload(workspace.series.axis, workspace.eventPage, n),
+                )
+              }
+            />
           </Card>
+        )}
+        {(hasSegments || Boolean(result?.eventCount)) && (
           <Card
             title="Eventos detectados"
             aside={<Badge>{result?.eventCount ?? 0} eventos</Badge>}
@@ -618,10 +742,9 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                 <div className="analysis-events">
                   {result.events.map((event) => (
                     <article className="analysis-event" key={event.id}>
-                      <Badge>Evento observado</Badge>
                       <h3>{eventLabels[event.type]}</h3>
                       <p>
-                        Splits {event.previous.ordinal + 1} →{' '}
+                        Voltas {event.previous.ordinal + 1} →{' '}
                         {event.current.ordinal + 1}:{' '}
                         {event.direction === 'increase' ? 'aumento' : 'redução'}{' '}
                         de{' '}
@@ -639,7 +762,10 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                         .
                       </p>
                       <details>
-                        <summary>Evidências e regra</summary>
+                        <summary>
+                          Evidências e regra{' '}
+                          <ChevronDown size={16} aria-hidden="true" />
+                        </summary>
                         <p>
                           Regra {workspace.analysis.version}: limiar ≥{' '}
                           {event.absoluteThreshold}
@@ -674,7 +800,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                         </p>
                         {event.distanceMissing && (
                           <p>
-                            Distância ausente em um dos splits; comparabilidade
+                            Distância ausente em uma das voltas; comparabilidade
                             limitada.
                           </p>
                         )}
@@ -688,7 +814,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                         disabled={busy}
                         onClick={() => selectEvent(event)}
                       >
-                        Investigar splits {event.previous.ordinal + 1} e{' '}
+                        Investigar voltas {event.previous.ordinal + 1} e{' '}
                         {event.current.ordinal + 1}
                       </button>
                     </article>
@@ -731,70 +857,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               </>
             )}
           </Card>
-        </div>
-        <aside className="analysis-context">
-          <Card title="Contexto da análise">
-            <Badge>Determinístico · sem IA</Badge>
-            <h3>{activity.athleteName}</h3>
-            <p>
-              {result?.summary ??
-                'Gráficos mostram os dados disponíveis enquanto a análise aguarda processamento.'}
-            </p>
-            <p role="status">
-              {selectionActive
-                ? 'Trechos selecionados nos controles abaixo.'
-                : 'Nenhum trecho selecionado.'}
-            </p>
-            <dl className="profile-status">
-              {selectionActive && (
-                <>
-                  <dt>Trecho A solicitado</dt>
-                  <dd>
-                    {a.from} → {a.to} (
-                    {a.kind === 'distance'
-                      ? 'km'
-                      : a.kind === 'time'
-                        ? 's'
-                        : 'splits'}
-                    )
-                  </dd>
-                  <dt>Trecho B solicitado</dt>
-                  <dd>
-                    {b.from} → {b.to} (
-                    {b.kind === 'distance'
-                      ? 'km'
-                      : b.kind === 'time'
-                        ? 's'
-                        : 'splits'}
-                    )
-                  </dd>
-                </>
-              )}
-              <dt>Tempo de cronômetro / decorrido</dt>
-              <dd>
-                {formatNumber(activity.timerSeconds, ' s')} /{' '}
-                {formatNumber(activity.elapsedSeconds, ' s')}
-              </dd>
-            </dl>
-            <p className="muted small">
-              Cronômetro não é necessariamente tempo em movimento. Valores
-              ausentes aparecem como —.
-            </p>
-            {result && (
-              <ul className="analysis-quality">
-                {result.quality.map((code) => (
-                  <li key={code}>{qualityLabels[code] ?? code}</li>
-                ))}
-              </ul>
-            )}
-            <Link href={`/atividades/${activity.id}`}>
-              Consultar dados recebidos →
-            </Link>
-            <p className="muted small">
-              AI Coach: adiado como débito técnico DT-IA-01.
-            </p>
-          </Card>
-        </aside>
+        )}
       </div>
     </main>
   );

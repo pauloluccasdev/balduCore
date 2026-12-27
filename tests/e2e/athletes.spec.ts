@@ -1,3 +1,4 @@
+import { openAthleteForm } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 test('acesso anônimo não revela dashboard nem alunos', async ({
   page,
@@ -19,6 +20,7 @@ test('Google OIDC de teste → cadastro → busca → edição → logout', asyn
   await page.getByRole('link', { name: 'Entrar com Google' }).click();
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
+  await openAthleteForm(page);
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page
@@ -32,6 +34,7 @@ test('Google OIDC de teste → cadastro → busca → edição → logout', asyn
   await expect(
     page.getByText('Pendente', { exact: true }).first(),
   ).toBeVisible();
+  await openAthleteForm(page);
   await page
     .getByLabel('Nome completo', { exact: true })
     .fill(`${name} editado`);
@@ -43,7 +46,7 @@ test('Google OIDC de teste → cadastro → busca → edição → logout', asyn
     path: info.outputPath('athlete-profile.png'),
     fullPage: true,
   });
-  await page.getByRole('link', { name: '← Voltar para alunos' }).click();
+  await page.getByRole('link', { name: 'Voltar para alunos' }).click();
   await page.getByLabel('Buscar aluno').fill(email);
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(page.locator('tbody tr')).toHaveCount(1);

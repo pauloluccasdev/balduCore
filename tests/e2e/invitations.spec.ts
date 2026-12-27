@@ -1,3 +1,4 @@
+import { openAthleteForm } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 
 test('convite público: verificação demo, aceites, retomada e encerramento sem dashboard', async ({
@@ -14,6 +15,7 @@ test('convite público: verificação demo, aceites, retomada e encerramento sem
     .click();
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
+  await openAthleteForm(page);
   await page.getByLabel('Nome completo', { exact: true }).fill(name);
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page
@@ -164,6 +166,7 @@ test('convite revogado não inicia jornada e não revela destinatário', async (
   await expect(page).toHaveURL('/');
   await page.goto('/alunos');
   const email = `revoked-${info.project.name}-${Date.now()}@example.test`;
+  await openAthleteForm(page);
   await page
     .getByLabel('Nome completo', { exact: true })
     .fill('Destinatário fictício revogado');

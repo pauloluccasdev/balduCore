@@ -7,7 +7,6 @@ import {
   Bell,
   CalendarDays,
   ChartNoAxesCombined,
-  ChevronRight,
   LayoutDashboard,
   Menu,
   Settings,
@@ -38,17 +37,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         aria-label="BalduTraining — Dashboard"
         onClick={onNavigate}
       >
-        <span className="brand-emblem" aria-hidden="true">
-          <Activity size={26} />
-        </span>
-        <span>
-          <strong>
-            Baldu<span>Training</span>
-          </strong>
-          <small>Painel do treinador</small>
-        </span>
+        <span className="brand-mark">B</span>
+        <strong>BalduCore</strong>
       </Link>
-      <nav aria-label="Navegação principal">
+      <nav className="sidebar-navigation" aria-label="Navegação principal">
         <ul className="nav-list">
           {navigation.map(({ label, icon: Icon, sprint }) => {
             const href =
@@ -84,11 +76,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     <Icon size={19} aria-hidden="true" />
                     <span>{label}</span>
-                    <ChevronRight
-                      className="active-chevron"
-                      size={15}
-                      aria-hidden="true"
-                    />
                   </Link>
                 )}
               </li>
@@ -108,9 +95,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Settings size={19} aria-hidden="true" />
           <span>Configurações</span>
         </Link>
-        <p>
-          BalduCore <span>•</span> Área do treinador
-        </p>
       </div>
     </>
   );

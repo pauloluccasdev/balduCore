@@ -388,3 +388,9 @@ Validação: 40 unitários, 53 de integração e dois E2E passaram; builds, tipo
 Instrução do responsável corrigiu a interpretação anterior: Arthur é treinador; a Garmin do responsável deve representar seu cadastro como aluno. Conexão/sincronização movidas para Convite e conexão Garmin no perfil do aluno. Configurações mostra somente atalho. Backend exige aluno já cadastrado do treinador e impede reassociação posterior; não cria Athlete com dados do Coach. Confirmação local versionada, mesmo provider/modelo/fila, sem migration ou movimentação de históricos.
 
 O piloto não envia e-mail/convite nem simula sua entrega. A chave privada já configurada conecta exclusivamente o aluno confirmado pelo titular durante o teste local; Business continua pendente. Operação e limites no ADR-014/runbook. 40 unitários, 53 de integração e dois E2E passaram; builds/tipos/lint/formatação/diff verificados. Alteração segue no PR consolidado #18, sem merge ou conclusão automática de sprint.
+
+### Revisão visual local — Baldu Insights v3
+
+Referência HTML fornecida pelo responsável aplicada ao shell, tipografia, superfícies, controles e login, preservando as melhorias de interação solicitadas. Ver [design system](design/design-system.md). Build/typecheck/lint pertinente e dois E2E visuais/interativos passaram, com matriz desktop/tablet/mobile e dark/light. Regressão ampliada anterior ainda pendente. Alterações exclusivamente locais, sem commit/push por instrução explícita; sem conclusão de sprint ou aprovação estética presumida.
+
+Piloto Garmin Personal: leitura do original sob demanda na análise implementada localmente. Validada na corrida de teste com amostras reais e voltas, sem upload manual.

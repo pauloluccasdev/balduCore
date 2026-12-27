@@ -8,7 +8,7 @@ export default async function History({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ limit?: string; page?: string }>;
 }) {
   await requireCoach();
   const { id } = await params;
@@ -23,12 +23,20 @@ export default async function History({
     <main className="main-content" id="dashboard" tabIndex={-1}>
       <header className="page-header">
         <div>
-          <Link href={`/alunos/${id}`}>← Perfil do aluno</Link>
+          <Link href={`/alunos/${id}`}>Perfil do aluno</Link>
           <h1>Diários de {athlete.name}</h1>
         </div>
       </header>
       <Card title="Feedback por atividade">
-        <AthleteFeedbackHistory athleteId={id} page={page} />
+        <AthleteFeedbackHistory
+          athleteId={id}
+          page={page}
+          limit={
+            [5, 10, 20, 50, 100].includes(Number(query.limit))
+              ? Number(query.limit)
+              : 5
+          }
+        />
       </Card>
     </main>
   );

@@ -109,7 +109,7 @@ export function FitImport({ athleteId }: { athleteId: string }) {
               {item.errorCode && <code>{item.errorCode}</code>}
               {item.activityId && (
                 <Link href={`/atividades/${item.activityId}`}>
-                  Ver atividade →
+                  Ver atividade
                 </Link>
               )}
             </li>

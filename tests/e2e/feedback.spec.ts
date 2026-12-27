@@ -1,3 +1,4 @@
+import { chooseOption } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 // Exercita hidratação com navegador em fuso diferente do servidor UTC.
@@ -13,7 +14,7 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
   await expect(page).toHaveURL('/');
-  const origin = 'http://127.0.0.1:3000';
+  const origin = new URL(page.url()).origin;
   const session = await (await page.request.get('/api/auth/session')).json();
   const headers = { origin, 'x-csrf-token': session.csrf };
   const name = `Feedback sintético ${info.project.name} ${Date.now()}`;
@@ -116,11 +117,11 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
       api = `/api/activities/${id}/feedback`;
     await page.goto(`/atividades/${id}`);
     await page
-      .getByRole('link', { name: 'Feedback do treinador →', exact: true })
+      .getByRole('link', { name: 'Notas do treinador', exact: true })
       .click();
     await expect(page).toHaveURL(path);
     await expect(
-      page.getByRole('heading', { name: 'Feedback do treinador', exact: true }),
+      page.getByRole('heading', { name: 'Notas do treinador', exact: true }),
     ).toBeVisible();
     await page
       .getByRole('textbox', {
@@ -134,15 +135,18 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
     await page
       .getByRole('textbox', { name: 'Decisões técnicas', exact: true })
       .fill('Acompanhar ritmo no próximo treino.');
-    await page
-      .getByRole('combobox', { name: 'Categoria', exact: true })
-      .selectOption('hydration');
-    await page
-      .getByRole('combobox', { name: 'Origem do contexto', exact: true })
-      .selectOption('athlete_report');
-    await page
-      .getByRole('combobox', { name: 'Escopo', exact: true })
-      .selectOption('distance');
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Categoria', exact: true }),
+      'hydration',
+    );
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Origem do contexto', exact: true }),
+      'athlete_report',
+    );
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Escopo', exact: true }),
+      'distance',
+    );
     await page.getByLabel('Início (m)', { exact: true }).fill('0');
     await page.getByLabel('Fim (m)', { exact: true }).fill('1000');
     await page
@@ -151,17 +155,18 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
     await page
       .getByRole('button', { name: 'Adicionar ponto', exact: true })
       .click();
-    await page
-      .getByRole('combobox', {
-        name: 'Avaliação de Variação de ritmo · split 2',
+    await chooseOption(
+      page.getByRole('combobox', {
+        name: 'Avaliação de Variação de ritmo · volta 2',
         exact: true,
-      })
-      .selectOption('correct');
+      }),
+      'correct',
+    );
     await page
-      .getByRole('button', { name: 'Salvar diário', exact: true })
+      .getByRole('button', { name: 'Salvar nota', exact: true })
       .click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Diário salvo. Revisão 1.' }),
+      page.getByRole('status').filter({ hasText: 'Nota salva. Revisão 1.' }),
     ).toBeVisible();
     await page.reload();
     await expect(
@@ -169,7 +174,7 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
     ).toHaveValue('Registro inicial sintético.');
     await expect(
       page.getByRole('combobox', {
-        name: 'Avaliação de Variação de ritmo · split 2',
+        name: 'Avaliação de Variação de ritmo · volta 2',
         exact: true,
       }),
     ).toHaveValue('correct');
@@ -189,7 +194,7 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
       else await route.continue();
     });
     await page
-      .getByRole('button', { name: 'Salvar diário', exact: true })
+      .getByRole('button', { name: 'Salvar nota', exact: true })
       .click();
     await expect(
       page.getByRole('alert').filter({ hasText: 'Falha de teste ao salvar.' }),
@@ -199,10 +204,10 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
     ).toHaveValue('Registro revisado sintético.');
     await page.unroute(`**${api}`);
     await page
-      .getByRole('button', { name: 'Salvar diário', exact: true })
+      .getByRole('button', { name: 'Salvar nota', exact: true })
       .click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Diário salvo. Revisão 2.' }),
+      page.getByRole('status').filter({ hasText: 'Nota salva. Revisão 2.' }),
     ).toBeVisible();
     await page
       .getByRole('button', { name: 'Abrir revisão 1', exact: true })
@@ -235,7 +240,7 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
       .getByRole('textbox', { name: 'Observações', exact: true })
       .fill('Texto local preservado no conflito.');
     await page
-      .getByRole('button', { name: 'Salvar diário', exact: true })
+      .getByRole('button', { name: 'Salvar nota', exact: true })
       .click();
     await expect(
       page.getByRole('alert').filter({ hasText: 'outra sessão' }),
@@ -287,7 +292,7 @@ test('feedback: salvar, avaliar, editar com histórico, recuperar erro/conflito 
       fullPage: true,
     });
     await page
-      .getByRole('link', { name: '← Perfil do aluno', exact: true })
+      .getByRole('link', { name: 'Perfil do aluno', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Diários do treinador', exact: true }),

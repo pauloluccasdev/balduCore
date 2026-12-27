@@ -186,7 +186,10 @@ export async function processPersonalSync(
           const existing = await tx.activity.findUnique({
             where: { connectionId_generation_externalId: identity },
           });
-          const dataHash = digest(JSON.stringify(item.data));
+          const summaryHash = digest(JSON.stringify(item.data));
+          const dataHash = existing?.originalFitHash
+            ? digest(summaryHash + existing.originalFitHash)
+            : summaryHash;
           if (existing?.dataHash === dataHash) continue;
           const activity = await tx.activity.upsert({
             where: { connectionId_generation_externalId: identity },
@@ -206,7 +209,8 @@ export async function processPersonalSync(
               dataHash,
             },
           });
-          await replaceDetails(tx, activity, item.data);
+          if (!existing?.originalFitHash)
+            await replaceDetails(tx, activity, item.data);
           await enqueueAnalysis(
             tx,
             activity,

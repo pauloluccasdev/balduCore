@@ -1,3 +1,4 @@
+import { Pagination } from '../../../../components/pagination';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireCoach, serverApi } from '../../../../lib/server-auth';
@@ -8,6 +9,7 @@ import {
   sources,
   formatNumber,
   formatPace,
+  duration,
 } from '../../../../features/activities/types';
 interface Sample {
   ordinal: number;
@@ -26,6 +28,7 @@ interface Split {
   avgHeartRateBpm: number | null;
   avgCadenceRpm: number | null;
 }
+
 export default async function Detail({
   params,
   searchParams,
@@ -46,9 +49,17 @@ export default async function Detail({
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error('Não foi possível carregar atividade.');
   const item: Activity = await response.json();
+  const size = (key: string) =>
+    [5, 10, 20, 50, 100].includes(Number(search[key]))
+      ? Number(search[key])
+      : 5;
   const [samplesResponse, splitsResponse] = await Promise.all([
-    serverApi(`/activities/${id}/samples?page=${samplePage}&limit=100`),
-    serverApi(`/activities/${id}/splits?page=${splitPage}&limit=100`),
+    serverApi(
+      `/activities/${id}/samples?page=${samplePage}&limit=${size('samplesLimit')}`,
+    ),
+    serverApi(
+      `/activities/${id}/splits?page=${splitPage}&limit=${size('splitsLimit')}`,
+    ),
   ]);
   if (!samplesResponse.ok || !splitsResponse.ok)
     throw new Error('Não foi possível carregar dados esportivos.');
@@ -56,124 +67,118 @@ export default async function Detail({
     await samplesResponse.json();
   const splits: { items: Split[]; total: number } = await splitsResponse.json();
   const pagination = (page: number, total: number, key: string) => (
-    <nav
-      className="pagination"
-      aria-label={`Paginação de ${key === 'samples' ? 'amostras' : 'splits'}`}
-    >
-      {page > 1 && (
-        <Link
-          className="button"
-          href={`?samples=${key === 'samples' ? page - 1 : samplePage}&splits=${key === 'splits' ? page - 1 : splitPage}`}
-        >
-          Anterior
-        </Link>
-      )}
-      <span>Página {page}</span>
-      {page * 100 < total && (
-        <Link
-          className="button"
-          href={`?samples=${key === 'samples' ? page + 1 : samplePage}&splits=${key === 'splits' ? page + 1 : splitPage}`}
-        >
-          Próxima
-        </Link>
-      )}
-    </nav>
+    <Pagination
+      label={`Paginação de ${key === 'samples' ? 'amostras' : 'voltas'}`}
+      page={page}
+      total={total}
+      limit={size(key + 'Limit')}
+      pageKey={key}
+      limitKey={key + 'Limit'}
+      href={(n) =>
+        `?samples=${key === 'samples' ? n : samplePage}&splits=${key === 'splits' ? n : splitPage}&samplesLimit=${size('samplesLimit')}&splitsLimit=${size('splitsLimit')}`
+      }
+    />
   );
   return (
-    <main id="dashboard" className="main-content" tabIndex={-1}>
+    <main id="dashboard" className="main-content activity-detail" tabIndex={-1}>
       <header className="page-header">
         <div>
           <Link
             className="muted small"
             href={`/atividades?athleteId=${item.athleteId}`}
           >
-            ← Histórico do aluno
+            Histórico do aluno
           </Link>
           <h1>
-            {sports[item.sport]} · {item.athleteName}
+            {item.sport === 'other' ? 'Outra modalidade' : sports[item.sport]} ·{' '}
+            <Link
+              className="activity-athlete-link"
+              href={`/alunos/${item.athleteId}`}
+            >
+              {item.athleteName}
+            </Link>
           </h1>
           <p className="subtitle">
             {new Date(item.startedAt).toLocaleString('pt-BR', {
-              timeZone: 'UTC',
+              timeZone: 'America/Sao_Paulo',
             })}{' '}
-            UTC · {sources[item.source]}
+            · {sources[item.source]}
           </p>
         </div>
-        <Badge tone="warning">Dados sintéticos</Badge>
+        <div className="activity-detail-actions">
+          {item.isSynthetic && <Badge tone="warning">Dados sintéticos</Badge>}{' '}
+          <Link className="button" href={`/atividades/${item.id}/feedback`}>
+            Notas do treinador
+          </Link>
+          <Link
+            className="button primary-button"
+            href={`/analise-esportiva/${item.id}`}
+          >
+            Analisar atividade
+          </Link>
+        </div>
       </header>
-      <section className="metrics-grid activity-metrics">
-        <MetricCard label="Distância">
-          {formatNumber(item.distanceMeters, ' km', 1000)}
-        </MetricCard>
-        <MetricCard label="Duração" description={`Base: ${item.durationBasis}`}>
-          {formatNumber(item.durationSeconds, ' min', 60)}
-        </MetricCard>
-        <MetricCard
-          label="Ritmo médio"
-          description="Duração ÷ distância, quando disponíveis"
-        >
-          {formatPace(item.paceSecondsPerKm)}
-        </MetricCard>
-        <MetricCard label="FC média">
-          {formatNumber(item.avgHeartRateBpm, ' bpm')}
-        </MetricCard>
+      <section className="detail-metric-row">
+        {item.distanceMeters !== null &&
+          (item.distanceMeters > 0 || item.sport !== 'other') && (
+            <MetricCard label="Distância">
+              {formatNumber(item.distanceMeters, ' km', 1000)}
+            </MetricCard>
+          )}
+        {item.durationSeconds !== null && (
+          <MetricCard label="Duração">
+            {duration(item.durationSeconds)}
+          </MetricCard>
+        )}
+        {item.paceSecondsPerKm !== null && (
+          <MetricCard label="Ritmo médio">
+            {formatPace(item.paceSecondsPerKm)}
+          </MetricCard>
+        )}
+        {item.avgHeartRateBpm !== null && (
+          <MetricCard label="FC média">
+            {formatNumber(item.avgHeartRateBpm, ' bpm')}
+          </MetricCard>
+        )}
       </section>
-      <Card title="Dados e disponibilidade">
-        <dl className="profile-status">
-          <dt>Cronômetro / decorrido</dt>
-          <dd>
-            {formatNumber(item.timerSeconds, ' s')} /{' '}
-            {formatNumber(item.elapsedSeconds, ' s')}
-          </dd>
-          <dt>Velocidade média</dt>
-          <dd>{formatNumber(item.speedKmh, ' km/h')}</dd>
-          <dt>Cadência média</dt>
-          <dd>{formatNumber(item.avgCadenceRpm, ' ciclos/min')}</dd>
-          <dt>Elevação acumulada</dt>
-          <dd>{formatNumber(item.totalAscentMeters, ' m')}</dd>
+      <Card title="Detalhes do registro">
+        <dl className="activity-facts">
+          {[
+            ['Tempo decorrido', duration(item.elapsedSeconds)],
+            ['Cronômetro', duration(item.timerSeconds)],
+            ['Velocidade média', formatNumber(item.speedKmh, ' km/h')],
+            ['Cadência média', formatNumber(item.avgCadenceRpm, ' ciclos/min')],
+            ['Elevação acumulada', formatNumber(item.totalAscentMeters, ' m')],
+            ['Origem', sources[item.source]],
+          ]
+            .filter(([, value]) => value && value !== '—')
+            .map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
         </dl>
-        <p className="muted small">
-          Valores ausentes são —. Cadência em ciclos por minuto conforme FIT,
-          sem conversão automática para passos. Não há inferência de sensação ou
-          causa. Use Analisar atividade para abrir gráficos e comparar trechos.
-        </p>
         {Boolean(item.possibleDuplicates) && (
           <p role="status">
             Há outra atividade com início e modalidade iguais em outra origem.
             Possível duplicata; os registros foram preservados.
           </p>
         )}
-        {item.qualityWarnings.length > 0 && (
-          <p>Qualidade: {item.qualityWarnings.join(', ')}</p>
-        )}
-        <Link className="button" href={`/atividades/${item.id}/feedback`}>
-          Feedback do treinador →
-        </Link>
-        <Link
-          className="button primary-button"
-          href={`/analise-esportiva/${item.id}`}
-        >
-          Analisar atividade →
-        </Link>
-        <Link href={`/alunos/${item.athleteId}`}>Abrir perfil do aluno →</Link>
       </Card>
-      <Card title={`Splits recebidos (${splits.total})`}>
-        {!splits.total ? (
-          <p className="empty-state">
-            Nenhum split recebido. Não foram fabricados quilômetros.
-          </p>
-        ) : (
+      {splits.total > 0 && (
+        <Card title={`Voltas registradas (${splits.total})`}>
           <>
             <div
               className="table-scroll"
               tabIndex={0}
               role="region"
-              aria-label="Splits da atividade"
+              aria-label="Voltas da atividade"
             >
               <table>
                 <thead>
                   <tr>
-                    <th>Split</th>
+                    <th>Volta</th>
                     <th>Distância</th>
                     <th>Cronômetro</th>
                     <th>Decorrido</th>
@@ -199,14 +204,10 @@ export default async function Detail({
             </div>
             {pagination(splitPage, splits.total, 'splits')}
           </>
-        )}
-      </Card>
-      <Card title={`Amostras recebidas (${samples.total})`}>
-        {!samples.total ? (
-          <p className="empty-state">
-            Séries temporais indisponíveis nesta atividade.
-          </p>
-        ) : (
+        </Card>
+      )}
+      {samples.total > 0 && (
+        <Card title={`Amostras recebidas (${samples.total})`}>
           <>
             <div
               className="table-scroll activities-scroll"
@@ -217,7 +218,7 @@ export default async function Detail({
               <table>
                 <thead>
                   <tr>
-                    <th>Horário UTC</th>
+                    <th>Horário</th>
                     <th>Distância</th>
                     <th>Velocidade</th>
                     <th>FC</th>
@@ -231,7 +232,7 @@ export default async function Detail({
                       <td>
                         {new Date(sample.timestamp).toLocaleTimeString(
                           'pt-BR',
-                          { timeZone: 'UTC' },
+                          { timeZone: 'America/Sao_Paulo' },
                         )}
                       </td>
                       <td>{formatNumber(sample.distanceMeters, ' m')}</td>
@@ -248,8 +249,8 @@ export default async function Detail({
             </div>
             {pagination(samplePage, samples.total, 'samples')}
           </>
-        )}
-      </Card>
+        </Card>
+      )}
     </main>
   );
 }
