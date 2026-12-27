@@ -63,6 +63,19 @@ class MonitoringController {
     await this.auth.rateLimit(req, `monitoring-read:${user.coachId}`, 120);
     return this.service.list(user.coachId, query);
   }
+  @Get('inbox')
+  async inbox(@Req() req: Request, @Query('page') page: unknown) {
+    const user = await this.auth.authenticate(req);
+    await this.auth.rateLimit(req, `monitoring-read:${user.coachId}`, 120);
+    return this.service.inbox(user.coachId, page);
+  }
+  @Patch('activities/:id/review')
+  async review(@Req() req: Request, @Param('id') id: string) {
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    await this.auth.rateLimit(req, `monitoring-write:${user.coachId}`, 60);
+    return this.service.review(user.coachId, id);
+  }
   @Get('athletes')
   @ApiOperation({
     summary:

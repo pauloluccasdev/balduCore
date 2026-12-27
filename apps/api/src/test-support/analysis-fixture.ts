@@ -65,6 +65,7 @@ export function analysisInput(overrides: Partial<Input> = {}): Input {
     avgCadenceRpm: null,
     totalAscentMeters: null,
     qualityWarnings: [],
+    reviewedAt: null,
     originalFitHash: null,
     dataHash: 'a'.repeat(64),
     createdAt: ANALYSIS_START,

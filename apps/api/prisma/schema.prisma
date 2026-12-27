@@ -340,6 +340,7 @@ model Activity {
   analyses SportsAnalysis[]
   feedback CoachFeedback?
   monitoring MonitoringEvent[]
+  reviewedAt DateTime?
   originalFitHash String?
   dataHash String
   createdAt DateTime @default(now())

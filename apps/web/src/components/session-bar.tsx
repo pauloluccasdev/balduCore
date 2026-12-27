@@ -2,6 +2,7 @@
 import { ChevronDown, LogOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from './theme-toggle';
+import { NotificationBell } from './notification-bell';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { mutate } from '../lib/client-api';
@@ -67,6 +68,7 @@ export function SessionBar({ name }: { name: string }) {
             type="search"
           />
         </form>
+        <NotificationBell />
         <ThemeToggle iconOnly />
         <div
           className="session-menu"

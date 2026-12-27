@@ -1,5 +1,9 @@
 'use client';
-import { notifyError, notifySuccess } from '../../components/toast';
+import {
+  notifyError,
+  notifyLoading,
+  notifySuccess,
+} from '../../components/toast';
 import { ChevronDown } from 'lucide-react';
 import { duration } from '../activities/types';
 import { Pagination } from '../../components/pagination';
@@ -139,6 +143,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
     )
       return;
     let active = true;
+    const dismiss = notifyLoading('Buscando medições na Garmin…');
     async function load() {
       setDetailState('loading');
       try {
@@ -156,6 +161,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
         const refreshed: Workspace = await response.json();
         if (active) {
           setWorkspace(refreshed);
+          notifySuccess('Consulta à Garmin concluída.');
           setDetailState('idle');
         }
       } catch (error) {
@@ -167,11 +173,14 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               : 'Não foi possível carregar os gráficos.',
           );
         }
+      } finally {
+        dismiss();
       }
     }
     void load();
     return () => {
       active = false;
+      dismiss();
     };
   }, [initial, detailAttempt]);
   async function reload(
@@ -432,14 +441,20 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
           title="Resumo da análise"
           aside={<Badge>{statusLabels[workspace.analysis.status]}</Badge>}
         >
-          <p className="muted small">
-            {hasSegments
-              ? (result?.summary.replace(
-                  /splits recebidos/g,
-                  'voltas registradas',
-                ) ?? 'Consulte os dados disponíveis abaixo.')
-              : 'A origem forneceu apenas o resumo da atividade. A comparação de trechos requer amostras ou voltas.'}
-          </p>
+          {result?.summary ? (
+            <p className="muted small">
+              {result.summary.replace(
+                /splits recebidos/g,
+                'voltas registradas',
+              )}
+            </p>
+          ) : !hasSegments &&
+            detailState === 'idle' &&
+            initial.activity.source !== 'garmin_personal' ? (
+            <p className="muted small">
+              A origem forneceu apenas o resumo da atividade.
+            </p>
+          ) : null}
           <div className="analysis-toolbar">
             {hasCharts && (
               <label>
@@ -485,9 +500,6 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
               </button>
             )}
           </div>
-          {detailState === 'loading' && (
-            <p role="status">Carregando medições da Garmin…</p>
-          )}
           {detailState === 'failed' && (
             <button
               className="button"

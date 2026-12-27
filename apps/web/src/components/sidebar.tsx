@@ -25,7 +25,7 @@ const navigation = [
     sprint: null,
   },
   { label: 'Assistente IA', icon: Sparkles, sprint: 'Sprint 07' },
-  { label: 'Central de Monitoramento', icon: Bell, sprint: null },
+  { label: 'Notificações', icon: Bell, sprint: null },
 ];
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -48,7 +48,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 ? '/'
                 : label === 'Atividades'
                   ? '/atividades'
-                  : label === 'Central de Monitoramento'
+                  : label === 'Notificações'
                     ? '/monitoramento'
                     : label === 'Análise Esportiva'
                       ? '/analise-esportiva'
