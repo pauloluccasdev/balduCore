@@ -14,7 +14,9 @@ export async function createGarminRuntime(
   personalProvider?: GarminPersonalProvider,
 ) {
   const queue =
-    config.GARMIN_PROVIDER !== 'disabled' || config.AUTH_MODE === 'demo'
+    config.GARMIN_BUSINESS_CLIENT_ID ||
+    config.GARMIN_PROVIDER !== 'disabled' ||
+    config.AUTH_MODE === 'demo'
       ? new IntegrationQueue(config, logger)
       : undefined;
   try {

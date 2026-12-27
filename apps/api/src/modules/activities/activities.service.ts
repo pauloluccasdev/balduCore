@@ -25,7 +25,9 @@ const filters = z
     sport: z
       .enum(['running', 'cycling', 'walking', 'swimming', 'other'])
       .optional(),
-    source: z.enum(['garmin_mock', 'manual_fit', 'garmin_personal']).optional(),
+    source: z
+      .enum(['garmin_mock', 'manual_fit', 'garmin_personal', 'garmin_business'])
+      .optional(),
     from: date.optional(),
     to: date.optional(),
     status: z.enum(['with_samples', 'summary_only']).optional(),

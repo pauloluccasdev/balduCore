@@ -74,3 +74,54 @@ test('mock exige demo local, chaves estáveis e namespace válido, sem habilitar
   ])
     assert.throws(() => readConfig({ ...base, ...invalid }));
 });
+
+import {
+  garminSender,
+  receiveBusinessPush,
+} from './modules/garmin-connections/business-push.js';
+import {
+  prescription,
+  workoutBody,
+} from './modules/garmin-connections/training.controller.js';
+test('entrega Business valida origem e rejeita callback fora do domínio antes de persistir', async () => {
+  assert.equal(garminSender('::ffff:204.77.163.244'), true);
+  assert.equal(garminSender('127.0.0.1'), false);
+  await assert.rejects(
+    receiveBusinessPush({} as never, {
+      activityFiles: [
+        {
+          userId: 'user',
+          summaryId: '123-file',
+          activityId: 123,
+          fileType: 'FIT',
+          callbackURL:
+            'https://example.org/wellness-api/rest/activityFile?id=123&token=abc',
+        },
+      ],
+    }),
+  );
+});
+test('prescrição por tempo preserva a ordem das etapas e converte minutos em segundos', () => {
+  const plan = prescription.parse({
+    id: '71a6b4bf-93b5-45c2-adcf-bcb8ba48b8e0',
+    name: 'Rodagem',
+    date: '2027-01-01',
+    sport: 'RUNNING',
+    steps: [
+      { intensity: 'WARMUP', minutes: 5 },
+      { intensity: 'ACTIVE', minutes: 20 },
+    ],
+  });
+  const steps = workoutBody(plan).segments[0].steps;
+  assert.deepEqual(
+    steps.map((s) => [s.stepOrder, s.intensity, s.durationValue]),
+    [
+      [1, 'WARMUP', 300],
+      [2, 'ACTIVE', 1200],
+    ],
+  );
+  assert.equal(
+    prescription.safeParse({ ...plan, date: '2027-02-30' }).success,
+    false,
+  );
+});

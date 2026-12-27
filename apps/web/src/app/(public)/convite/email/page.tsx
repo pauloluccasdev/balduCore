@@ -75,6 +75,14 @@ export default function EmailInvitePage() {
           <>
             <p role="status">Vínculo com {invite?.coachName} confirmado.</p>
             {invite?.businessAvailable && (
+              <p>
+                Na Garmin, você escolhe o que compartilhar com{' '}
+                {invite?.coachName}. Se você autorizar, o treinador poderá
+                acompanhar suas atividades, sono e passos e enviar treinos para
+                o seu calendário.
+              </p>
+            )}
+            {invite?.businessAvailable && (
               <button
                 className="button primary-button"
                 disabled={busy}

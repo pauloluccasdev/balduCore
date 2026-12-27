@@ -63,6 +63,12 @@ export class GarminBusinessOAuth {
       refreshExpiresAt: Date.now() + 1000 * data.refresh_token_expires_in,
     };
   }
+  refresh(refreshToken: string) {
+    return this.token({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+    });
+  }
   async exchange(code: string, verifier: string) {
     const credentials = await this.token({
       grant_type: 'authorization_code',
@@ -74,18 +80,18 @@ export class GarminBusinessOAuth {
     const account = z
       .object({ userId: z.string().min(1) })
       .parse(await (await this.send(registration + '/id', { headers })).json());
-    const permissions = z
-      .array(z.string())
-      .parse(
-        await (
-          await this.send(registration + '/permissions', { headers })
-        ).json(),
-      );
+    const permissions = await this.permissions(credentials.accessToken);
     if (!permissions.includes('ACTIVITY_EXPORT'))
       throw new ConflictException(
         'Compartilhamento de atividades não autorizado.',
       );
     return { ...credentials, accountId: account.userId, permissions };
+  }
+  async permissions(accessToken: string) {
+    const response = await this.send(registration + '/permissions', {
+      headers: { Authorization: 'Bearer ' + accessToken },
+    });
+    return z.array(z.string()).parse(await response.json());
   }
   async revoke(credentials: {
     accessToken: string;

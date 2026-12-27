@@ -6,6 +6,7 @@ export const sports: Record<string, string> = {
   other: 'Outra',
 };
 export const sources: Record<string, string> = {
+  garmin_business: 'Garmin Connect',
   garmin_personal: 'Garmin Personal',
   garmin_mock: 'Garmin simulado',
   manual_fit: 'FIT de teste',

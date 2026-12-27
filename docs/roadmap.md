@@ -406,3 +406,7 @@ Assistente de IA adiado pelo responsável. A sequência mantém a integração c
 Etapa do ponto 1 implementada: emissão do convite de acompanhamento via relay, revisão e aceite público, encerramento pelo titular. OAuth Business, recebimento push e validação com um atleta autorizado permanecem pendentes. Especificação pública do OAuth consultada: https://developerportal.garmin.com/sites/default/files/OAuth2PKCE.pdf.
 
 OAuth Business implementado no fluxo de convite por e-mail e testado com transporte simulado: autorização individual, troca PKCE, consulta de identidade/permissões e vínculo ao aluno. Pendente homologação no ambiente público e integração do contrato Push/Activity Files.
+
+### Garmin Business — atividades, acompanhamento diário e prescrição individual
+
+O receptor oficial, a importação de resumos e FIT, o histórico de sono e passos e o envio opcional de treinos por tempo estão implementados para homologação. A comparação por aluno continua disponível na ficha. A entrega usa as permissões de cada aluno e o planejamento externo continua opcional. Operação, configuração no portal e limites estão em [Garmin](integrations/garmin.md). Pendentes a homologação com aluno autorizado e a confirmação dos produtos Health e Training no portal. IA segue adiada.

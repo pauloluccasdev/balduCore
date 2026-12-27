@@ -1,3 +1,4 @@
+import { garminSender } from './modules/garmin-connections/business-push.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
 import { FeedbackModule } from './modules/coach-feedback/feedback.module.js';
@@ -167,6 +168,14 @@ export async function createApp(
   );
   // O teto global continua pequeno; somente o diário admite JSON de até 64 KiB.
   // rawBody preserva também a verificação de assinatura do provider mock.
+  app.useBodyParser('json', {
+    limit: '2mb',
+    type: (req: IncomingMessage) =>
+      req.method === 'POST' &&
+      req.url === '/garmin/business/push' &&
+      garminSender(req.socket.remoteAddress) &&
+      req.headers['content-type']?.split(';')[0] === 'application/json',
+  });
   app.useBodyParser('json', { limit: '64kb' });
   app.use(
     (
@@ -177,7 +186,14 @@ export async function createApp(
       const feedback =
         req.method === 'PUT' &&
         /^\/activities\/[^/]+\/feedback$/.test(req.path);
-      if ((req.rawBody?.length ?? 0) > 16384 && !feedback) {
+      if (
+        (req.rawBody?.length ?? 0) > 16384 &&
+        !feedback &&
+        !(
+          req.path === '/garmin/business/push' &&
+          garminSender(req.socket.remoteAddress)
+        )
+      ) {
         res.status(413).json({ message: 'Corpo da requisição excessivo.' });
         return;
       }

@@ -45,7 +45,7 @@ class ActivitiesController {
   @ApiQuery({
     name: 'source',
     required: false,
-    enum: ['garmin_mock', 'manual_fit', 'garmin_personal'],
+    enum: ['garmin_mock', 'manual_fit', 'garmin_personal', 'garmin_business'],
   })
   @ApiQuery({
     name: 'from',

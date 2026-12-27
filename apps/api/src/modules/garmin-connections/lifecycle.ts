@@ -55,7 +55,16 @@ export async function disconnectInTransaction(
   await tx.integrationEvent.updateMany({
     where: {
       connectionId: connection.id,
-      kind: { in: ['activity', 'personal_sync'] },
+      kind: {
+        in: [
+          'activity',
+          'personal_sync',
+          'business_activity',
+          'business_file',
+          'business_daily',
+          'business_sleep',
+        ],
+      },
       status: { in: ['queued', 'processing', 'retry'] },
     },
     data: {
@@ -119,9 +128,11 @@ export async function disconnectInTransaction(
       action:
         connection.provider === 'garmin_personal'
           ? 'garmin.personal.disconnected'
-          : externallyRevoked
-            ? 'garmin.mock.provider_revoked'
-            : 'garmin.mock.disconnected',
+          : connection.provider === 'garmin_business'
+            ? 'garmin.business.disconnected'
+            : externallyRevoked
+              ? 'garmin.mock.provider_revoked'
+              : 'garmin.mock.disconnected',
     },
   });
 }

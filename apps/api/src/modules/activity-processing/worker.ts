@@ -1,3 +1,4 @@
+import { processBusinessPush } from '../garmin-connections/business-push.js';
 import {
   processPersonalSync,
   recoverPersonalSyncs,
@@ -153,6 +154,15 @@ export class ActivityProcessingWorker {
       where: { id: job.data.eventId, namespace: config.GARMIN_QUEUE_NAMESPACE },
     });
     if (!seed) return;
+    if (
+      seed.kind === 'business_activity' ||
+      ['business_file', 'business_daily', 'business_sleep'].includes(seed.kind)
+    )
+      return processBusinessPush(
+        this.garmin,
+        seed,
+        job.retryCount >= job.retryLimit,
+      );
     if (seed.kind === 'personal_sync')
       return processPersonalSync(this.garmin, job);
     const event = await db.$transaction(async (tx) => {

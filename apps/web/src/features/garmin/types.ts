@@ -7,6 +7,8 @@ export const garminLabels = {
 };
 export type GarminStatus = keyof typeof garminLabels;
 export type GarminSnapshot = {
+  wellnessAvailable?: boolean;
+  trainingAvailable?: boolean;
   provider?: string | null;
   enabled: boolean;
   status: GarminStatus;

@@ -526,8 +526,9 @@ test('monitoramento: reconstrução limitada/idempotente, paginação e integrid
           );
         })
         .then(() => complete());
-    const first = await list(),
-      second = await list('&page=2');
+    assert.equal((await list()).items.length, 5);
+    const first = await list('&limit=20'),
+      second = await list('&page=2&limit=20');
     assert.equal(first.items.length, 20);
     assert.equal(second.total, first.total);
     assert.ok(second.items.length > 0);

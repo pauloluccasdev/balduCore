@@ -1,3 +1,5 @@
+import { WellnessHistory } from '../../../../features/garmin/wellness-history';
+import { TrainingForm } from '../../../../features/garmin/training-form';
 import { SendEmailInvite } from '../../../../features/invitations/send-email-invite';
 import { AthleteComparison } from '../../../../features/activities/athlete-comparison';
 import { Pagination } from '../../../../components/pagination';
@@ -68,6 +70,8 @@ export default async function Profile({
   const sections = {
     atividades: 'Atividades',
     comparacao: 'Comparar sessões',
+    ...(garmin.wellnessAvailable ? { saude: 'Sono e passos' } : {}),
+    ...(garmin.trainingAvailable ? { prescricao: 'Prescrever treino' } : {}),
     conexao: 'Conexão Garmin',
     diario: 'Notas',
     cadastro: 'Cadastro',
@@ -138,6 +142,16 @@ export default async function Profile({
           ))}
       </nav>
       <div className="profile-stack">
+        {section === 'prescricao' && garmin.trainingAvailable && (
+          <TrainingForm athleteId={id} />
+        )}
+        {section === 'saude' && garmin.wellnessAvailable && (
+          <WellnessHistory
+            athleteId={id}
+            page={Math.floor(page)}
+            limit={pageSize}
+          />
+        )}
         {section === 'comparacao' && (
           <AthleteComparison athleteId={id} filters={await searchParams} />
         )}
@@ -236,7 +250,11 @@ export default async function Profile({
                 />
               </Card>
             )}
-            {personal?.allowed ? (
+            {garmin.provider === 'garmin_business' ? (
+              <Card title="Garmin Connect">
+                <p>{connectionLabel(garmin.status)}</p>
+              </Card>
+            ) : personal?.allowed ? (
               <PersonalConnection
                 initial={personal}
                 athlete={{ id: athlete.id, name: athlete.name }}

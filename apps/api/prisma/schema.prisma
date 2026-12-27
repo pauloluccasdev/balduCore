@@ -102,6 +102,8 @@ model CoachAthleteRelationship {
   withdrawalAccesses WithdrawalAccess[]
   personalDataAccess PersonalDataAccess?
   garminConnection GarminConnection?
+  trainingPublications TrainingPublication[]
+  wellnessSummaries WellnessSummary[]
   activities Activity[]
   fitImports FitImport[]
   monitoring MonitoringEvent[]
@@ -518,4 +520,31 @@ model MonitoringEvent {
   @@unique([coachId, deduplicationKey])
   @@index([coachId, updatedAt, id])
   @@index([coachId, athleteId, kind])
+}
+
+model TrainingPublication {
+  id String @id
+  coachId String
+  athleteId String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  generation Int
+  prescription Json
+  status String
+  workoutId String?
+  createdAt DateTime @default(now())
+  @@index([coachId, athleteId, createdAt])
+}
+
+model WellnessSummary {
+  coachId String
+  athleteId String
+  generation Int
+  day String
+  kind String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  steps Int?
+  sleepSeconds Int?
+  sleepScore Int?
+  receivedAt DateTime
+  @@id([coachId, athleteId, generation, day, kind])
 }

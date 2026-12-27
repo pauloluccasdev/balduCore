@@ -1,3 +1,6 @@
+import { WellnessController } from './wellness.js';
+import { TrainingController } from './training.controller.js';
+import { BusinessPushController } from './business-push.js';
 import { GarminPersonalController } from './personal.controller.js';
 import { Module, type DynamicModule } from '@nestjs/common';
 import type { PrismaClient } from '../../generated/prisma/client.js';
@@ -19,6 +22,9 @@ export class GarminModule {
       imports: [AuthModule.register(client, config, provider)],
       controllers: [
         GarminController,
+        ...(config.GARMIN_BUSINESS_CLIENT_ID
+          ? [BusinessPushController, TrainingController, WellnessController]
+          : []),
         ...(config.AUTH_MODE === 'local' && config.NODE_ENV !== 'production'
           ? [GarminPersonalController]
           : []),
