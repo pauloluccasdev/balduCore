@@ -144,3 +144,7 @@ Arthur é a conta de treinador; Paulo é o titular da Garmin usado como aluno. N
 ### Medições no piloto pessoal
 
 Ao abrir a análise de uma atividade pessoal com apenas resumo, o frontend solicita ao backend o original pelo ID interno. O servidor verifica o titular e o vínculo, resolve o ID Garmin persistido e usa o download oficial. O leitor aceita FIT ou ZIP com um FIT, com limites de tamanho e validação de integridade. Somente as amostras e voltas normalizadas são persistidas. A publicação revalida a conexão e atualiza a revisão da mesma atividade. As sincronizações posteriores de resumos preservam as medições. Atividades sem medições utilizáveis continuam com o resumo.
+
+### Retorno público para cadastro do aplicativo
+
+No portal da Garmin, cadastre `https://balducore.vercel.app/integracoes/garmin/oauth/callback` como URL de redirecionamento OAuth. Nesta etapa a rota responde com uma mensagem de teste. A troca de tokens e a vinculação de contas Business continuam pendentes.
