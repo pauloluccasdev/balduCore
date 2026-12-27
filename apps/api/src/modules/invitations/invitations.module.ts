@@ -1,3 +1,5 @@
+import { BusinessController } from '../garmin-connections/business.controller.js';
+import { BusinessRegistration } from '../garmin-connections/business-registration.js';
 import type { IntegrationQueue } from '../activity-processing/queue.js';
 import { Module, type DynamicModule } from '@nestjs/common';
 import type { PrismaClient } from '../../generated/prisma/client.js';
@@ -33,7 +35,10 @@ export class InvitationsModule {
       controllers: demo
         ? [InvitationsController, PublicInvitationsController]
         : email
-          ? [EmailInvitationController]
+          ? [
+              EmailInvitationController,
+              ...(config.GARMIN_BUSINESS_CLIENT_ID ? [BusinessController] : []),
+            ]
           : [],
       providers: demo
         ? [
@@ -53,6 +58,14 @@ export class InvitationsModule {
                   queue,
                 ),
               },
+              ...(config.GARMIN_BUSINESS_CLIENT_ID
+                ? [
+                    {
+                      provide: BusinessRegistration,
+                      useValue: new BusinessRegistration(client, config),
+                    },
+                  ]
+                : []),
             ]
           : [],
     };

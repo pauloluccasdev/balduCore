@@ -17,6 +17,7 @@ async function requestInvite(
         : 'Não foi possível consultar o convite. Tente novamente.',
     );
   return result.json() as Promise<{
+    businessAvailable: boolean;
     coachName: string;
     statement: string;
     accepted: boolean;
@@ -25,6 +26,7 @@ async function requestInvite(
 export default function EmailInvitePage() {
   const token = useRef('');
   const [invite, setInvite] = useState<{
+    businessAvailable: boolean;
     coachName: string;
     statement: string;
   } | null>(null);
@@ -72,6 +74,35 @@ export default function EmailInvitePage() {
         ) : accepted ? (
           <>
             <p role="status">Vínculo com {invite?.coachName} confirmado.</p>
+            {invite?.businessAvailable && (
+              <button
+                className="button primary-button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  try {
+                    const result = await fetch(
+                      '/api/public/garmin-business/start',
+                      {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ token: token.current }),
+                      },
+                    );
+                    if (!result.ok) throw new Error();
+                    window.location.assign((await result.json()).url);
+                  } catch {
+                    setError(
+                      'Não foi possível iniciar a conexão Garmin. Confira se a conta já está conectada.',
+                    );
+                    setBusy(false);
+                  }
+                }}
+              >
+                Conectar Garmin
+              </button>
+            )}
             <details>
               <summary>Encerrar acompanhamento</summary>
               <button

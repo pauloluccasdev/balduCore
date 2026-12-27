@@ -148,3 +148,9 @@ Ao abrir a análise de uma atividade pessoal com apenas resumo, o frontend solic
 ### Retorno público para cadastro do aplicativo
 
 No portal da Garmin, cadastre `https://balducore.vercel.app/integracoes/garmin/oauth/callback` como URL de redirecionamento OAuth. Nesta etapa a rota responde com uma mensagem de teste. A troca de tokens e a vinculação de contas Business continuam pendentes.
+
+### OAuth Business a partir do convite aceito
+
+O backend habilita a conexão individual na jornada de e-mail quando o relay está ativo e recebe GARMIN_BUSINESS_CLIENT_ID, GARMIN_BUSINESS_CLIENT_SECRET e GARMIN_TOKEN_KEY. Usar o mesmo APP_ORIGIN do callback cadastrado. O frontend encaminha o retorno ao backend configurado em API_INTERNAL_ORIGIN. A troca segue a [especificação oficial OAuth 2.0 PKCE](https://developerportal.garmin.com/sites/default/files/OAuth2PKCE.pdf). O vínculo aceito é revalidado antes de gravar as credenciais cifradas. O compartilhamento de atividades requer ACTIVITY_EXPORT.
+
+Homologação local com transporte Garmin simulado e PostgreSQL de teste. A autorização real, o recebimento Push e a ingestão dos arquivos de atividade precisam de validação separada.

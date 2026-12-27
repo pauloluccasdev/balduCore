@@ -820,3 +820,65 @@ test('convite por e-mail isola treinador, substitui token e encerra vínculo sem
     await app.close();
   }
 });
+
+test('OAuth Business vincula aceite, navegador e state e rejeita reutilização', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const { athlete, coach } = await context(app);
+    const { EmailInvitations } =
+      await import('./modules/invitations/email-invitations.js');
+    const { BusinessRegistration } =
+      await import('./modules/garmin-connections/business-registration.js');
+    const { GarminBusinessOAuth } =
+      await import('./modules/garmin-connections/business-oauth.js');
+    let token = '';
+    const email = new EmailInvitations(app.database.client, app.config, {
+      async send(message) {
+        token = message.text!.match(/#([A-Za-z0-9_-]{43})/)![1];
+        return { status: 'accepted' };
+      },
+    });
+    await email.send(coach.id, athlete.id);
+    const config = {
+      ...app.config,
+      GARMIN_BUSINESS_CLIENT_ID: 'test-client',
+      GARMIN_BUSINESS_CLIENT_SECRET: 'test-secret',
+    };
+    let calls = 0;
+    const oauth = new GarminBusinessOAuth(config, async (url) => {
+      calls++;
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith('/token'))
+        return Response.json({
+          access_token: 'fake-access',
+          refresh_token: 'fake-refresh',
+          expires_in: 3600,
+          refresh_token_expires_in: 7200,
+        });
+      if (path.endsWith('/id')) return Response.json({ userId: athlete.id });
+      assert.ok(path.endsWith('/permissions'));
+      return Response.json(['ACTIVITY_EXPORT']);
+    });
+    const flow = new BusinessRegistration(app.database.client, config, oauth);
+    await assert.rejects(flow.start(token));
+    await email.visit({ token }, 'accept');
+    const attempt = await flow.start(token);
+    const state = new URL(attempt.url).searchParams.get('state')!;
+    await assert.rejects(flow.finish(state, 'code', 'invalid'));
+    assert.equal(calls, 0);
+    await flow.finish(state, 'code', attempt.browser);
+    await assert.rejects(flow.finish(state, 'code', attempt.browser));
+    assert.equal(calls, 3);
+    const connection =
+      await app.database.client.garminConnection.findUniqueOrThrow({
+        where: {
+          coachId_athleteId: { coachId: coach.id, athleteId: athlete.id },
+        },
+      });
+    assert.equal(connection.status, 'connected');
+    assert.equal(connection.isSynthetic, false);
+    assert.ok(!connection.encryptedCredentials!.includes('fake-access'));
+  } finally {
+    await app.close();
+  }
+});

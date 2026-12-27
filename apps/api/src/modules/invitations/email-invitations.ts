@@ -1,3 +1,5 @@
+import { decrypt } from '../auth/security.js';
+import { GarminBusinessOAuth } from '../garmin-connections/business-oauth.js';
 import {
   Body,
   ConflictException,
@@ -121,6 +123,22 @@ export class EmailInvitations {
       if (action === 'end') {
         if (!row.consumedAt) throw unavailable();
         const scope = { coachId: row.coachId, athleteId: row.athleteId };
+        const connection = await tx.garminConnection.findUnique({
+          where: { coachId_athleteId: scope },
+        });
+        if (
+          connection?.provider === 'garmin_business' &&
+          connection.encryptedCredentials
+        ) {
+          await new GarminBusinessOAuth(this.config).revoke(
+            JSON.parse(
+              decrypt(
+                connection.encryptedCredentials,
+                this.config.GARMIN_TOKEN_KEY,
+              ),
+            ),
+          );
+        }
         await cancelAnalyses(tx, scope);
         await cancelFitImports(tx, scope);
         await disconnectInTransaction(
@@ -165,6 +183,7 @@ export class EmailInvitations {
       }
       return {
         coachName: row.relationship.coach.name,
+        businessAvailable: Boolean(this.config.GARMIN_BUSINESS_CLIENT_ID),
         statement: invitationStatement,
         accepted: action === 'accept' || Boolean(row.consumedAt),
       };

@@ -404,3 +404,5 @@ Piloto Garmin Personal: leitura do original sob demanda na análise implementada
 Assistente de IA adiado pelo responsável. A sequência mantém a integração com TrainingPeaks fora do caminho necessário para receber atividades da Garmin. Nenhuma sprint declarada concluída.
 
 Etapa do ponto 1 implementada: emissão do convite de acompanhamento via relay, revisão e aceite público, encerramento pelo titular. OAuth Business, recebimento push e validação com um atleta autorizado permanecem pendentes. Especificação pública do OAuth consultada: https://developerportal.garmin.com/sites/default/files/OAuth2PKCE.pdf.
+
+OAuth Business implementado no fluxo de convite por e-mail e testado com transporte simulado: autorização individual, troca PKCE, consulta de identidade/permissões e vínculo ao aluno. Pendente homologação no ambiente público e integração do contrato Push/Activity Files.

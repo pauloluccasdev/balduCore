@@ -11,6 +11,8 @@ const schema = z.object({
   EMAIL_RELAY_URL: z.string().default(''),
   EMAIL_RELAY_SECRET: z.string().default(''),
   GARMIN_PROVIDER: z.enum(['disabled', 'mock', 'personal']).default('disabled'),
+  GARMIN_BUSINESS_CLIENT_ID: z.string().default(''),
+  GARMIN_BUSINESS_CLIENT_SECRET: z.string().default(''),
   GARMIN_PERSONAL_API_KEY: z.string().default(''),
   GARMIN_PERSONAL_OWNER_COACH_ID: z.string().default(''),
   GARMIN_TOKEN_KEY: z.string().default(''),
@@ -47,6 +49,21 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
     );
   }
   const config = result.data;
+  if (
+    config.GARMIN_BUSINESS_CLIENT_ID ||
+    config.GARMIN_BUSINESS_CLIENT_SECRET
+  ) {
+    if (
+      !config.GARMIN_BUSINESS_CLIENT_ID ||
+      !config.GARMIN_BUSINESS_CLIENT_SECRET ||
+      !/^[A-Za-z0-9+/]{43}=$/.test(config.GARMIN_TOKEN_KEY) ||
+      config.AUTH_MODE === 'demo' ||
+      config.GARMIN_PROVIDER !== 'disabled'
+    )
+      throw new Error(
+        'Configuração inválida: Garmin Business exige credenciais, chave de cifragem e modo exclusivo.',
+      );
+  }
   const origin = new URL(config.APP_ORIGIN);
   if (
     !['http:', 'https:'].includes(origin.protocol) ||
