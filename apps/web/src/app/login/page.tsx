@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { API_ORIGIN } from '../../lib/server-auth';
 import { LocalLogin } from '../../components/local-login';
 import { DemoLogin } from '../../components/demo-login';
@@ -34,8 +35,15 @@ export default async function Login({
       <div className="login-layout">
         <div className="login-card card">
           <div className="login-logo">
-            <span className="brand-mark">B</span>
-            <strong>Baldú</strong>
+            <Image
+              className="brand-mark"
+              src="/marca/balducore.png"
+              width={30}
+              height={30}
+              alt=""
+              unoptimized
+            />
+            <strong>BalduCore</strong>
           </div>
           <h1>{setupAvailable ? 'Criar conta' : 'Entrar'}</h1>
           {error && (

@@ -15,7 +15,7 @@ const geistDisplay = localFont({
   weight: '100 900',
 });
 export const metadata: Metadata = {
-  title: 'BalduTraining | BalduCore',
+  title: 'BalduCore',
   description: 'Gestão e inteligência esportiva para treinadores.',
   robots: { index: false, follow: false },
 };

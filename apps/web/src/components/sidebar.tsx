@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -34,10 +35,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         className="brand"
         href="/"
-        aria-label="BalduTraining — Dashboard"
+        aria-label="BalduCore — Dashboard"
         onClick={onNavigate}
       >
-        <span className="brand-mark">B</span>
+        <Image
+          className="brand-mark"
+          src="/marca/balducore.png"
+          width={30}
+          height={30}
+          alt=""
+          unoptimized
+        />
         <strong>BalduCore</strong>
       </Link>
       <nav className="sidebar-navigation" aria-label="Navegação principal">
