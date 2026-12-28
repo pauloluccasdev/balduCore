@@ -3149,10 +3149,11 @@ td {
     ),
     linear-gradient(135deg, #1f1611, #2d2118);
   border-radius: 28px;
-  padding: 48px;
+  padding: clamp(20px, 5dvh, 48px);
+  gap: clamp(16px, 3dvh, 32px);
   color: #f5eedd;
   overflow: hidden;
-  min-height: 620px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   isolation: isolate;
