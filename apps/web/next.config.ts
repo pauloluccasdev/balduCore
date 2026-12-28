@@ -7,9 +7,10 @@ const config: NextConfig = {
   // Regras permanentes do projeto são mantidas no AGENTS.md da raiz.
   agentRules: false,
   async rewrites() {
-    return [
-      { source: '/api/:path*', destination: 'http://127.0.0.1:3001/:path*' },
-    ];
+    const origin = new URL(
+      process.env.API_INTERNAL_ORIGIN ?? 'http://127.0.0.1:3001',
+    ).origin;
+    return [{ source: '/api/:path*', destination: origin + '/:path*' }];
   },
   async headers() {
     return [
