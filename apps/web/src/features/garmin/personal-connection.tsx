@@ -51,7 +51,6 @@ export function PersonalConnection({
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const [notice, setNotice] = useState('');
   const watching = useRef(false);
   const revision = useRef(0);
   const [submittingSync, setSubmittingSync] = useState(false);
@@ -92,7 +91,6 @@ export function PersonalConnection({
     watching.current = false;
     setSubmittingSync(path === 'sync');
 
-    setNotice('');
     try {
       if (!athlete)
         throw new Error('Abra o perfil do aluno para gerenciar esta conexão.');
@@ -116,13 +114,12 @@ export function PersonalConnection({
       if (request === revision.current) applyStatus(next);
       setConfirmed(false);
       router.refresh();
-      setNotice(
-        path === 'sync'
-          ? ''
-          : path === 'disconnect'
+      if (path !== 'sync')
+        notifySuccess(
+          path === 'disconnect'
             ? 'Acesso local encerrado. Para revogar a chave também na Garmin, exclua-a no Garmin Connect.'
             : 'Garmin conectada ao aluno selecionado. Você já pode sincronizar as atividades.',
-      );
+        );
     } catch (err) {
       notifyError(
         err instanceof Error
@@ -298,8 +295,6 @@ export function PersonalConnection({
           </details>
         </>
       )}
-
-      {notice && <p role="status">{notice}</p>}
     </Card>
   );
 }

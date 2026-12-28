@@ -1,6 +1,6 @@
 'use client';
 import { Bell, Activity, CircleAlert, SlidersHorizontal } from 'lucide-react';
-import { notifySuccess } from '../../components/toast';
+import { notifySuccess, notifyError } from '../../components/toast';
 import { RowActions } from '../../components/row-actions';
 import { Pagination } from '../../components/pagination';
 import { DateInput } from '../../components/date-input';
@@ -70,7 +70,7 @@ export function MonitoringWorkspace({
       await refresh();
       notifySuccess('Central atualizada.');
     } catch (cause) {
-      setError((cause as Error).message);
+      notifyError((cause as Error).message);
     } finally {
       setBusy(null);
     }
@@ -90,12 +90,12 @@ export function MonitoringWorkspace({
           read ? 'Item marcado como lido.' : 'Item marcado como não lido.',
         );
       } catch {
-        setError(
+        notifyError(
           'Marcação salva, mas a lista não pôde ser atualizada. Use Atualizar central.',
         );
       }
     } catch (cause) {
-      setError((cause as Error).message);
+      notifyError((cause as Error).message);
     } finally {
       setBusy(null);
     }

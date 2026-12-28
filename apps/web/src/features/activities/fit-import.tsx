@@ -1,4 +1,5 @@
 'use client';
+import { notifySuccess, notifyError } from '../../components/toast';
 import { useState, useRef } from 'react';
 import Link from 'next/link';
 interface ImportStatus {
@@ -18,7 +19,6 @@ const labels: Record<string, string> = {
 };
 export function FitImport({ athleteId }: { athleteId: string }) {
   const [items, setItems] = useState<ImportStatus[]>([]);
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   async function refresh() {
@@ -34,7 +34,6 @@ export function FitImport({ athleteId }: { athleteId: string }) {
   async function upload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage('');
     try {
       const data = new FormData(event.currentTarget);
       const file = data.get('file');
@@ -55,13 +54,11 @@ export function FitImport({ athleteId }: { athleteId: string }) {
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.message ?? 'Falha na importação.');
-      setMessage(
-        'FIT recebido. A publicação ocorre pelo worker; consulte o processamento abaixo.',
-      );
+      notifySuccess('FIT recebido. Acompanhe o processamento na lista.');
       form.current?.reset();
       await refresh();
     } catch (error) {
-      setMessage(
+      notifyError(
         error instanceof Error ? error.message : 'Falha na importação.',
       );
     } finally {
@@ -88,12 +85,11 @@ export function FitImport({ athleteId }: { athleteId: string }) {
           {busy ? 'Validando FIT…' : 'Importar FIT de teste'}
         </button>
       </form>
-      <p role="status">{message}</p>
       <button
         className="button"
         disabled={busy}
         onClick={() => {
-          void refresh().catch((error) => setMessage(error.message));
+          void refresh().catch((error) => notifyError(error.message));
         }}
       >
         Atualizar processamento

@@ -1,4 +1,5 @@
 'use client';
+import { notifySuccess, notifyError } from '../../components/toast';
 import { CreateAthlete } from '../athletes/create-athlete';
 import { Select } from '../../components/select';
 import { useState } from 'react';
@@ -23,7 +24,6 @@ export function Dashboard({
   const [data, setData] = useState(initial);
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   const filters = data?.filters ?? {
     period: [7, 30, 90].includes(
       Number(new URLSearchParams(query).get('period')),
@@ -37,7 +37,6 @@ export function Dashboard({
   async function refresh() {
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       const response = await fetch(`/api/dashboard?${query}`, {
         cache: 'no-store',
@@ -54,9 +53,9 @@ export function Dashboard({
             : 'Não foi possível atualizar o dashboard. Tente novamente.',
         );
       setData(await response.json());
-      setMessage('Dashboard atualizado.');
+      notifySuccess('Dashboard atualizado.');
     } catch (cause) {
-      setError((cause as Error).message);
+      notifyError((cause as Error).message);
     } finally {
       setBusy(false);
     }
@@ -215,9 +214,6 @@ export function Dashboard({
               ' Abaixo está a última consulta bem-sucedida; os indicadores não foram atualizados.'}
           </p>
         )}
-        <p role="status" aria-live="polite">
-          {message}
-        </p>
         {data?.athletes.total === 0 ? null : data ? (
           <>
             <div className="metrics-grid history-metrics">

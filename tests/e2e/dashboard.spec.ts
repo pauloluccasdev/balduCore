@@ -207,7 +207,10 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
       .getByRole('button', { name: 'Atualizar dashboard', exact: true })
       .click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Dashboard atualizado.' }),
+      page
+        .locator('.platform-toast')
+        .getByRole('status')
+        .filter({ hasText: 'Dashboard atualizado.' }),
     ).toBeVisible();
     expect(
       await page.evaluate(

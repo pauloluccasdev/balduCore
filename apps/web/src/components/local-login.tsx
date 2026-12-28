@@ -1,17 +1,14 @@
 'use client';
+import { notifySuccess, notifyError } from './toast';
 import { useState, type FormEvent } from 'react';
 export function LocalLogin({ setupAvailable }: { setupAvailable: boolean }) {
   const [setup, setSetup] = useState(setupAvailable);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     setBusy(true);
-    setError('');
-    setNotice('');
     const body = {
       email: data.get('email'),
       password: data.get('password'),
@@ -44,12 +41,12 @@ export function LocalLogin({ setupAvailable }: { setupAvailable: boolean }) {
       if (setup) {
         setSetup(false);
         form.reset();
-        setNotice(
+        notifySuccess(
           'Conta criada. Entre com o e-mail e a senha que você definiu.',
         );
       } else window.location.assign('/');
     } catch (err) {
-      setError(
+      notifyError(
         err instanceof Error
           ? err.message
           : 'Não foi possível acessar. Tente novamente.',
@@ -107,12 +104,6 @@ export function LocalLogin({ setupAvailable }: { setupAvailable: boolean }) {
           Use de 15 a 128 caracteres. Você pode usar uma frase como senha.
         </p>
       )}
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
       <button className="button primary-button" disabled={busy} type="submit">
         {busy ? 'Aguarde…' : setup ? 'Criar minha conta' : 'Entrar'}
       </button>
