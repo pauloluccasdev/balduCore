@@ -3893,3 +3893,350 @@ td {
 .inbox-body nav {font-size:.85rem;border-top:1px solid var(--border);}
 .inbox-body footer {border-top:1px solid var(--border);background:var(--surface-raised);}
 .inbox-all {text-align:center;width:100%;border-radius:var(--radius-control);padding:9px;background:var(--accent-action);color:white;font-weight:600;}
+
+.inbox-body > .inbox-empty-message {
+  margin: 0;
+  padding: 18px 16px;
+  color: var(--muted);
+}
+
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dashboard-toolbar .button {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+
+.status-description {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.status-description > p {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.athlete-delete-dialog {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.athlete-delete-dialog .dialog-header {
+  margin-bottom: 12px;
+}
+.athlete-delete-dialog > p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.athlete-delete-dialog strong {
+  color: var(--text);
+}
+.athlete-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.athlete-delete-actions .athlete-delete-confirm {
+  background: #ac2631;
+  border-color: #ac2631;
+  color: white;
+}
+.athlete-delete-actions .athlete-delete-confirm:hover {
+  background: #90202a;
+}
+
+.email-invite-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.email-invite-card {
+  width: min(100%, 480px);
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+  padding: clamp(22px, 5vw, 40px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.email-invite-brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.email-invite-card h1 {
+  font-size: clamp(24px, 4vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.email-invite-card p {
+  margin: 0;
+  line-height: 1.6;
+}
+.email-invite-card .email-invite-consent {
+  color: var(--muted);
+  font-size: 14px;
+}
+.email-invite-card summary {
+  cursor: pointer;
+}
+.email-invite-card details[open] summary {
+  margin-bottom: 12px;
+}
+.invite-end-link {
+  justify-self: center;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.invite-end-dialog p {
+  margin-top: 12px;
+}
+
+.athlete-profile .garmin-training-form {
+  width: 100%;
+  max-width: none;
+  container-type: inline-size;
+  container-name: training;
+}
+.garmin-plan, .garmin-plan-steps {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.garmin-plan-fields, .garmin-plan-step {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+}
+.garmin-plan .form-field {
+  color: var(--muted);
+  font-size: 13px;
+}
+.garmin-plan input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--control-background);
+  color: var(--text);
+  font-size: 14px;
+}
+.garmin-plan-steps {
+  padding: 20px 0;
+  border-block: 1px solid var(--border);
+}
+.garmin-plan-steps header, .garmin-step-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.garmin-plan-steps header { justify-content: space-between; }
+.garmin-plan-steps header span { color: var(--muted); font-size: 13px; }
+.garmin-plan-step {
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr);
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+  padding: 14px;
+}
+.garmin-plan-footer { display: flex; justify-content: flex-end; }
+@container training (min-width: 901px) {
+  .garmin-plan-fields.swim-fields { grid-template-columns: 2fr 1fr 1fr 1fr; align-items: start; }
+}
+@container training (min-width: 561px) and (max-width: 900px) {
+  .garmin-plan-fields.swim-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@container training (max-width: 560px) {
+  .garmin-plan-fields { grid-template-columns: 1fr; }
+  .garmin-plan-step { grid-template-columns: 1fr; }
+  .garmin-plan-footer .button { width: 100%; }
+}
+.workout-import-review {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+  display: grid;
+  gap: 12px;
+}
+.workout-import-review textarea {
+  padding: 10px 12px;
+  background: var(--control-background);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  resize: vertical;
+}
+.workout-source-preview { display: block; max-width: 100%; max-height: 55vh; object-fit: contain; margin-top: 12px; }
+.workout-draft-preview { list-style: decimal; padding-left: 24px; max-height: 16rem; overflow-y: auto; }
+.workout-import-issues { list-style: disc; padding-left: 24px; color: var(--warning); }
+
+.workout-import-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.workout-import-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.workout-import-copy h3 { font-size: 15px; font-weight: 600; }
+.workout-import-copy p { margin: 4px 0 0; }
+@container training (max-width: 520px) {
+  .workout-import-bar { grid-template-columns: auto minmax(0, 1fr); }
+  .workout-import-bar .button { grid-column: 1 / -1; }
+}
+.garmin-week-nav { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.garmin-week-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.garmin-week-days li { display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:var(--radius-control); background:var(--surface-raised); overflow-wrap:anywhere; }
+.garmin-week-days span { color:var(--muted); font-size:12px; }
+.training-agenda { container: weekly-agenda / inline-size; }
+.garmin-week-nav strong, .garmin-week-nav > div, .agenda-detail header { display:flex; align-items:center; gap:8px; }
+.garmin-week-nav strong svg, .agenda-status > svg { color:var(--accent); }
+.garmin-week-days > li { border:1px solid var(--border); min-height:112px; }
+.garmin-week-days time { display:flex; align-items:baseline; gap:6px; }
+.garmin-week-days time b { font-size:19px; }
+.agenda-entry { text-align:start; display:grid; gap:4px; padding:8px; color:var(--text); background:var(--accent-soft); border-inline-start:3px solid var(--accent); border-radius:5px; cursor:pointer; }
+.agenda-entry:hover, .agenda-entry[aria-expanded=true] { outline:1px solid var(--accent); }
+.agenda-entry small, .agenda-detail p, .agenda-status p { color:var(--muted); }
+.agenda-placeholder { height:16px; width:65%; background:var(--border); border-radius:4px; }
+.agenda-status, .agenda-detail { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface-raised); padding:16px; }
+.agenda-status { display:flex; align-items:center; flex-wrap:wrap; gap:12px; min-height:112px; }
+.agenda-status button { margin-inline-start:auto; }
+.agenda-detail { margin-top:12px; }
+.agenda-detail header { justify-content:space-between; margin-bottom:12px; }
+.agenda-detail ol { list-style:decimal; padding-inline-start:24px; }
+.garmin-week-days {
+  grid-template-columns: repeat(7, minmax(136px, 1fr));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.garmin-week-days > li { scroll-snap-align: start; }
+.agenda-entry strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@container weekly-agenda (max-width: 1239px) {
+  .garmin-week-days > li { padding: 8px; min-height: 96px; }
+  .agenda-entry { padding: 7px; }
+  .agenda-entry strong { font-size: 13px; line-height: 1.4; }
+}
+@container weekly-agenda (max-width: 519px) {
+  .garmin-week-nav strong { flex: 1 1 12rem; }
+  .agenda-detail header { align-items: flex-start; flex-wrap: wrap; }
+}
+.agenda-detail-actions { display: flex; align-items: center; gap: 8px; }
+.agenda-entry[draggable="true"] { cursor: grab; }
+.garmin-week-days > .agenda-drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.wellness-empty dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.wellness-empty dl > div { background: var(--surface-raised); padding: 16px 20px; }
+.wellness-empty dt { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.wellness-empty dt svg { color: var(--accent); }
+.wellness-empty dd { margin: 6px 0 0 26px; color: var(--muted); }
+.wellness-empty > p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+
+@media (min-width: 768px) {
+  .sidebar-toggle {
+    position: absolute;
+    top: 22px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sidebar-toggle:hover, .sidebar-toggle:focus-visible {
+    color: var(--text);
+    background: var(--surface-hover);
+  }
+  .desktop-sidebar[data-compact='true'] {
+    width: 68px;
+    padding-inline: 8px;
+  }
+  .desktop-sidebar[data-compact='true'] .brand {
+    justify-content: center;
+    padding: 4px 0 8px;
+    order: -1;
+  }
+  .desktop-sidebar[data-compact='true'] .sidebar-toggle {
+    position: static;
+    align-self: center;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+  }
+  .desktop-sidebar[data-compact='true'] :is(.brand strong, .nav-item span, .nav-item small) { display: none; }
+  .desktop-sidebar[data-compact='true'] .nav-item { justify-content: center; }
+  body:has(.desktop-sidebar[data-retracted='true']) :is(.main-content, .coach-breadcrumb, .session-bar) { margin-left: 68px; }
+  body:has(.desktop-sidebar[data-retracted='true']) .demo-session-banner { margin-left: 90px; }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .desktop-sidebar {
+    transition: width 190ms ease-in-out, padding-inline 190ms ease-in-out;
+  }
+  .desktop-sidebar .nav-item,
+  .desktop-sidebar .brand {
+    white-space: nowrap;
+  }
+  .desktop-sidebar .nav-item svg {
+    flex-shrink: 0;
+  }
+  .desktop-sidebar[data-compact='false'] :is(.brand strong, .nav-item span, .nav-item small) {
+    animation: sidebar-label-appear 160ms ease-out both;
+  }
+  body:has(.desktop-sidebar) :is(.main-content, .coach-breadcrumb, .session-bar, .demo-session-banner) {
+    transition: margin-left 190ms ease-in-out;
+  }
+}
+@keyframes sidebar-label-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

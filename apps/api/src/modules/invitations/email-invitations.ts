@@ -108,7 +108,15 @@ export class EmailInvitations {
       await tx.$queryRaw`SELECT id FROM "CoachAthleteRelationship" WHERE "coachId"=${seed.coachId} AND "athleteId"=${seed.athleteId} FOR UPDATE`;
       const row = await tx.invitation.findUniqueOrThrow({
         where: { id: seed.id },
-        include: { relationship: { include: { athlete: true, coach: true } } },
+        include: {
+          relationship: {
+            include: {
+              athlete: true,
+              coach: true,
+              garminConnection: { select: { status: true, provider: true } },
+            },
+          },
+        },
       });
       if (
         row.revokedAt ||
@@ -183,6 +191,10 @@ export class EmailInvitations {
       }
       return {
         coachName: row.relationship.coach.name,
+        garminConnected:
+          action !== 'end' &&
+          row.relationship.garminConnection?.provider === 'garmin_business' &&
+          row.relationship.garminConnection.status === 'connected',
         businessAvailable: Boolean(this.config.GARMIN_BUSINESS_CLIENT_ID),
         statement: invitationStatement,
         accepted: action === 'accept' || Boolean(row.consumedAt),

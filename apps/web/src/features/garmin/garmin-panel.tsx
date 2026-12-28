@@ -88,8 +88,10 @@ export function GarminPanel({
   if (data.provider === 'garmin_personal')
     return (
       <div className="invitation-panel">
-        <Badge>{connectionLabel(data.status, data.isSynthetic)}</Badge>
-        <p>Garmin Personal — dados reais do titular.</p>
+        <div className="status-description">
+          <Badge>{connectionLabel(data.status, data.isSynthetic)}</Badge>
+          <p>Garmin Personal — dados reais do titular.</p>
+        </div>
         <p className="small muted">
           {data.activityCount} atividade(s) importada(s). Gerencie a
           sincronização e o acesso pessoal em Configurações.
@@ -101,21 +103,23 @@ export function GarminPanel({
     );
   return (
     <div className="invitation-panel">
-      <Badge
-        tone={
-          data.status === 'connected'
-            ? 'success'
-            : data.status === 'error'
-              ? 'danger'
-              : 'neutral'
-        }
-      >
-        {connectionLabel(data.status, data.isSynthetic)}
-      </Badge>
-      <p className="small muted">
-        Integração oficial indisponível. Esta área usa somente atividades e
-        autorizações simuladas, sem acessar contas Garmin reais.
-      </p>
+      <div className="status-description">
+        <Badge
+          tone={
+            data.status === 'connected'
+              ? 'success'
+              : data.status === 'error'
+                ? 'danger'
+                : 'neutral'
+          }
+        >
+          {connectionLabel(data.status, data.isSynthetic)}
+        </Badge>
+        <p className="small muted">
+          Integração oficial indisponível. Esta área usa somente atividades e
+          autorizações simuladas, sem acessar contas Garmin reais.
+        </p>
+      </div>
       {!data.enabled && (
         <p role="note">
           Mock local desabilitado. Consulte a configuração de desenvolvimento no

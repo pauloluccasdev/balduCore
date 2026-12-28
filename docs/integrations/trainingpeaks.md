@@ -2,6 +2,14 @@
 
 Status: discovery autorizado e proposta para revisão, 26/12/2026. Nenhuma integração de produto implementada. [ADR-013](../decisions/adr-013-trainingpeaks-planning.md) contém alternativas e limites de responsabilidade.
 
+## Direção do piloto — 27/12/2026
+
+Cada aluno pode ser acompanhado exclusivamente pela Garmin ou exclusivamente pelo TrainingPeaks. A ausência da outra conexão é esperada. Para o TrainingPeaks, o treinador seleciona quais atletas autorizados da própria carteira serão vinculados ao BalduCore. O aluno pode participar sem possuir Garmin.
+
+A prioridade de leitura inclui treinos planejados, atividades realizadas, resultados e comentários associados a cada treino. Preservar autoria, data e origem quando disponíveis. Comentários importados ficam distintos das notas internas do BalduCore. Validar a disponibilidade de cada campo antes de incluí-lo. Uma segunda importação deve atualizar o registro da mesma origem sem duplicá-lo.
+
+O acesso via sessão da conta do professor configurada no ambiente é uma proposta temporária, condicionada à permissão para esse método. Até lá, usar exportações autorizadas para validar a importação. A futura migração para a API oficial deve preservar as associações entre alunos, treinos e comentários.
+
 ## Evidência e limites atuais
 
 Uma sessão isolada do Agent Browser autenticou a conta de teste de treinador. A interface disponibilizou calendário, gerenciamento de atletas, biblioteca e um atleta chamado Example Client. Confirmar o acesso não prova que conseguimos importar todos os resultados ou publicar treinos. Nenhuma criação, publicação, importação ou edição de atleta foi realizada nesta descoberta.
@@ -19,7 +27,7 @@ Em Alunos, ação **Associar ao TrainingPeaks**:
 5. Novo cadastro usa o nome confirmado e exige e-mail conforme o contrato atual; ausência é pendência de preenchimento, sem inventar endereço. Criar Athlete e vínculo pendente atomicamente, conservando convite e aceites.
 6. Atleta já associado na mesma conexão é identificado e não cria outro cadastro. Associação ambígua, conta externa diferente ou ID ausente impede confirmação; nome não substitui ID estável.
 7. Seleção indica intenção de leitura, não autorização. Exibir **Aguardando aceite**, **Pronto para leitura**, **Sessão expirada** ou falha pertinente. Conexão Garmin mantém estado independente.
-8. Apenas após associação e autorizações vigentes, **Atualizar dados** permite escolher período limitado. Neste piloto, execução manual; sem coleta recorrente de toda a carteira.
+8. Apenas após associação e autorizações vigentes, **Atualizar dados** permite escolher período limitado. Na prova inicial, a execução é manual. Para o piloto em operação, o fluxo solicitado é automático: o worker consulta periodicamente apenas as associações selecionadas com autorização vigente, mesmo quando o treinador está desconectado do BalduCore. O treinador não precisa exportar arquivos nem iniciar cada atualização. A assinatura Basic do aluno deve ser contemplada. A ativação depende da confirmação de permissão para a leitura automatizada pela sessão do treinador e da validação dos campos disponíveis.
 
 Desmarcar interrompe novas coletas e cancela/rejeita trabalhos ainda não iniciados. Não apagar histórico silenciosamente nem tratar isso como revogação Garmin. Reassociação exige revisão explícita, auditoria e invalidação de jobs antigos; não transferir atividades ou avaliações de um aluno para outro automaticamente.
 
@@ -98,3 +106,11 @@ A seleção do coach não substitui a finalidade e os aceites aplicáveis ao tra
 - Regressão Garmin/FIT, consentimentos, cálculos, feedback e dashboard; migration em banco vazio/existente e atualização de tipos/lint/build/E2E antes de entregar implementação.
 
 Próximo gate: revisar ADR-013 e preparar um cenário concreto de leitura/publicação no atleta de exemplo. Ainda não existe treino revisado e autorizado para gravar na conta externa.
+
+### Conferência de uma exportação autorizada
+
+Em Settings do atleta selecionado, use Export Data → Workout Summary para obter o CSV de um período curto. Com o arquivo fora do Git, execute `python3 scripts/inspect-trainingpeaks-export.py caminho/arquivo.csv`. A ferramenta informa os cabeçalhos e quantos registros têm valor em cada coluna, sem importar registros ou imprimir valores dos treinos. Compare o resultado com uma atividade conhecida antes de mapear unidades, datas, identidade ou comentários. A disponibilidade de um campo textual não comprova autoria nem preservação das respostas de uma conversa.
+
+### Alternativa automática de alcance parcial — calendário por atleta
+
+O [Calendar Sync](https://help.trainingpeaks.com/hc/en-us/articles/204072184-Sync-your-calendar) permite assinar o calendário pessoal Premium por uma URL privada. A janela documentada contém cinco dias anteriores e quatorze futuros, com atualização que pode levar até 24 horas. O conteúdo documentado inclui treinos e eventos. Comentários, resultados detalhados e publicação de prescrições continuam dependentes de outra capacidade confirmada. Este caminho altera a configuração inicial para uma associação por atleta e exige decisão do responsável antes de implementar. Tratar a URL de assinatura como segredo.

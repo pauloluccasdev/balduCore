@@ -20,13 +20,26 @@ const display = (value: string) =>
 export function DateInput({
   name,
   defaultValue = '',
+  value,
+  onChange,
+  id,
+  required = false,
   'aria-label': label,
 }: {
   name: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
+  id?: string;
+  required?: boolean;
   'aria-label': string;
 }) {
-  const [text, setText] = useState(display(defaultValue));
+  const [localText, setLocalText] = useState(display(defaultValue));
+  const text = value === undefined ? localText : display(value);
+  function setText(next: string) {
+    if (value === undefined) setLocalText(next);
+    onChange?.(iso(next) ?? next);
+  }
   const selected = iso(text);
   const [month, setMonth] = useState(() =>
     (iso(defaultValue) ?? today()).slice(0, 7),
@@ -36,6 +49,11 @@ export function DateInput({
   const root = useRef<HTMLSpanElement>(null),
     input = useRef<HTMLInputElement>(null),
     menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    input.current?.setCustomValidity(
+      required && text && !selected ? 'Informe uma data válida.' : '',
+    );
+  }, [required, text, selected]);
   const uid = useId(),
     popupId = `calendar-${uid}`;
   const [portal, setPortal] = useState<HTMLElement | null>(null);
@@ -128,6 +146,8 @@ export function DateInput({
       <input type="hidden" name={name} value={selected ?? text} />
       <input
         ref={input}
+        id={id}
+        required={required}
         type="text"
         inputMode="numeric"
         autoComplete="off"

@@ -56,16 +56,18 @@ export default async function Settings() {
         </Card>
         {personal?.active && <PersonalConnection initial={personal} />}
         <Card title="Garmin Connect">
-          <Badge tone={data.businessAvailable ? 'success' : 'neutral'}>
-            {data.businessAvailable
-              ? 'Integração configurada'
-              : 'Configuração pendente'}
-          </Badge>
-          <p className="small muted">
-            {data.businessAvailable
-              ? 'Cada aluno autoriza o compartilhamento pelo convite de acompanhamento.'
-              : 'Configure as credenciais da Garmin no servidor para habilitar a autorização dos alunos.'}
-          </p>
+          <div className="status-description">
+            <Badge tone={data.businessAvailable ? 'success' : 'neutral'}>
+              {data.businessAvailable
+                ? 'Integração configurada'
+                : 'Configuração pendente'}
+            </Badge>
+            <p className="small muted">
+              {data.businessAvailable
+                ? 'Cada aluno autoriza o compartilhamento pelo convite de acompanhamento.'
+                : 'Configure as credenciais da Garmin no servidor para habilitar a autorização dos alunos.'}
+            </p>
+          </div>
           {data.businessAvailable && !data.workerOnline && (
             <p role="status">
               O processamento está offline. As entregas recebidas aguardam na

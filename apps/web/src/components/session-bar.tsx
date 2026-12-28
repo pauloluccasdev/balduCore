@@ -128,20 +128,22 @@ export function SessionBar({ name }: { name: string }) {
           )}
         </div>
       </div>
-      <nav className="coach-breadcrumb" aria-label="Caminho de navegação">
-        <ol>
-          {trail.map(({ label, href }, index) => (
-            <li key={index}>
-              {index > 0 && <span aria-hidden="true">/</span>}
-              {index === trail.length - 1 ? (
-                <strong aria-current="page">{label}</strong>
-              ) : (
-                <Link href={href}>{label}</Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+      {pathname !== '/' && (
+        <nav className="coach-breadcrumb" aria-label="Caminho de navegação">
+          <ol>
+            {trail.map(({ label, href }, index) => (
+              <li key={index}>
+                {index > 0 && <span aria-hidden="true">/</span>}
+                {index === trail.length - 1 ? (
+                  <strong aria-current="page">{label}</strong>
+                ) : (
+                  <Link href={href}>{label}</Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
     </>
   );
 }

@@ -162,15 +162,17 @@ export function InvitationPanel({
       <ul className="invitation-list">
         {items.map((item) => (
           <li key={item.id}>
-            <Badge tone={item.status === 'pending' ? 'warning' : 'neutral'}>
-              {labels[item.status]}
-            </Badge>
-            <p className="small">
-              Expira em{' '}
-              {new Date(item.expiresAt).toLocaleString('pt-BR', {
-                timeZone: 'America/Sao_Paulo',
-              })}
-            </p>
+            <div className="status-description">
+              <Badge tone={item.status === 'pending' ? 'warning' : 'neutral'}>
+                {labels[item.status]}
+              </Badge>
+              <p className="small">
+                Expira em{' '}
+                {new Date(item.expiresAt).toLocaleString('pt-BR', {
+                  timeZone: 'America/Sao_Paulo',
+                })}
+              </p>
+            </div>
             {item.acceptedAt ? (
               <p className="small">Aceite demonstrativo registrado.</p>
             ) : (

@@ -17,7 +17,10 @@ export class AthletesModule {
       imports: [AuthModule.register(client, config, provider)],
       controllers: [AthletesController],
       providers: [
-        { provide: AthletesService, useValue: new AthletesService(client) },
+        {
+          provide: AthletesService,
+          useValue: new AthletesService(client, config),
+        },
       ],
     };
   }

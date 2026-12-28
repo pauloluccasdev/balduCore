@@ -143,7 +143,7 @@ export default async function Profile({
       </nav>
       <div className="profile-stack">
         {section === 'prescricao' && garmin.trainingAvailable && (
-          <TrainingForm athleteId={id} />
+          <TrainingForm athleteName={athlete.name} athleteId={id} />
         )}
         {section === 'saude' && garmin.wellnessAvailable && (
           <WellnessHistory
@@ -264,19 +264,24 @@ export default async function Profile({
               (garmin.businessAvailable ||
                 (session.mode !== 'demo' && !personal?.allowed))) ? (
               <Card title="Garmin Connect">
-                <Badge>{connectionLabel(garmin.status, false)}</Badge>
-                <p className="muted">
-                  {garmin.status === 'connected'
-                    ? garmin.lastSyncedAt
-                      ? 'Última atividade sincronizada em ' +
-                        new Date(garmin.lastSyncedAt).toLocaleString('pt-BR', {
-                          timeZone: 'America/Sao_Paulo',
-                        })
-                      : 'Aguardando a primeira atividade do Garmin Connect.'
-                    : garmin.businessAvailable
-                      ? 'O aluno conecta a própria conta pelo link do convite.'
-                      : 'A integração Garmin ainda precisa ser configurada neste ambiente.'}
-                </p>
+                <div className="status-description">
+                  <Badge>{connectionLabel(garmin.status, false)}</Badge>
+                  <p className="muted">
+                    {garmin.status === 'connected'
+                      ? garmin.lastSyncedAt
+                        ? 'Última atividade sincronizada em ' +
+                          new Date(garmin.lastSyncedAt).toLocaleString(
+                            'pt-BR',
+                            {
+                              timeZone: 'America/Sao_Paulo',
+                            },
+                          )
+                        : 'Aguardando a primeira atividade do Garmin Connect.'
+                      : garmin.businessAvailable
+                        ? 'O aluno conecta a própria conta pelo link do convite.'
+                        : 'A integração Garmin ainda precisa ser configurada neste ambiente.'}
+                  </p>
+                </div>
               </Card>
             ) : personal?.allowed ? (
               <PersonalConnection

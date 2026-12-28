@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -10,6 +10,8 @@ import {
   ChartNoAxesCombined,
   LayoutDashboard,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Sparkles,
   Users,
@@ -28,7 +30,13 @@ const navigation = [
   { label: 'Assistente IA', icon: Sparkles, sprint: 'Sprint 07' },
   { label: 'Notificações', icon: Bell, sprint: null },
 ];
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({
+  onNavigate,
+  collapsed = false,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
   return (
     <>
@@ -68,6 +76,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 {sprint ? (
                   <div
                     className="nav-item future"
+                    aria-label={
+                      collapsed ? label + ' em desenvolvimento' : undefined
+                    }
                     aria-disabled="true"
                     title={`${label} em desenvolvimento`}
                   >
@@ -78,6 +89,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 ) : (
                   <Link
                     className={`nav-item ${active ? 'active' : ''}`}
+                    title={collapsed ? label : undefined}
+                    aria-label={collapsed ? label : undefined}
                     href={href}
                     aria-current={active ? 'page' : undefined}
                     onClick={onNavigate}
@@ -94,6 +107,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="sidebar-footer">
         <Link
           className={`nav-item ${pathname.startsWith('/configuracoes') ? 'active' : ''}`}
+          title={collapsed ? 'Configurações' : undefined}
+          aria-label={collapsed ? 'Configurações' : undefined}
           href="/configuracoes"
           onClick={onNavigate}
           aria-current={
@@ -107,15 +122,59 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     </>
   );
 }
-export function Sidebar() {
+export function Sidebar({
+  initiallyCollapsed = false,
+}: {
+  initiallyCollapsed?: boolean;
+}) {
+  const [collapsed, setCollapsed] = useState(initiallyCollapsed);
+  const [preview, setPreview] = useState(false);
+  const compact = collapsed && !preview;
+  const toggleLabel =
+    collapsed && preview
+      ? 'Manter barra lateral expandida'
+      : collapsed
+        ? 'Expandir barra lateral'
+        : 'Retrair barra lateral';
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
       <a className="skip-link" href="#dashboard">
         Pular para o conteúdo
       </a>
-      <aside className="sidebar desktop-sidebar" aria-label="Menu lateral">
-        <SidebarContent />
+      <aside
+        className="sidebar desktop-sidebar"
+        data-compact={compact}
+        data-retracted={collapsed}
+        onPointerEnter={(event) => {
+          if (collapsed && event.pointerType === 'mouse') setPreview(true);
+        }}
+        onPointerLeave={() => setPreview(false)}
+        aria-label="Menu lateral"
+      >
+        <button
+          className="sidebar-toggle"
+          type="button"
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-expanded={!compact}
+          onClick={() => {
+            const next = !collapsed;
+            setPreview(false);
+            setCollapsed(next);
+            document.cookie =
+              'balducore-sidebar=' +
+              (next ? 'compact' : 'expanded') +
+              '; Path=/; Max-Age=31536000; SameSite=Lax';
+          }}
+        >
+          {collapsed ? (
+            <PanelLeftOpen size={18} aria-hidden />
+          ) : (
+            <PanelLeftClose size={18} aria-hidden />
+          )}
+        </button>
+        <SidebarContent collapsed={compact} />
       </aside>
       <div className="mobile-bar">
         <button

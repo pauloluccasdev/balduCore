@@ -6,12 +6,33 @@ import type { Config } from '../../config.js';
 const registration = 'https://apis.garmin.com/wellness-api/rest/user';
 const tokenEndpoint =
   'https://connectapi.garmin.com/di-oauth2-service/oauth/token';
+const seconds = z
+  .union([z.number(), z.string().regex(/^\d+$/).transform(Number)])
+  .pipe(z.number().int().positive());
 const tokens = z.object({
   access_token: z.string().min(1),
   refresh_token: z.string().min(1),
-  expires_in: z.number().int().positive(),
-  refresh_token_expires_in: z.number().int().positive(),
+  expires_in: seconds,
+  refresh_token_expires_in: seconds.nullish(),
 });
+export class GarminExchangeError extends BadGatewayException {
+  constructor(
+    readonly stage: string,
+    readonly upstreamStatus?: number,
+  ) {
+    super('Não foi possível concluir a autorização na Garmin.');
+  }
+}
+async function parseResponse<T>(
+  response: Response,
+  schema: z.ZodType<T>,
+  stage: string,
+): Promise<T> {
+  const result = schema.safeParse(await response.json().catch(() => null));
+  if (!result.success)
+    throw new GarminExchangeError(stage + '_invalid_response', response.status);
+  return result.data;
+}
 export class GarminBusinessOAuth {
   constructor(
     private config: Config,
@@ -32,7 +53,7 @@ export class GarminBusinessOAuth {
     }).toString();
     return url.toString();
   }
-  private async send(url: string, init: RequestInit) {
+  private async send(url: string, init: RequestInit, stage = 'registration') {
     try {
       const response = await this.request(url, {
         ...init,
@@ -41,26 +62,35 @@ export class GarminBusinessOAuth {
         signal: AbortSignal.timeout(8000),
       });
       if (response.ok) return response;
-    } catch {
-      /* never expose remote credentials or bodies */
+      throw new GarminExchangeError(stage, response.status);
+    } catch (error) {
+      if (error instanceof GarminExchangeError) throw error;
     }
-    throw new BadGatewayException('Garmin indisponível. Tente novamente.');
+    throw new GarminExchangeError(stage);
   }
   private async token(params: Record<string, string>) {
-    const response = await this.send(tokenEndpoint, {
-      method: 'POST',
-      body: new URLSearchParams({
-        ...params,
-        client_id: this.config.GARMIN_BUSINESS_CLIENT_ID,
-        client_secret: this.config.GARMIN_BUSINESS_CLIENT_SECRET,
-      }),
-    });
-    const data = tokens.parse(await response.json());
+    const response = await this.send(
+      tokenEndpoint,
+      {
+        method: 'POST',
+        body: new URLSearchParams({
+          ...params,
+          client_id: this.config.GARMIN_BUSINESS_CLIENT_ID,
+          client_secret: this.config.GARMIN_BUSINESS_CLIENT_SECRET,
+        }),
+      },
+      'token',
+    );
+    const data = await parseResponse(response, tokens, 'token');
     return {
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
       expiresAt: Date.now() + 1000 * data.expires_in,
-      refreshExpiresAt: Date.now() + 1000 * data.refresh_token_expires_in,
+      ...(data.refresh_token_expires_in
+        ? {
+            refreshExpiresAt: Date.now() + 1000 * data.refresh_token_expires_in,
+          }
+        : {}),
     };
   }
   refresh(refreshToken: string) {
@@ -77,9 +107,11 @@ export class GarminBusinessOAuth {
       redirect_uri: this.redirectUri,
     });
     const headers = { Authorization: 'Bearer ' + credentials.accessToken };
-    const account = z
-      .object({ userId: z.string().min(1) })
-      .parse(await (await this.send(registration + '/id', { headers })).json());
+    const account = await parseResponse(
+      await this.send(registration + '/id', { headers }, 'account'),
+      z.object({ userId: z.string().min(1) }),
+      'account',
+    );
     const permissions = await this.permissions(credentials.accessToken);
     if (!permissions.includes('ACTIVITY_EXPORT'))
       throw new ConflictException(
@@ -88,10 +120,19 @@ export class GarminBusinessOAuth {
     return { ...credentials, accountId: account.userId, permissions };
   }
   async permissions(accessToken: string) {
-    const response = await this.send(registration + '/permissions', {
-      headers: { Authorization: 'Bearer ' + accessToken },
-    });
-    return z.array(z.string()).parse(await response.json());
+    const response = await this.send(
+      registration + '/permissions',
+      {
+        headers: { Authorization: 'Bearer ' + accessToken },
+      },
+      'permissions',
+    );
+    const list = z.array(z.string());
+    const permissions = z.union([
+      list,
+      z.object({ permissions: list }).transform((value) => value.permissions),
+    ]);
+    return parseResponse(response, permissions, 'permissions');
   }
   async revoke(credentials: {
     accessToken: string;

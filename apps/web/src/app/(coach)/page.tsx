@@ -24,6 +24,7 @@ export default async function Page({
   return (
     <Dashboard
       key={query.toString()}
+      emailInvitations={Boolean(session.emailInvitations)}
       initial={initial}
       initialError={error}
       coachName={session.coach.name}

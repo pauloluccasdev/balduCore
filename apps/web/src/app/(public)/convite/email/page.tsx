@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 async function requestInvite(
   action: 'preview' | 'accept' | 'end',
@@ -18,6 +19,7 @@ async function requestInvite(
     );
   return result.json() as Promise<{
     businessAvailable: boolean;
+    garminConnected: boolean;
     coachName: string;
     statement: string;
     accepted: boolean;
@@ -27,6 +29,7 @@ export default function EmailInvitePage() {
   const token = useRef('');
   const [invite, setInvite] = useState<{
     businessAvailable: boolean;
+    garminConnected: boolean;
     coachName: string;
     statement: string;
   } | null>(null);
@@ -52,6 +55,25 @@ export default function EmailInvitePage() {
       active = false;
     };
   }, []);
+  const endDialog = useRef<HTMLDialogElement>(null);
+  async function connectGarmin() {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await fetch('/api/public/garmin-business/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token.current }),
+      });
+      if (!result.ok) throw new Error();
+      window.location.replace((await result.json()).url);
+    } catch {
+      setError(
+        'Não foi possível iniciar a conexão Garmin. Confira se a conta já está conectada.',
+      );
+      setBusy(false);
+    }
+  }
   async function accept() {
     setBusy(true);
     setError('');
@@ -59,6 +81,7 @@ export default function EmailInvitePage() {
       await requestInvite('accept', token.current);
 
       setAccepted(true);
+      if (invite?.businessAvailable) await connectGarmin();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Falha ao aceitar o convite.');
     } finally {
@@ -66,15 +89,29 @@ export default function EmailInvitePage() {
     }
   }
   return (
-    <main className="main-content">
-      <section className="card">
-        <h1>Convite de acompanhamento</h1>
+    <main className="email-invite-page">
+      <section className="email-invite-card" aria-labelledby="invite-heading">
+        <div className="email-invite-brand">
+          <Image src="/marca/balducore.png" width={40} height={40} alt="" />
+          BalduCore
+        </div>
+        <h1 id="invite-heading">
+          {ended
+            ? 'Acompanhamento encerrado'
+            : accepted
+              ? invite?.garminConnected
+                ? 'Garmin conectada'
+                : 'Convite aceito'
+              : 'Convite de acompanhamento'}
+        </h1>
         {ended ? (
-          <p role="status">Acompanhamento encerrado.</p>
+          <p role="status">
+            Seu vínculo com {invite?.coachName} foi encerrado.
+          </p>
         ) : accepted ? (
           <>
             <p role="status">Vínculo com {invite?.coachName} confirmado.</p>
-            {invite?.businessAvailable && (
+            {invite?.businessAvailable && !invite.garminConnected && (
               <p>
                 Na Garmin, você escolhe o que compartilhar com{' '}
                 {invite?.coachName}. Se você autorizar, o treinador poderá
@@ -82,67 +119,84 @@ export default function EmailInvitePage() {
                 o seu calendário.
               </p>
             )}
-            {invite?.businessAvailable && (
+            {invite?.businessAvailable && !invite.garminConnected && (
               <button
                 className="button primary-button"
                 disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  try {
-                    const result = await fetch(
-                      '/api/public/garmin-business/start',
-                      {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ token: token.current }),
-                      },
-                    );
-                    if (!result.ok) throw new Error();
-                    window.location.assign((await result.json()).url);
-                  } catch {
-                    setError(
-                      'Não foi possível iniciar a conexão Garmin. Confira se a conta já está conectada.',
-                    );
-                    setBusy(false);
-                  }
-                }}
+                onClick={connectGarmin}
               >
-                Conectar Garmin
+                {busy ? 'Aguarde…' : 'Conectar Garmin'}
               </button>
             )}
-            <details>
-              <summary>Encerrar acompanhamento</summary>
-              <button
-                className="button"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  try {
-                    await requestInvite('end', token.current);
-                    setEnded(true);
-                  } catch {
-                    setError('Não foi possível encerrar o vínculo.');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Confirmar encerramento
-              </button>
-            </details>
+            <button
+              type="button"
+              className="invite-end-link"
+              disabled={busy}
+              onClick={() => endDialog.current?.showModal()}
+            >
+              Encerrar acompanhamento
+            </button>
+            <dialog
+              ref={endDialog}
+              className="app-dialog invite-end-dialog"
+              aria-labelledby="end-title"
+              onCancel={(e) => {
+                if (busy) e.preventDefault();
+              }}
+            >
+              <h2 id="end-title">Encerrar acompanhamento?</h2>
+              <p>
+                Você encerrará o vínculo com {invite?.coachName} no BalduCore.
+              </p>
+              <div className="athlete-delete-actions">
+                <button
+                  type="button"
+                  autoFocus
+                  className="button"
+                  disabled={busy}
+                  onClick={() => endDialog.current?.close()}
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError('');
+                    try {
+                      await requestInvite('end', token.current);
+                      setEnded(true);
+                    } catch {
+                      endDialog.current?.close();
+                      setError('Não foi possível encerrar o vínculo.');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Confirmar encerramento
+                </button>
+              </div>
+            </dialog>
           </>
         ) : invite ? (
           <>
-            <h2>{invite.coachName}</h2>
-            <p>{invite.statement}</p>
+            <p className="email-invite-intro">
+              <strong>{invite.coachName}</strong> quer acompanhar seus treinos
+              pelo BalduCore.
+            </p>
+            <p className="email-invite-consent">{invite.statement}</p>
             <button
               className="button primary-button"
               disabled={busy}
               onClick={accept}
             >
-              {busy ? 'Confirmando…' : 'Aceitar acompanhamento'}
+              {busy
+                ? 'Confirmando…'
+                : invite.businessAvailable
+                  ? 'Aceitar e continuar na Garmin'
+                  : 'Aceitar acompanhamento'}
             </button>
           </>
         ) : (

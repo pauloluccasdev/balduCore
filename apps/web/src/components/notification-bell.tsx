@@ -157,49 +157,55 @@ export function NotificationBell() {
             <p role="alert">Não foi possível atualizar as notificações.</p>
           )}
           {!data && !error && <p role="status">Carregando…</p>}
-          {data?.total === 0 && <p>Nenhuma atividade pendente de análise.</p>}
-          <ul>
-            {data?.items.map((item) => (
-              <li key={item.id}>
-                <Link
-                  className="inbox-training"
-                  href={`/analise-esportiva/${item.id}`}
-                  onClick={() => dialog.current?.close()}
-                  aria-label={`Analisar ${item.name || sports[item.sport] || 'atividade'} de ${item.athleteName}`}
-                >
-                  <span>
-                    <strong>
-                      {item.name || sports[item.sport] || 'Atividade'}
-                    </strong>
-                    <small>
-                      {item.athleteName} ·{' '}
-                      {new Date(item.startedAt).toLocaleString('pt-BR', {
-                        timeZone: 'America/Sao_Paulo',
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      {item.isSynthetic && ' · Teste'}
-                    </small>
-                  </span>
-                  <span className="inbox-analyze">
-                    Analisar <ChevronRight size={15} />
-                  </span>
-                </Link>
-                <button
-                  type="button"
-                  className="button inbox-review"
-                  title="Marcar como analisada"
-                  aria-label={`Marcar como analisada: ${item.name || sports[item.sport]} de ${item.athleteName}`}
-                  disabled={saving}
-                  onClick={() => void review(item.id)}
-                >
-                  <Check size={17} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          {!error && data?.total === 0 && (
+            <p className="inbox-empty-message" role="status">
+              Nenhuma atividade pendente de análise.
+            </p>
+          )}
+          {!!data?.items.length && (
+            <ul>
+              {data?.items.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    className="inbox-training"
+                    href={`/analise-esportiva/${item.id}`}
+                    onClick={() => dialog.current?.close()}
+                    aria-label={`Analisar ${item.name || sports[item.sport] || 'atividade'} de ${item.athleteName}`}
+                  >
+                    <span>
+                      <strong>
+                        {item.name || sports[item.sport] || 'Atividade'}
+                      </strong>
+                      <small>
+                        {item.athleteName} ·{' '}
+                        {new Date(item.startedAt).toLocaleString('pt-BR', {
+                          timeZone: 'America/Sao_Paulo',
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                        {item.isSynthetic && ' · Teste'}
+                      </small>
+                    </span>
+                    <span className="inbox-analyze">
+                      Analisar <ChevronRight size={15} />
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="button inbox-review"
+                    title="Marcar como analisada"
+                    aria-label={`Marcar como analisada: ${item.name || sports[item.sport]} de ${item.athleteName}`}
+                    disabled={saving}
+                    onClick={() => void review(item.id)}
+                  >
+                    <Check size={17} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {data && data.total > 5 && (
             <nav aria-label="Páginas de atividades pendentes">
               <button
@@ -221,15 +227,17 @@ export function NotificationBell() {
               </button>
             </nav>
           )}
-          <footer>
-            <Link
-              className="inbox-all"
-              href="/monitoramento"
-              onClick={() => dialog.current?.close()}
-            >
-              Ver todas as notificações
-            </Link>
-          </footer>
+          {data && data.total > 0 && (
+            <footer>
+              <Link
+                className="inbox-all"
+                href="/monitoramento"
+                onClick={() => dialog.current?.close()}
+              >
+                Ver todas as notificações
+              </Link>
+            </footer>
+          )}
         </div>
       </dialog>
     </>

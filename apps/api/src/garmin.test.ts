@@ -125,3 +125,88 @@ test('prescrição por tempo preserva a ordem das etapas e converte minutos em s
     false,
   );
 });
+
+import { GarminBusinessOAuth } from './modules/garmin-connections/business-oauth.js';
+test('OAuth aceita prazo numérico em texto e ausência do prazo de renovação', async () => {
+  const replies = [
+    { access_token: 'access', refresh_token: 'refresh', expires_in: '3600' },
+    { userId: 'athlete' },
+    ['ACTIVITY_EXPORT'],
+  ];
+  const oauth = new GarminBusinessOAuth(
+    readConfig({
+      DATABASE_URL: 'postgres://localhost/test',
+      AUTH_MODE: 'demo',
+    }),
+    async () => Response.json(replies.shift()),
+  );
+  const credentials = await oauth.exchange('code', 'verifier');
+  assert.equal(credentials.accountId, 'athlete');
+  assert.equal(credentials.refreshExpiresAt, undefined);
+  assert.deepEqual(credentials.permissions, ['ACTIVITY_EXPORT']);
+});
+
+test('OAuth interpreta permissões no objeto retornado pela Garmin', async () => {
+  const oauth = new GarminBusinessOAuth(
+    readConfig({
+      DATABASE_URL: 'postgres://localhost/test',
+      AUTH_MODE: 'demo',
+    }),
+    async () => Response.json({ permissions: ['ACTIVITY_EXPORT'] }),
+  );
+  assert.deepEqual(await oauth.permissions('access'), ['ACTIVITY_EXPORT']);
+});
+
+test('natação em piscina aceita etapas de até 59 minutos e publica o segmento aquático', () => {
+  const plan = prescription.parse({
+    id: '71a6b4bf-93b5-45c2-adcf-bcb8ba48b8e0',
+    name: 'Piscina',
+    date: '2027-01-05',
+    sport: 'LAP_SWIMMING',
+    steps: [{ intensity: 'ACTIVE', minutes: 59 }],
+  });
+  const workout = workoutBody(plan);
+  assert.equal(workout.sport, 'LAP_SWIMMING');
+  assert.equal(workout.segments[0].sport, 'LAP_SWIMMING');
+  assert.equal(workout.segments[0].steps[0].intensity, 'MAIN');
+  assert.equal(workout.segments[0].steps[0].durationValue, 3540);
+  assert.equal(
+    prescription.safeParse({
+      ...plan,
+      steps: [{ intensity: 'ACTIVE', minutes: 60 }],
+    }).success,
+    false,
+  );
+});
+
+test('séries de piscina preservam 2.500 m e descansos entre repetições', () => {
+  const series = [
+    [4, 50, 20],
+    [5, 200, 60],
+    [5, 100, 30],
+    [3, 200, 60],
+    [4, 50, 20],
+  ].map(([reps, meters, rest]) => ({ reps, meters, rest }));
+  const plan = prescription.parse({
+    id: '71a6b4bf-93b5-45c2-adcf-bcb8ba48b8e0',
+    name: 'Piscina',
+    date: '2027-01-01',
+    sport: 'LAP_SWIMMING',
+    poolLength: 25,
+    steps: [],
+    series,
+  });
+  const steps = workoutBody(plan).segments[0].steps;
+  assert.equal(workoutBody(plan).poolLength, 25);
+  assert.equal(workoutBody(plan).poolLengthUnit, 'METER');
+  assert.match(workoutBody(plan).description ?? '', /4 × 50 m/);
+  assert.equal(steps.length, 41);
+  assert.equal(
+    steps
+      .filter((s) => s.durationType === 'DISTANCE')
+      .reduce((n, s) => n + s.durationValue, 0),
+    2500,
+  );
+  assert.equal(steps[1].durationValue, 20);
+  assert.equal(steps.at(-1)?.intensity, 'MAIN');
+});

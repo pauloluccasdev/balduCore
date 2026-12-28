@@ -867,6 +867,10 @@ test('OAuth Business vincula aceite, navegador e state e rejeita reutilização'
     await assert.rejects(flow.finish(state, 'code', 'invalid'));
     assert.equal(calls, 0);
     await flow.finish(state, 'code', attempt.browser);
+    assert.equal(
+      (await email.visit({ token }, 'preview')).garminConnected,
+      true,
+    );
     await assert.rejects(flow.finish(state, 'code', attempt.browser));
     assert.equal(calls, 3);
     const connection =
@@ -1059,6 +1063,46 @@ test('OAuth Business vincula aceite, navegador e state e rejeita reutilização'
     } finally {
       remote.mock.restore();
     }
+  } finally {
+    await app.close();
+  }
+});
+
+test('exclusão de aluno exige CSRF e titularidade e invalida o convite', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const { coach, other, athlete, create } = await context(app);
+    const invite = await create();
+    const remove = (cookie: string, csrf: string) =>
+      fetch(app.base + '/athletes/' + athlete.id, {
+        method: 'DELETE',
+        headers: {
+          cookie,
+          origin: app.config.APP_ORIGIN,
+          'x-csrf-token': csrf,
+        },
+      });
+    assert.equal((await remove(coach.cookie, 'incorreto')).status, 403);
+    assert.equal((await remove(other.cookie, other.csrf)).status, 404);
+    assert.equal((await remove(coach.cookie, coach.csrf)).status, 204);
+    assert.equal(
+      await app.database.client.invitation.count({ where: { id: invite.id } }),
+      0,
+    );
+    assert.equal(
+      await app.database.client.athlete.count({ where: { id: athlete.id } }),
+      0,
+    );
+    assert.equal(
+      await app.database.client.auditLog.count({
+        where: {
+          coachId: coach.id,
+          resourceId: athlete.id,
+          action: 'athlete.deleted',
+        },
+      }),
+      1,
+    );
   } finally {
     await app.close();
   }

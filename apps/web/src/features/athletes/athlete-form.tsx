@@ -1,10 +1,18 @@
 'use client';
-import { notifyError } from '../../components/toast';
+import { notifyError, notifySuccess } from '../../components/toast';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { mutate } from '../../lib/client-api';
 import type { Athlete } from './types';
-export function AthleteForm({ athlete }: { athlete?: Athlete }) {
+export function AthleteForm({
+  athlete,
+  invite = false,
+  onCreated,
+}: {
+  athlete?: Athlete;
+  invite?: boolean;
+  onCreated?: () => void;
+}) {
   const router = useRouter();
 
   const [busy, setBusy] = useState(false);
@@ -26,6 +34,28 @@ export function AthleteForm({ athlete }: { athlete?: Athlete }) {
               ...(athlete ? { version: athlete.version } : {}),
             },
           );
+          if (!athlete) {
+            if (invite) {
+              try {
+                await mutate(
+                  `/athletes/${encodeURIComponent(saved.id)}/email-invitations`,
+                  'POST',
+                );
+                onCreated?.();
+                notifySuccess(
+                  `Convite enviado para ${saved.email ?? form.get('email')}.`,
+                );
+              } catch {
+                onCreated?.();
+                notifyError(
+                  'Aluno cadastrado. O envio do convite não foi confirmado. Você pode tentar novamente na aba Conexão Garmin.',
+                );
+              }
+            } else {
+              onCreated?.();
+              notifySuccess('Aluno cadastrado.');
+            }
+          }
           router.push(`/alunos/${saved.id}${athlete ? '' : '?secao=conexao'}`);
           router.refresh();
         } catch (error) {
@@ -63,13 +93,20 @@ export function AthleteForm({ athlete }: { athlete?: Athlete }) {
       </div>
       {!athlete && (
         <p className="form-hint">
-          Depois do cadastro, você poderá gerenciar o vínculo e a conexão Garmin
-          no perfil do aluno.
+          {invite
+            ? 'O aluno receberá um convite neste e-mail para aceitar o acompanhamento.'
+            : 'Depois do cadastro, você poderá gerenciar o vínculo e a conexão Garmin no perfil do aluno.'}
         </p>
       )}
 
       <button className="button primary-button" disabled={busy}>
-        {busy ? 'Salvando…' : athlete ? 'Salvar alterações' : 'Cadastrar aluno'}
+        {busy
+          ? invite && !athlete
+            ? 'Convidando…'
+            : 'Salvando…'
+          : athlete
+            ? 'Salvar alterações'
+            : 'Cadastrar aluno'}
       </button>
     </form>
   );

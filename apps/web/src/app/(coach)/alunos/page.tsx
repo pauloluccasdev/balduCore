@@ -1,4 +1,4 @@
-import { RowActions } from '../../../components/row-actions';
+import { AthleteActions } from '../../../features/athletes/athlete-actions';
 import { Pagination } from '../../../components/pagination';
 import { Select } from '../../../components/select';
 import { connectionLabel } from '../../../features/garmin/types';
@@ -17,7 +17,7 @@ export default async function Athletes({
     page?: string;
   }>;
 }) {
-  await requireCoach();
+  const session = await requireCoach();
   const query = await searchParams;
   const params = new URLSearchParams();
   for (const key of ['q', 'status', 'limit', 'page'] as const)
@@ -48,7 +48,7 @@ export default async function Athletes({
           </p>
         </div>
         <div className="header-actions">
-          <CreateAthlete />
+          <CreateAthlete invite={Boolean(session.emailInvitations)} />
         </div>
       </header>
       <div className="students-index">
@@ -142,15 +142,7 @@ export default async function Athletes({
                         )}
                       </td>
                       <td>
-                        <RowActions label={athlete.name}>
-                          <Link
-                            className="button"
-                            href={`/alunos/${athlete.id}`}
-                          >
-                            Abrir perfil
-                            <span className="sr-only"> de {athlete.name}</span>
-                          </Link>
-                        </RowActions>
+                        <AthleteActions id={athlete.id} name={athlete.name} />
                       </td>
                     </tr>
                   ))}

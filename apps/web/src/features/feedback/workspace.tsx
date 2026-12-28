@@ -577,22 +577,24 @@ export function FeedbackEditor({
                       {data.analysis.events.map((event) => (
                         <article key={event.id} className="feedback-point">
                           <h3>{eventLabels[event.type]}</h3>
-                          <Badge>
-                            Voltas {event.previous.ordinal + 1} →{' '}
-                            {event.current.ordinal + 1}
-                          </Badge>
-                          <p className="muted small">
-                            Regra {data.analysis.version} ·{' '}
-                            {event.direction === 'increase'
-                              ? 'aumento'
-                              : 'redução'}{' '}
-                            de {formatNumber(Math.abs(event.delta))}{' '}
-                            {event.type === 'pace_change'
-                              ? 's/km'
-                              : event.type === 'heart_rate_change'
-                                ? 'bpm'
-                                : 'ciclos/min'}
-                          </p>
+                          <div className="status-description">
+                            <Badge>
+                              Voltas {event.previous.ordinal + 1} →{' '}
+                              {event.current.ordinal + 1}
+                            </Badge>
+                            <p className="muted small">
+                              Regra {data.analysis.version} ·{' '}
+                              {event.direction === 'increase'
+                                ? 'aumento'
+                                : 'redução'}{' '}
+                              de {formatNumber(Math.abs(event.delta))}{' '}
+                              {event.type === 'pace_change'
+                                ? 's/km'
+                                : event.type === 'heart_rate_change'
+                                  ? 'bpm'
+                                  : 'ciclos/min'}
+                            </p>
+                          </div>
                           <p>
                             Anterior:{' '}
                             {event.type === 'pace_change'
@@ -704,7 +706,9 @@ export function FeedbackEditor({
               </>
             )}
             <div className="feedback-save">
-              <small className="muted">Nota interna, visível apenas ao treinador no BalduCore.</small>
+              <small className="muted">
+                Nota interna, visível apenas ao treinador no BalduCore.
+              </small>
               <span className="muted small">
                 {unsavedPoint
                   ? 'Adicione ou limpe o ponto em edição antes de salvar.'

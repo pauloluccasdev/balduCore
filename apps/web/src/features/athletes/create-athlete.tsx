@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import { Plus, Users, X } from 'lucide-react';
 import { AthleteForm } from './athlete-form';
-export function CreateAthlete() {
+export function CreateAthlete({ invite }: { invite: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
   function close() {
@@ -57,7 +57,7 @@ export function CreateAthlete() {
             <X size={19} aria-hidden="true" />
           </button>
         </div>
-        <AthleteForm />
+        <AthleteForm invite={invite} onCreated={close} />
       </dialog>
     </>
   );

@@ -4,7 +4,7 @@ import type { PrismaClient, Prisma } from '../../generated/prisma/client.js';
 import type { Config } from '../../config.js';
 import { randomToken, digest, encrypt, decrypt } from '../auth/security.js';
 import { lockRelationship } from './lifecycle.js';
-import { GarminBusinessOAuth } from './business-oauth.js';
+import { GarminBusinessOAuth, GarminExchangeError } from './business-oauth.js';
 
 export class BusinessRegistration {
   constructor(
@@ -119,40 +119,57 @@ export class BusinessRegistration {
       data: { consumedAt: new Date(), outcome: 'exchanging' },
     });
     if (!claimed.count) throw new ForbiddenException();
-    const credentials = await this.oauth.exchange(code, proof.verifier);
-    await this.db.$transaction(async (tx) => {
-      const scope = { coachId: attempt.coachId, athleteId: attempt.athleteId };
-      await lockRelationship(tx, scope);
-      await this.eligible(tx, attempt.enrollment.invitationId);
-      const updated = await tx.garminConnection.updateMany({
-        where: {
-          id: attempt.connectionId,
-          generation: attempt.generation,
-          status: 'awaiting_authorization',
-        },
-        data: {
-          status: 'connected',
-          externalAccountHash: digest(credentials.accountId),
-          encryptedCredentials: encrypt(
-            JSON.stringify(credentials),
-            this.config.GARMIN_TOKEN_KEY,
-          ),
-          tokenExpiresAt: new Date(credentials.expiresAt),
-          credentialVersion: { increment: 1 },
-        },
+    try {
+      const credentials = await this.oauth.exchange(code, proof.verifier);
+      await this.db.$transaction(async (tx) => {
+        const scope = {
+          coachId: attempt.coachId,
+          athleteId: attempt.athleteId,
+        };
+        await lockRelationship(tx, scope);
+        await this.eligible(tx, attempt.enrollment.invitationId);
+        const updated = await tx.garminConnection.updateMany({
+          where: {
+            id: attempt.connectionId,
+            generation: attempt.generation,
+            status: 'awaiting_authorization',
+          },
+          data: {
+            status: 'connected',
+            externalAccountHash: digest(credentials.accountId),
+            encryptedCredentials: encrypt(
+              JSON.stringify(credentials),
+              this.config.GARMIN_TOKEN_KEY,
+            ),
+            tokenExpiresAt: new Date(credentials.expiresAt),
+            credentialVersion: { increment: 1 },
+          },
+        });
+        if (!updated.count) throw new ConflictException();
+        await tx.garminAuthorizationAttempt.update({
+          where: { id: attempt.id },
+          data: { outcome: 'connected' },
+        });
+        await tx.auditLog.create({
+          data: {
+            coachId: scope.coachId,
+            resourceId: attempt.connectionId,
+            action: 'garmin.business.connected',
+          },
+        });
       });
-      if (!updated.count) throw new ConflictException();
-      await tx.garminAuthorizationAttempt.update({
-        where: { id: attempt.id },
-        data: { outcome: 'connected' },
+    } catch (error) {
+      const outcome =
+        error instanceof GarminExchangeError
+          ? [error.stage, error.upstreamStatus ?? 'unavailable'].join('_')
+          : error instanceof ConflictException
+            ? 'conflict'
+            : 'completion_failed';
+      await this.db.garminAuthorizationAttempt.updateMany({
+        where: { id: attempt.id, outcome: 'exchanging' },
+        data: { outcome },
       });
-      await tx.auditLog.create({
-        data: {
-          coachId: scope.coachId,
-          resourceId: attempt.connectionId,
-          action: 'garmin.business.connected',
-        },
-      });
-    });
+      throw error;
+    }
   }
 }
