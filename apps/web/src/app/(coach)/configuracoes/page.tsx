@@ -73,9 +73,7 @@ export default async function Settings() {
             </p>
           )}
           {!data.connections.length ? (
-            <p className="muted">
-              Nenhuma conta vinculada. <Link href="/alunos">Ver alunos</Link>
-            </p>
+            <p className="muted">Nenhuma conta vinculada.</p>
           ) : (
             <ul className="invitation-list">
               {data.connections.map((connection) => (

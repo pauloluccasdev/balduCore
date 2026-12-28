@@ -220,9 +220,6 @@ export function MonitoringWorkspace({
                   período ou os filtros; itens exigem acompanhamento ativo e
                   aceites válidos.
                 </p>
-                <Link className="button" href="/atividades">
-                  Ver atividades
-                </Link>
               </div>
             ) : (
               <ul className="notification-list">

@@ -82,12 +82,6 @@ export default async function AnalysisIndex({
                 ? 'Nenhuma atividade corresponde aos filtros.'
                 : 'As atividades recebidas dos alunos aparecerão aqui para análise.'}
             </p>
-            <Link
-              className="button"
-              href={filtered ? '/analise-esportiva' : '/alunos'}
-            >
-              {filtered ? 'Limpar filtros' : 'Ver alunos'}
-            </Link>
           </div>
         ) : (
           <div

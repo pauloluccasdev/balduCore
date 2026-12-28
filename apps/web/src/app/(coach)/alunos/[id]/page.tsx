@@ -224,9 +224,6 @@ export default async function Profile({
                       dispositivo com o Garmin Connect.
                     </p>
                   )}
-                <Link className="button" href="?secao=conexao">
-                  Ver conexão Garmin
-                </Link>
               </div>
             )}
             {result && result.total > 0 && (

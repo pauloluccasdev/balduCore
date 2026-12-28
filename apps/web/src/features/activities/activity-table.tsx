@@ -36,9 +36,6 @@ export function ActivityTable({
               ? 'Nenhuma atividade corresponde aos filtros.'
               : 'O histórico começa com a primeira atividade recebida de um aluno.'}
           </p>
-          <Link className="button" href={filtered ? '/atividades' : '/alunos'}>
-            {filtered ? 'Limpar filtros' : 'Ver alunos'}
-          </Link>
         </div>
       ) : (
         <table
