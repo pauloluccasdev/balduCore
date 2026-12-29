@@ -8,7 +8,6 @@ import {
   MessageCircle,
   CircleAlert,
 } from 'lucide-react';
-import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
 
 const questions = {
@@ -19,7 +18,6 @@ type Reply = { provider: string; answer: string; evidence: string[] };
 
 export function AssistantDemo({ activityId }: { activityId: string }) {
   const panel = useRef<HTMLDialogElement>(null);
-  const [scenario, setScenario] = useState('laps');
   type Topic = keyof typeof questions;
   type Turn = {
     message: string;
@@ -91,7 +89,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
         reply: await mutate(
           '/activities/' + activityId + '/analysis/assistant-demo',
           'POST',
-          { scenario, question: topic },
+          { scenario: 'laps', question: topic },
         ),
       };
     } catch (e) {
@@ -145,26 +143,6 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
           </span>
           <h2>Assistente IA</h2>
         </header>
-        <details className="coach-context">
-          <summary>Corrida fictícia · 3 km</summary>
-          <label>
-            Corrida de exemplo
-            <Select
-              disabled={busy}
-              value={scenario}
-              onChange={(e) => {
-                setScenario(e.target.value);
-                setTurns([]);
-                setDraft('');
-              }}
-            >
-              <option value="laps">
-                3 km com voltas e frequência cardíaca
-              </option>
-              <option value="summary">3 km somente com resumo</option>
-            </Select>
-          </label>
-        </details>
       </div>
       {turns.length ? (
         <button
