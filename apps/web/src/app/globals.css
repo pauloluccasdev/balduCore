@@ -4387,3 +4387,15 @@ html:has(.coach-panel:modal) { overflow: hidden; }
   .assistant-stack .assistant-query { grid-template-columns: minmax(0, 1fr); }
   .assistant-query button { justify-self: stretch; }
 }
+
+.athlete-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.athlete-board > * { min-width: 0; }
+.board-wide { grid-column: 1 / -1; }
+.board-summary { background: linear-gradient(110deg, var(--accent-soft), transparent 65%), var(--surface); }
+.board-summary .analysis-counts { margin-block: 16px; }
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.week-strip li { display: grid; gap: 4px; padding: 8px; border-top: 2px solid var(--border); color: var(--muted); font-size: .82rem; }
+.week-strip li[data-active=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.athlete-board .athlete-filters { grid-template-columns: minmax(0,1fr); margin-bottom: 0; }
+.athlete-board .athlete-filters button { justify-self: start; }
+@media(max-width: 850px) { .athlete-board { grid-template-columns: minmax(0,1fr); } }

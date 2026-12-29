@@ -51,9 +51,13 @@ export async function Investigation({
   const active = rows.find((a) => a.id === selected) ?? rows[0];
   if (!active)
     return (
-      <Card title="Atividades da semana">
-        <p>Nenhuma atividade registrada neste período.</p>
-      </Card>
+      <div className="athlete-board">
+        <Card title={'Semana de ' + athlete.name} className="board-wide">
+          <p>Nenhuma atividade registrada neste período.</p>
+        </Card>
+        <CalendarContext athleteId={athlete.id} start={start} />
+        <Recovery athleteId={athlete.id} start={start} end={end} />
+      </div>
     );
   const response = await serverApi(
     '/activities/' + encodeURIComponent(active.id) + '/analysis',
@@ -86,8 +90,11 @@ export async function Investigation({
     undefined,
   );
   return (
-    <>
-      <Card title={'Semana de ' + athlete.name}>
+    <div className="athlete-board">
+      <Card
+        className="board-wide board-summary"
+        title={'Semana de ' + athlete.name}
+      >
         <p>
           {start.split('-').reverse().join('/')} a{' '}
           {end.split('-').reverse().join('/')} · {sports[active.sport]}
@@ -114,8 +121,27 @@ export async function Investigation({
             </dd>
           </div>
         </dl>
+        <ol className="week-strip" aria-label="Sessões da modalidade por dia">
+          {Array.from({ length: 7 }, (_, offset) => {
+            const date = shiftDay(start, offset);
+            const count = peers.filter(
+              (a) =>
+                new Intl.DateTimeFormat('sv-SE', {
+                  timeZone: 'America/Sao_Paulo',
+                }).format(new Date(a.startedAt)) === date,
+            ).length;
+            return (
+              <li key={date} data-active={count > 0}>
+                <span>
+                  {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][offset]}
+                </span>
+                <strong>{count}</strong>
+              </li>
+            );
+          })}
+        </ol>
       </Card>
-      <Card title="Qual treino investigar?">
+      <Card title="Treinos da semana">
         <div className="assistant-modes">
           {rows.map((a) => (
             <Link
@@ -142,7 +168,26 @@ export async function Investigation({
           ))}
         </div>
       </Card>
-      <Card title="O que os registros mostram?">
+      {process.env.NODE_ENV === 'development' && (
+        <AIReading
+          key={active.id}
+          activityId={active.id}
+          activityLabel={
+            (active.name || sports[active.sport]) +
+            ' · ' +
+            new Date(active.startedAt).toLocaleString('pt-BR', {
+              timeZone: 'America/Sao_Paulo',
+              dateStyle: 'short',
+              timeStyle: 'short',
+            })
+          }
+          eligible={
+            !!ws?.activity.isSynthetic &&
+            ['manual_fit', 'garmin_mock'].includes(active.source)
+          }
+        />
+      )}
+      <Card className="board-wide" title={active.name || sports[active.sport]}>
         <p>
           {active.name || sports[active.sport]} ·{' '}
           {formatNumber(active.distanceMeters, ' km', 1000)} ·{' '}
@@ -218,16 +263,6 @@ export async function Investigation({
           Abrir gráficos e evidências
         </Link>
       </Card>
-      {process.env.NODE_ENV === 'development' && (
-        <AIReading
-          key={active.id}
-          activityId={active.id}
-          eligible={
-            !!ws?.activity.isSynthetic &&
-            ['manual_fit', 'garmin_mock'].includes(active.source)
-          }
-        />
-      )}
       <CalendarContext
         athleteId={athlete.id}
         start={start}
@@ -236,7 +271,7 @@ export async function Investigation({
         }).format(new Date(active.startedAt))}
       />
       <Recovery athleteId={athlete.id} start={start} end={end} />
-    </>
+    </div>
   );
 }
 
@@ -316,7 +351,7 @@ async function CalendarContext({
 }: {
   athleteId: string;
   start: string;
-  day: string;
+  day?: string;
 }) {
   const response = await serverApi(
     '/athletes/' + athleteId + '/garmin/training/week?start=' + start,
@@ -324,23 +359,23 @@ async function CalendarContext({
   const sessions: { date: string; name: string }[] | null = response.ok
     ? await response.json()
     : null;
-  const sameDay = sessions?.filter((s) => s.date === day);
+
   return (
-    <Card title="Planejamento do dia">
+    <Card title="Agenda da semana">
       {sessions ? (
         <>
           <p>{sessions.length} sessões na agenda Garmin da semana.</p>
-          {sameDay?.length ? (
+          {sessions.length ? (
             <ul>
-              {sameDay.map((s, i) => (
-                <li key={i}>
+              {sessions.map((s, i) => (
+                <li key={i} aria-current={s.date === day ? 'date' : undefined}>
                   {s.name || 'Treino Garmin'} ·{' '}
-                  {day.split('-').reverse().join('/')}
+                  {s.date.split('-').reverse().join('/')}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>Nenhuma sessão agendada no dia da atividade.</p>
+            <p>Nenhuma sessão agendada nesta semana.</p>
           )}
         </>
       ) : (

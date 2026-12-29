@@ -6,9 +6,11 @@ import { mutate } from '../../lib/client-api';
 export function AIReading({
   activityId,
   eligible,
+  activityLabel,
 }: {
   activityId: string;
   eligible: boolean;
+  activityLabel: string;
 }) {
   const [topic, setTopic] = useState('effort');
   const [busy, setBusy] = useState(false);
@@ -18,7 +20,8 @@ export function AIReading({
   } | null>(null);
   const [error, setError] = useState('');
   return (
-    <Card title="Interpretação com OpenAI">
+    <Card title="Investigar com IA">
+      <p className="muted small">{activityLabel}</p>
       {eligible ? (
         <>
           <form

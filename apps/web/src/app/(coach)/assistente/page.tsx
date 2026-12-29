@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ActivityList } from '../../../features/activities/types';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { Card } from '../../../components/ui';
 import { Select } from '../../../components/select';
@@ -30,7 +31,15 @@ export default async function Assistant({
     athletes.push(...data.items.map(({ id, name }) => ({ id, name })));
     if (!data.items.length || athletes.length >= data.total) break;
   }
-  const athlete = athletes.find((a) => a.id === params.aluno);
+  let latest: ActivityList['items'][number] | undefined;
+  if (!group && athletes.length && !params.aluno && !params.dia) {
+    const response = await serverApi('/activities?limit=1');
+    if (response.ok)
+      latest = ((await response.json()) as ActivityList).items[0];
+  }
+  const athlete =
+    athletes.find((a) => a.id === (params.aluno ?? latest?.athleteId)) ??
+    (!params.aluno ? athletes[0] : undefined);
   const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'America/Sao_Paulo',
   }).format(new Date());
@@ -40,15 +49,19 @@ export default async function Assistant({
     Number.isFinite(Date.parse(params.dia)) &&
     new Date(params.dia).toISOString().slice(0, 10) === params.dia
       ? params.dia
-      : today;
+      : latest && latest.athleteId === athlete?.id
+        ? new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'America/Sao_Paulo',
+          }).format(new Date(latest.startedAt))
+        : today;
   return (
     <main className="main-content" id="dashboard" tabIndex={-1}>
       <header className="page-header">
         <div>
           <h1>Assistente IA</h1>
           <p className="subtitle">
-            Prepare uma semana de treinos ou investigue os registros de um
-            aluno.
+            Acompanhe a semana do aluno e investigue seus treinos com o
+            assistente.
           </p>
         </div>
       </header>
@@ -58,7 +71,7 @@ export default async function Assistant({
           aria-current={!group ? 'page' : undefined}
           href="/assistente"
         >
-          Investigar treino
+          Painel do aluno
         </Link>
         <Link
           scroll={false}
@@ -77,7 +90,7 @@ export default async function Assistant({
           <GroupWeek athletes={athletes} today={today} />
         ) : (
           <>
-            <Card title="Aluno e período">
+            <Card title="Acompanhamento">
               <form
                 className="athlete-filters assistant-query"
                 action="/assistente"
@@ -107,7 +120,7 @@ export default async function Assistant({
                   />
                 </label>
                 <button className="button primary-button">
-                  Analisar semana
+                  Atualizar painel
                 </button>
               </form>
             </Card>
