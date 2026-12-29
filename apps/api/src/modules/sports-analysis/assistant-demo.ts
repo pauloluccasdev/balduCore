@@ -78,7 +78,20 @@ export async function askDemo(
         input: JSON.stringify({ question: questions[question], evidence }),
       }),
     });
-    if (!response.ok) throw new Error();
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      if (
+        response.status === 429 &&
+        ['credit_balance_exhausted', 'insufficient_quota'].includes(
+          body?.error?.code,
+        )
+      ) {
+        throw new ServiceUnavailableException(
+          'Os créditos disponíveis para consultas à OpenAI acabaram. Confira o saldo do projeto antes de tentar novamente.',
+        );
+      }
+      throw new Error();
+    }
     const data = await response.json();
     const text = z.object({
       type: z.literal('output_text'),
@@ -101,7 +114,8 @@ export async function askDemo(
       answer: answer.data.content[0].text,
       evidence,
     };
-  } catch {
+  } catch (error) {
+    if (error instanceof ServiceUnavailableException) throw error;
     throw new ServiceUnavailableException(
       'Não foi possível obter uma resposta da OpenAI. Confira o modelo e o saldo do projeto ou tente novamente.',
     );

@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sparkles, X, ArrowUp, MessageCircle } from 'lucide-react';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
@@ -13,16 +13,28 @@ type Reply = { provider: string; answer: string; evidence: string[] };
 export function AssistantDemo({ activityId }: { activityId: string }) {
   const panel = useRef<HTMLDialogElement>(null);
   const [scenario, setScenario] = useState('laps');
-  const [asked, setAsked] = useState<keyof typeof questions>('pace');
+  type Topic = keyof typeof questions;
+  type Turn = {
+    message: string;
+    reply?: Reply;
+    error?: string;
+    topic?: Topic;
+    help?: boolean;
+  };
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
-  const [answers, setAnswers] = useState<
-    Partial<Record<keyof typeof questions, Reply>>
-  >({});
-  const [started, setStarted] = useState(false);
-  const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
-  const [hint, setHint] = useState('');
+  const thread = useRef<HTMLDivElement>(null);
+  const textbox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [turns, busy]);
+  function openChat() {
+    if (!panel.current?.open) panel.current?.showModal();
+    textbox.current?.focus();
+  }
   function sendDraft() {
+    if (!draft.trim() || busy) return;
     const text = draft
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -30,33 +42,86 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
     const pace = /ritmo|pace|lent|rapi|volta/.test(text);
     const heart = /cardiac|coracao|batimento|frequencia|\bfc\b|bpm/.test(text);
     if (heart === pace) {
-      setHint('Nesta demonstração, escolha uma das duas perguntas abaixo.');
+      openChat();
+      setTurns((previous) => [
+        ...previous,
+        { message: draft.trim(), help: true },
+      ]);
+      setDraft('');
       return;
     }
-    void ask(heart ? 'heart' : 'pace');
+    void ask(heart ? 'heart' : 'pace', draft.trim());
   }
-  async function ask(question: keyof typeof questions) {
-    if (!panel.current?.open) panel.current?.showModal();
-    setHint('');
-    setDraft('');
-    setAsked(question);
-    setStarted(true);
+  async function ask(
+    topic: Topic,
+    message: string = questions[topic],
+    retryIndex?: number,
+  ) {
     if (busy) return;
-    setError('');
-    if (answers[question]) return;
+    openChat();
+    setDraft('');
+    const index = retryIndex ?? turns.length;
+    const cached = turns.find(
+      (turn) => turn.topic === topic && turn.reply,
+    )?.reply;
+    const turn = { topic, message, reply: cached };
+    setTurns((previous) =>
+      retryIndex === undefined
+        ? [...previous, turn]
+        : previous.map((item, i) => (i === index ? turn : item)),
+    );
+    if (cached) return;
     setBusy(true);
+    let update: Partial<Turn>;
     try {
-      const answer: Reply = await mutate(
-        '/activities/' + activityId + '/analysis/assistant-demo',
-        'POST',
-        { scenario, question },
-      );
-      setAnswers((previous) => ({ ...previous, [question]: answer }));
+      update = {
+        reply: await mutate(
+          '/activities/' + activityId + '/analysis/assistant-demo',
+          'POST',
+          { scenario, question: topic },
+        ),
+      };
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Falha na consulta.');
-    } finally {
-      setBusy(false);
+      update = { error: e instanceof Error ? e.message : 'Falha na consulta.' };
     }
+    setTurns((previous) =>
+      previous.map((item, i) => (i === index ? { ...item, ...update } : item)),
+    );
+    setBusy(false);
+  }
+  function composer(inPanel = false) {
+    return (
+      <form
+        className="coach-composer"
+        onSubmit={(event) => {
+          event.preventDefault();
+          sendDraft();
+        }}
+      >
+        <input
+          ref={inPanel ? textbox : undefined}
+          aria-label={
+            inPanel ? 'Mensagem do treinador' : 'Pergunta sobre a corrida'
+          }
+          placeholder={
+            inPanel
+              ? 'Escreva sua mensagem…'
+              : 'Pergunte sobre o ritmo ou a frequência cardíaca…'
+          }
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          maxLength={240}
+        />
+        <button
+          className="button primary-button"
+          type="submit"
+          disabled={busy || !draft.trim()}
+          aria-label="Enviar mensagem"
+        >
+          <ArrowUp size={18} />
+        </button>
+      </form>
+    );
   }
   return (
     <section className="coach-assistant" aria-label="Assistente do treinador">
@@ -76,9 +141,8 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
               value={scenario}
               onChange={(e) => {
                 setScenario(e.target.value);
-                setStarted(false);
-                setAnswers({});
-                setError('');
+                setTurns([]);
+                setDraft('');
               }}
             >
               <option value="laps">
@@ -89,37 +153,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
           </label>
         </details>
       </div>
-      <form
-        className="coach-composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          sendDraft();
-        }}
-      >
-        <input
-          aria-label="Pergunta sobre ritmo ou frequência cardíaca"
-          placeholder="Pergunte sobre o ritmo ou a frequência cardíaca…"
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setHint('');
-          }}
-          maxLength={240}
-        />
-        <button
-          type="submit"
-          className="button primary-button"
-          disabled={busy || !draft.trim()}
-          aria-label="Enviar pergunta"
-        >
-          <ArrowUp size={18} />
-        </button>
-      </form>
-      {hint && (
-        <p role="status" className="muted">
-          {hint}
-        </p>
-      )}
+      {composer()}
       <div className="coach-footer">
         <div className="coach-questions">
           {(Object.keys(questions) as (keyof typeof questions)[]).map((key) => (
@@ -134,12 +168,8 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             </button>
           ))}
         </div>
-        {started && (
-          <button
-            className="button"
-            type="button"
-            onClick={() => panel.current?.showModal()}
-          >
+        {turns.length > 0 && (
+          <button className="button" type="button" onClick={openChat}>
             <MessageCircle size={15} /> Retomar conversa
           </button>
         )}
@@ -163,52 +193,59 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
               <X size={18} />
             </button>
           </header>
-          <small className="muted">Corrida fictícia · Demonstração</small>
-          {Object.entries(answers).map(([key, answer]) => (
-            <article key={key} className="coach-turn">
-              <p className="coach-question-sent">
-                {questions[key as keyof typeof questions]}
-              </p>
-              <div className="coach-answer">
-                <strong>{answer.provider}</strong>
-                <p>{answer.answer}</p>
-                <details>
-                  <summary>Ver dados usados na resposta</summary>
-                  <ul>
-                    {answer.evidence.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </details>
-              </div>
-            </article>
-          ))}
-          {!answers[asked] && (
-            <p className="coach-question-sent">{questions[asked]}</p>
-          )}
-          <p className="coach-progress" role="status">
-            {busy ? 'Analisando os dados da corrida…' : ''}
-          </p>
-          {error && (
-            <div role="alert">
-              <p>{error}</p>
-              <button className="button" onClick={() => void ask(asked)}>
-                Tentar novamente
-              </button>
-            </div>
-          )}
-          {!busy &&
-            (Object.keys(questions) as (keyof typeof questions)[])
-              .filter((key) => key !== asked && !answers[key])
-              .map((key) => (
-                <button
-                  key={key}
-                  className="button"
-                  onClick={() => void ask(key)}
-                >
-                  {questions[key]}
-                </button>
-              ))}
+          <div
+            className="coach-thread"
+            ref={thread}
+            role="log"
+            aria-label="Histórico da conversa"
+          >
+            {turns.map((turn, i) => (
+              <article className="coach-turn" key={i}>
+                <p className="coach-question-sent">{turn.message}</p>
+                <div className="coach-answer">
+                  <strong>
+                    <Sparkles size={14} aria-hidden="true" />{' '}
+                    {turn.reply?.provider ?? 'Assistente'}
+                  </strong>
+                  {turn.reply ? (
+                    <>
+                      <p>{turn.reply.answer}</p>
+                      <details>
+                        <summary>Dados usados na resposta</summary>
+                        <ul>
+                          {turn.reply.evidence.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    </>
+                  ) : turn.error ? (
+                    <>
+                      <p>{turn.error}</p>
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() => void ask(turn.topic!, turn.message, i)}
+                      >
+                        Tentar novamente
+                      </button>
+                    </>
+                  ) : turn.help ? (
+                    <p>
+                      Posso consultar o ritmo das voltas ou a frequência
+                      cardíaca. Qual dos dois você quer analisar?
+                    </p>
+                  ) : (
+                    <p role="status">Consultando os dados da corrida…</p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+          <footer className="coach-chat-footer">
+            <small className="muted">Corrida fictícia · 3 km</small>
+            {composer(true)}
+          </footer>
         </div>
       </dialog>
     </section>

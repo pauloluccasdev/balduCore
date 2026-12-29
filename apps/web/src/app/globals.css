@@ -4315,3 +4315,13 @@ td {
 .coach-composer button { border-radius: 50%; padding: 0; width: 38px; height: 38px; }
 .coach-footer .coach-questions .button { border-radius: 2rem; font-size: .83rem; min-height: 34px; padding: 6px 12px; }
 .coach-assistant > p[role=status] { font-size: .85rem; margin: 8px 0; font-weight: 400; }
+
+.coach-panel-content { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; padding: 0; }
+.coach-panel-content > header, .coach-chat-footer { padding: 16px 20px; background: var(--surface); }
+.coach-panel-content > header { border-bottom: 1px solid var(--border); }
+.coach-thread { overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 24px; overflow-wrap: anywhere; }
+.coach-thread .coach-answer { border: 0; border-radius: 4px 14px 14px; background: var(--surface-raised); margin-right: 16px; }
+.coach-answer strong { display: flex; align-items: center; gap: 6px; }
+.coach-answer button { justify-self: start; }
+.coach-chat-footer { border-top: 1px solid var(--border); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.coach-chat-footer .coach-composer { margin: 6px 0 0; }

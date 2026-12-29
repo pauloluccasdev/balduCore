@@ -59,3 +59,22 @@ test('uma resposta incompleta falha explicitamente', async () => {
     /OpenAI/,
   );
 });
+
+test('explica quando os créditos do projeto acabaram', async () => {
+  await assert.rejects(
+    askDemo(
+      { scenario: 'laps', question: 'heart' },
+      {
+        AI_PROVIDER: 'openai',
+        OPENAI_MODEL: 'test',
+        OPENAI_API_KEY: 'fixture',
+      },
+      async () =>
+        Response.json(
+          { error: { code: 'credit_balance_exhausted' } },
+          { status: 429 },
+        ),
+    ),
+    /créditos disponíveis/,
+  );
+});
