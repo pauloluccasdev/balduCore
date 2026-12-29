@@ -1401,6 +1401,18 @@ tbody tr:last-child td {
   border: 1px dashed var(--border);
   border-radius: 10px;
 }
+.analysis-summary .card-heading,
+.analysis-status-actions {
+  flex-wrap: wrap;
+}
+.analysis-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.analysis-toolbar:empty {
+  display: none;
+}
 .analysis-toolbar {
   display: flex;
   gap: 12px;

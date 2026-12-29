@@ -439,7 +439,19 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
         </section>
         <Card
           title="Resumo da análise"
-          aside={<Badge>{statusLabels[workspace.analysis.status]}</Badge>}
+          className="analysis-summary"
+          aside={
+            <div className="analysis-status-actions">
+              <Badge>{statusLabels[workspace.analysis.status]}</Badge>
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => void action(() => reload())}
+              >
+                Atualizar status
+              </button>
+            </div>
+          }
         >
           {result?.summary ? (
             <p className="muted small">
@@ -479,13 +491,6 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
                 </Select>
               </label>
             )}
-            <button
-              className="button"
-              disabled={busy}
-              onClick={() => void action(() => reload())}
-            >
-              Atualizar status
-            </button>
             {['not_requested', 'failed', 'cancelled'].includes(
               workspace.analysis.status,
             ) && (
