@@ -4350,7 +4350,16 @@ td {
 .coach-panel-content > header { gap: 10px; }
 .coach-panel-content > header h2 { color: var(--text); line-height: 1.35; }
 .coach-panel-content > header button { padding: 0; min-width: 36px; width: 36px; height: 36px; border-radius: 50%; }
-.coach-thread { min-height: 0; gap: 26px; }
+html:has(.coach-panel:modal) { overflow: hidden; }
+.coach-thread {
+  min-height: 0;
+  gap: 26px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.coach-thread:hover, .coach-thread:focus-visible {
+  scrollbar-color: var(--muted) transparent;
+}
 .coach-question-sent { max-width: 88%; border-radius: 16px 16px 4px 16px; }
 .coach-thread .coach-answer { background: transparent; margin: 0; padding: 4px 6px; line-height: 1.55; }
 .coach-thread .coach-notice { padding: 12px 14px; border-inline-start: 2px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--surface-raised); }
