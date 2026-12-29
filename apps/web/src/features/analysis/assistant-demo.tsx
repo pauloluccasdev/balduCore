@@ -1,18 +1,24 @@
 'use client';
-import { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Sparkles, X } from 'lucide-react';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
 
+const questions = {
+  pace: 'Em quais voltas o ritmo caiu?',
+  heart: 'Como a frequência cardíaca variou?',
+};
 type Reply = { provider: string; answer: string; evidence: string[] };
 
 export function AssistantDemo({ activityId }: { activityId: string }) {
+  const panel = useRef<HTMLDialogElement>(null);
   const [scenario, setScenario] = useState('laps');
   const [asked, setAsked] = useState('');
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
   const [error, setError] = useState('');
   async function ask(question: string, label: string) {
+    if (!panel.current?.open) panel.current?.showModal();
     setAsked(label);
     setBusy(true);
     setError('');
@@ -49,6 +55,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             value={scenario}
             onChange={(e) => {
               setScenario(e.target.value);
+              setAsked('');
               setReply(null);
               setError('');
             }}
@@ -58,10 +65,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
           </Select>
         </label>
         <div className="coach-questions">
-          {Object.entries({
-            pace: 'Em quais voltas o ritmo caiu?',
-            heart: 'Como a frequência cardíaca variou?',
-          }).map(([key, label]) => (
+          {Object.entries(questions).map(([key, label]) => (
             <button
               key={key}
               className="button"
@@ -73,22 +77,65 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             </button>
           ))}
         </div>
-        {busy && <p role="status">Consultando…</p>}
-        {error && <p role="alert">{error}</p>}
-        {reply && (
-          <div className="coach-answer" role="status">
-            <h3>{asked}</h3>
-            <strong>Resposta · {reply.provider}</strong>
-            <p>{reply.answer}</p>
-            <strong>Dados do exemplo</strong>
-            <ul>
-              {reply.evidence.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          </div>
+        {asked && (
+          <button
+            className="button"
+            type="button"
+            onClick={() => panel.current?.showModal()}
+          >
+            Abrir conversa
+          </button>
         )}
       </div>
+      <dialog
+        className="coach-panel"
+        ref={panel}
+        aria-label="Conversa com o assistente do treinador"
+      >
+        <div className="coach-panel-content">
+          <header>
+            <Sparkles size={20} aria-hidden="true" />
+            <h2>Assistente do treinador</h2>
+            <button
+              autoFocus
+              className="button"
+              type="button"
+              aria-label="Fechar conversa"
+              onClick={() => panel.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </header>
+          <small className="muted">Corrida fictícia · Demonstração</small>
+          <p className="coach-question-sent">{asked}</p>
+          {busy && <p role="status">Consultando…</p>}
+          {error && <p role="alert">{error}</p>}
+          {reply && (
+            <div className="coach-answer" role="status">
+              <strong>Resposta · {reply.provider}</strong>
+              <p>{reply.answer}</p>
+              <strong>Dados do exemplo</strong>
+              <ul>
+                {reply.evidence.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {asked && !busy && (
+            <button
+              className="button"
+              type="button"
+              onClick={() => {
+                const next = asked === questions.pace ? 'heart' : 'pace';
+                void ask(next, questions[next]);
+              }}
+            >
+              {asked === questions.pace ? questions.heart : questions.pace}
+            </button>
+          )}
+        </div>
+      </dialog>
     </section>
   );
 }
