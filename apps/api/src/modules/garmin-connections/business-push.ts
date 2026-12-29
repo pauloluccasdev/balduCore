@@ -9,6 +9,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
+import type { IncomingMessage } from 'node:http';
 import { BlockList, isIPv4 } from 'node:net';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -40,6 +41,18 @@ for (const [ip, prefix] of [
 export function garminSender(address: string | undefined) {
   const ip = address?.replace(/^::ffff:/, '') ?? '';
   return isIPv4(ip) && networks.check(ip, 'ipv4');
+}
+// Production uses Railway HTTP ingress and an isolated, trusted service network.
+export function garminRequestAllowed(req: IncomingMessage) {
+  if (process.env.GARMIN_INGRESS !== 'railway') {
+    return garminSender(req.socket.remoteAddress);
+  }
+  const domain = process.env.RAILWAY_PUBLIC_DOMAIN;
+  const address = req.headers['x-real-ip'];
+  return Boolean(domain && !process.env.RAILWAY_TCP_PROXY_DOMAIN &&
+    req.headers.host === domain &&
+    req.headers['x-forwarded-proto'] === 'https' &&
+    typeof address === 'string' && garminSender(address));
 }
 const id = z
   .union([z.string().min(1).max(128), z.number().int().nonnegative()])
@@ -176,7 +189,7 @@ export class BusinessPushController {
     body: unknown,
     removed: boolean,
   ) {
-    if (!garminSender(req.socket.remoteAddress)) throw new ForbiddenException();
+    if (!garminRequestAllowed(req)) throw new ForbiddenException();
     // Only identity is consumed from the notification. Read current grants from Garmin.
     const entries = z
       .record(
@@ -255,7 +268,7 @@ export class BusinessPushController {
     @Req() request: Request,
     @Body() body: unknown,
   ) {
-    if (!garminSender(request.socket.remoteAddress))
+    if (!garminRequestAllowed(request))
       throw new ForbiddenException();
     await receiveBusinessPush(this.service, body);
     return { accepted: true };

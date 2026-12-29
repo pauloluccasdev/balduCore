@@ -1,4 +1,4 @@
-import { garminSender } from './modules/garmin-connections/business-push.js';
+import { garminRequestAllowed } from './modules/garmin-connections/business-push.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
 import { FeedbackModule } from './modules/coach-feedback/feedback.module.js';
@@ -173,7 +173,7 @@ export async function createApp(
     type: (req: IncomingMessage) =>
       req.method === 'POST' &&
       req.url === '/garmin/business/push' &&
-      garminSender(req.socket.remoteAddress) &&
+      garminRequestAllowed(req) &&
       req.headers['content-type']?.split(';')[0] === 'application/json',
   });
   app.useBodyParser('json', { limit: '64kb' });
@@ -191,7 +191,7 @@ export async function createApp(
         !feedback &&
         !(
           req.path === '/garmin/business/push' &&
-          garminSender(req.socket.remoteAddress)
+          garminRequestAllowed(req)
         )
       ) {
         res.status(413).json({ message: 'Corpo da requisição excessivo.' });
