@@ -1,0 +1,109 @@
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { z } from 'zod';
+
+const input = z
+  .object({
+    scenario: z.enum(['laps', 'summary']),
+    question: z.enum(['pace', 'heart']),
+  })
+  .strict();
+
+const questions = {
+  pace: 'Em quais voltas o ritmo caiu?',
+  heart: 'Como a frequência cardíaca variou?',
+};
+
+// Distâncias iguais de 1 km permitem comparar os tempos diretamente.
+const laps = [
+  { seconds: 300, bpm: [140, 144] },
+  { seconds: 315, bpm: [148, 152] },
+  { seconds: 295, bpm: [154, 158] },
+];
+
+function pace(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+export async function askDemo(
+  raw: unknown,
+  env: NodeJS.ProcessEnv,
+  send = fetch,
+) {
+  const parsed = input.safeParse(raw);
+  if (!parsed.success)
+    throw new BadRequestException('Selecione um exemplo e uma pergunta.');
+  const { scenario, question } = parsed.data;
+  const evidence =
+    scenario === 'summary'
+      ? [
+          'Resumo disponível: 3 km em 15 min 10 s. Nenhuma volta ou amostra de frequência cardíaca disponível.',
+        ]
+      : laps.map((lap, i) =>
+          question === 'pace'
+            ? `Volta ${i + 1}: 1 km a ${pace(lap.seconds)} min/km.`
+            : `Volta ${i + 1}: amostras de ${lap.bpm.join(' e ')} bpm.`,
+        );
+  const mode = env.AI_PROVIDER || 'mock';
+  if (mode === 'mock') {
+    const answer =
+      scenario === 'summary'
+        ? 'O resumo é insuficiente para responder a essa pergunta.'
+        : question === 'pace'
+          ? 'A segunda volta foi mais lenta que a primeira. Na terceira, o ritmo voltou a acelerar.'
+          : 'As amostras de frequência cardíaca aumentaram ao longo das três voltas.';
+    return { provider: 'Simulado', answer, evidence };
+  }
+  if (mode !== 'openai' || !env.OPENAI_API_KEY || !env.OPENAI_MODEL)
+    throw new ServiceUnavailableException(
+      'Confira a configuração de IA no backend.',
+    );
+  try {
+    const response = await send('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        Authorization: 'Bearer ' + env.OPENAI_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: env.OPENAI_MODEL,
+        store: false,
+        max_output_tokens: 512,
+        instructions:
+          'Responda em português, em até duas frases, à pergunta do treinador sobre uma corrida fictícia. Use somente as evidências. Indique quais voltas sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
+        input: JSON.stringify({ question: questions[question], evidence }),
+      }),
+    });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    const text = z.object({
+      type: z.literal('output_text'),
+      text: z.string().trim().min(1).max(1800),
+    });
+    const message = z.object({
+      type: z.literal('message'),
+      role: z.literal('assistant'),
+      content: z.tuple([text]),
+    });
+    const completed = z
+      .object({ status: z.literal('completed'), output: z.array(z.unknown()) })
+      .parse(data);
+    const answer = completed.output
+      .map((item) => message.safeParse(item))
+      .find((item) => item.success);
+    if (!answer?.success) throw new Error();
+    return {
+      provider: 'OpenAI',
+      answer: answer.data.content[0].text,
+      evidence,
+    };
+  } catch {
+    throw new ServiceUnavailableException(
+      'Não foi possível obter uma resposta da OpenAI. Confira o modelo e o saldo do projeto ou tente novamente.',
+    );
+  }
+}

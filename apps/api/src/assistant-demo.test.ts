@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { askDemo } from './modules/sports-analysis/assistant-demo.js';
+
+test('corrida com voltas compara o ritmo e cita as três parciais', async () => {
+  const reply = await askDemo({ scenario: 'laps', question: 'pace' }, {});
+  assert.match(reply.answer, /segunda volta/);
+  assert.deepEqual(reply.evidence, [
+    'Volta 1: 1 km a 5:00 min/km.',
+    'Volta 2: 1 km a 5:15 min/km.',
+    'Volta 3: 1 km a 4:55 min/km.',
+  ]);
+});
+test('resumo preserva ausência de amostras', async () => {
+  const result = await askDemo({ scenario: 'summary', question: 'heart' }, {});
+  assert.match(result.answer, /insuficiente/);
+  assert.equal(result.evidence.length, 1);
+});
+test('rejeita texto livre antes de chamar o provedor', async () => {
+  await assert.rejects(
+    askDemo({ scenario: 'laps', question: 'pace', athlete: 'identidade' }, {}),
+    /Selecione/,
+  );
+});
+test('chamada externa delimitada usa apenas contexto sintético', async () => {
+  const result = await askDemo(
+    { scenario: 'laps', question: 'heart' },
+    { AI_PROVIDER: 'openai', OPENAI_MODEL: 'test', OPENAI_API_KEY: 'fixture' },
+    async (_, options) => {
+      const req = JSON.parse(String(options?.body));
+      assert.equal(req.store, false);
+      assert.equal(req.max_output_tokens, 512);
+      assert.match(req.input, /140 e 144 bpm/);
+      return Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            role: 'assistant',
+            content: [{ type: 'output_text', text: 'As amostras aumentaram.' }],
+          },
+        ],
+      });
+    },
+  );
+  assert.equal(result.provider, 'OpenAI');
+});
+test('uma resposta incompleta falha explicitamente', async () => {
+  await assert.rejects(
+    askDemo(
+      { scenario: 'summary', question: 'pace' },
+      {
+        AI_PROVIDER: 'openai',
+        OPENAI_MODEL: 'test',
+        OPENAI_API_KEY: 'fixture',
+      },
+      async () => Response.json({ status: 'incomplete', output: [] }),
+    ),
+    /OpenAI/,
+  );
+});

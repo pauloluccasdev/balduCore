@@ -4,6 +4,7 @@ import {
   notifyLoading,
   notifySuccess,
 } from '../../components/toast';
+import { AssistantDemo } from './assistant-demo';
 import { ChevronDown } from 'lucide-react';
 import { duration } from '../activities/types';
 import { Pagination } from '../../components/pagination';
@@ -520,6 +521,9 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </p>
           )}
         </Card>
+        {process.env.NODE_ENV === 'development' && (
+          <AssistantDemo key={activity.id} activityId={activity.id} />
+        )}
         {hasCharts && (
           <div id="activity-charts" tabIndex={-1}>
             <Charts workspace={workspace} range={range} onPoint={point} />

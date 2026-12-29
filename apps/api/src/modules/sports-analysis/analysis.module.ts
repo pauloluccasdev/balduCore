@@ -1,5 +1,6 @@
 import {
   Module,
+  NotFoundException,
   Controller,
   Get,
   Post,
@@ -26,6 +27,7 @@ import type { IdentityProvider } from '../auth/google-provider.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import type { IntegrationQueue } from '../activity-processing/queue.js';
+import { askDemo } from './assistant-demo.js';
 import { AnalysisService } from './analysis.service.js';
 @ApiTags('Análise esportiva')
 @ApiCookieAuth('coachSession')
@@ -75,6 +77,21 @@ class AnalysisController {
     this.auth.verifyMutation(req, user);
     await this.auth.rateLimit(req, `analysis-write:${user.coachId}`, 20);
     return this.analysis.request(user.coachId, id, body);
+  }
+  @Post('assistant-demo')
+  @HttpCode(200)
+  async demo(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    if (this.auth.config.NODE_ENV !== 'development')
+      throw new NotFoundException();
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    await this.auth.rateLimit(req, `assistant-demo:${user.coachId}`, 3, true);
+    await this.analysis.checkAssistantAccess(user.coachId, id);
+    return askDemo(body, process.env);
   }
   @Post('compare')
   @HttpCode(200)

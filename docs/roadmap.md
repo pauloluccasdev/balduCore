@@ -412,3 +412,7 @@ OAuth Business implementado no fluxo de convite por e-mail e testado com transpo
 O receptor oficial, a importação de resumos e FIT, o histórico de sono e passos e o envio opcional de treinos por tempo estão implementados para homologação. A comparação por aluno continua disponível na ficha. A entrega usa as permissões de cada aluno e o planejamento externo continua opcional. Operação, configuração no portal e limites estão em [Garmin](integrations/garmin.md). Pendentes a homologação com aluno autorizado e a confirmação dos produtos Health e Training no portal. IA segue adiada.
 
 A transição do piloto para a Garmin oficial inclui um início guiado no dashboard, acesso ao convite logo após o cadastro do aluno e estados distintos para falta de atividades e busca sem resultados. Configurações apresenta a disponibilidade da integração no ambiente.
+
+### 29/12/2026 — Piloto local do assistente contextual
+
+Sprint 07 retomada para revisão do treinador. No ambiente de desenvolvimento, abrir a análise de uma atividade, expandir o Assistente do treinador e escolher corrida fictícia e pergunta. As alternativas cobrem ritmo das voltas e frequência cardíaca, incluindo ausência de parciais. O modo simulado permite testar sem custo; o modo OpenAI exige chave e modelo configurados no backend. Escopo e limites registrados no ADR-007. Sprint em andamento.

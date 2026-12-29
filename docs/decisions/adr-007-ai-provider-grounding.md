@@ -85,3 +85,9 @@ Critérios de aceitação: respostas vinculadas a métricas reais persistidas e 
 - [AI SDK: providers](https://ai-sdk.dev/docs/foundations/providers-and-models) e [saída estruturada](https://ai-sdk.dev/docs/ai-sdk-core/generating-structured-data), consultados para avaliar a alternativa de biblioteca; não instalada por depender de decisão arquitetural do responsável técnico.
 
 Preparação documental apenas: nenhuma dependência, migration, endpoint de IA, chave ou chamada de geração criada/executada. Escolha de provedor e demais propostas permanecem pendentes de revisão.
+
+## Retomada em 29/12/2026
+
+Recorte aprovado: assistente contextual em desenvolvimento, com duas corridas fictícias (voltas/amostras ou resumo), perguntas predefinidas, simulação padrão e OpenAI Responses API opcional. O servidor monta a evidência exclusivamente das fixtures. Nenhuma pergunta livre, identificação, métrica real ou credencial Garmin integra o pedido externo. A rota exige sessão do treinador, CSRF e acesso à atividade aberta. O limite deste piloto é de três consultas por minuto por treinador e até 512 tokens de saída por chamada, com timeout de 20 segundos, sem repetição automática. Isso limita o ritmo de uso, sem representar um teto financeiro mensal.
+
+Configuração local do backend: AI_PROVIDER=mock por padrão. Para teste pago autorizado, definir AI_PROVIDER=openai, OPENAI_MODEL com um modelo Responses disponível no projeto e OPENAI_API_KEY com a chave do projeto. Reiniciar o backend após a troca. Uso do fetch nativo do Node, sem instalar SDK. Em produção a rota fica indisponível. A avaliação paga, termos/consentimentos para dados reais, histórico e assistente independente seguem pendentes.
