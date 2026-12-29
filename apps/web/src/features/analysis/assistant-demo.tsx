@@ -131,6 +131,15 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             <Sparkles size={24} aria-hidden="true" />
           </span>
           <h2>Assistente IA</h2>
+          <button
+            className="button primary-button"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={openChat}
+          >
+            <MessageCircle size={16} aria-hidden="true" />{' '}
+            {turns.length ? 'Retomar conversa' : 'Abrir conversa'}
+          </button>
         </header>
         <details className="coach-context">
           <summary>Corrida fictícia · 3 km</summary>
@@ -168,11 +177,6 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             </button>
           ))}
         </div>
-        {turns.length > 0 && (
-          <button className="button" type="button" onClick={openChat}>
-            <MessageCircle size={15} /> Retomar conversa
-          </button>
-        )}
       </div>
       <dialog
         className="coach-panel"
