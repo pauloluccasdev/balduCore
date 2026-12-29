@@ -4253,3 +4253,10 @@ td {
 .assistant-demo { display: grid; gap: 12px; margin-top: 16px; }
 .assistant-demo label { display: grid; gap: 6px; max-width: 36rem; }
 .assistant-demo > button { justify-self: start; }
+
+.fit-import { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.fit-import .form-hint { overflow-wrap: anywhere; }
+.fit-import-confirm { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.fit-import-history { margin-top: 12px; }
+.fit-import-history summary { width: fit-content; cursor: pointer; color: var(--muted); font-size: 13px; }
+.fit-import-history > .button { margin-block: 10px; }
