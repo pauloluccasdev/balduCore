@@ -28,9 +28,11 @@ const sentAt = new Intl.DateTimeFormat('pt-BR', {
 export function FitImport({
   athleteId,
   initialItems,
+  demo,
 }: {
   athleteId: string;
   initialItems: ImportStatus[] | null;
+  demo: boolean;
 }) {
   const [items, setItems] = useState(initialItems);
   const [refreshing, setRefreshing] = useState(false);
@@ -52,7 +54,13 @@ export function FitImport({
     setBusy(true);
     try {
       if (!file.size || file.size > 5 * 1024 * 1024)
-        throw new Error('Selecione um FIT de teste de até 5 MiB.');
+        throw new Error('Selecione um arquivo de até 5 MiB.');
+      if (!(demo ? /\.fit$/i : /\.(fit|tcx)$/i).test(file.name))
+        throw new Error(
+          demo
+            ? 'Selecione um arquivo FIT de teste.'
+            : 'Formato incompatível. Selecione um arquivo .fit ou .tcx descompactado.',
+        );
       const session = await fetch('/api/auth/session', { cache: 'no-store' });
       if (!session.ok) throw new Error('Entre novamente para importar.');
       const { csrf } = await session.json();
@@ -61,14 +69,18 @@ export function FitImport({
         headers: {
           'content-type': 'application/octet-stream',
           'x-csrf-token': csrf,
-          'x-demo-file': 'true',
+          ...(demo ? { 'x-demo-file': 'true' } : {}),
         },
         body: file,
       });
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.message ?? 'Falha na importação.');
-      notifySuccess('FIT recebido. Acompanhe o processamento na lista.');
+      notifySuccess(
+        demo
+          ? 'FIT recebido. Acompanhe o processamento na lista.'
+          : 'Atividade recebida para processamento.',
+      );
       await refresh();
     } catch (error) {
       notifyError(
@@ -80,17 +92,14 @@ export function FitImport({
     }
   }
   return (
-    <section
-      className="fit-import"
-      aria-label="Importação de atividade de teste"
-    >
+    <section className="fit-import" aria-label="Importação de atividade">
       <input
         hidden
         ref={picker}
-        aria-label="Arquivo FIT de teste"
+        aria-label={demo ? 'Arquivo FIT de teste' : 'Arquivo de atividade'}
         type="file"
         name="file"
-        accept=".fit"
+        accept={demo ? '.fit' : '.fit,.tcx'}
         disabled={busy}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
@@ -103,9 +112,12 @@ export function FitImport({
           <FileUp size={22} />
         </span>
         <div className="workout-import-copy">
-          <h3>Importar atividade de teste</h3>
+          <h3>{demo ? 'Importar atividade de teste' : 'Importar atividade'}</h3>
           <p className="form-hint">
-            {filename || 'Arquivo FIT com dados sintéticos · até 5 MiB'}
+            {filename ||
+              (demo
+                ? 'Arquivo FIT com dados sintéticos · até 5 MiB'
+                : 'Arquivo FIT ou TCX · até 5 MiB')}
           </p>
         </div>
         <button
@@ -114,7 +126,11 @@ export function FitImport({
           disabled={busy}
           onClick={() => picker.current?.click()}
         >
-          {busy ? 'Importando…' : 'Importar FIT de teste'}
+          {busy
+            ? 'Importando…'
+            : demo
+              ? 'Importar FIT de teste'
+              : 'Escolher arquivo'}
         </button>
       </div>
 

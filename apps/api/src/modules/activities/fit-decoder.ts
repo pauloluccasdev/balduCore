@@ -10,7 +10,10 @@ export class FitDecodeError extends Error {
   }
 }
 // Sem armazenamento/nomes de arquivo ou payload bruto em logs. Prazo e limites de heap por thread, sem bloquear a API.
-export function decodeFit(bytes: Buffer): Promise<ActivityData> {
+export function decodeFit(
+  bytes: Buffer,
+  format: 'fit' | 'tcx' = 'fit',
+): Promise<ActivityData> {
   if (bytes.length > FIT_LIMITS.bytes)
     return Promise.reject(new FitDecodeError('fit_limits_exceeded'));
   if (bytes.length < 14)
@@ -21,7 +24,12 @@ export function decodeFit(bytes: Buffer): Promise<ActivityData> {
     // A thread deve emitir somente o resultado do decoder, sem esse IPC do dev.
     delete env.WATCH_REPORT_DEPENDENCIES;
     const worker = new Worker(
-      new URL('./fit-decoder.worker.js', import.meta.url),
+      new URL(
+        format === 'tcx'
+          ? './tcx-decoder.worker.js'
+          : './fit-decoder.worker.js',
+        import.meta.url,
+      ),
       {
         env,
         workerData: Uint8Array.from(bytes),

@@ -73,7 +73,7 @@ export default async function Profile({
       (session.mode === 'local' && process.env.NODE_ENV === 'development'));
   const sections = {
     atividades: 'Atividades',
-    ...(canImportFit ? { importacoes: 'Importações FIT' } : {}),
+    ...(canImportFit ? { importacoes: 'Importações' } : {}),
     comparacao: 'Comparar sessões',
     ...(garmin.wellnessAvailable ? { saude: 'Sono e passos' } : {}),
     ...(garmin.trainingAvailable ? { prescricao: 'Prescrever treino' } : {}),
@@ -249,8 +249,9 @@ export default async function Profile({
           </Card>
         )}
         {section === 'importacoes' && canImportFit && (
-          <Card title="Importações FIT">
+          <Card title="Importações">
             <FitImport
+              demo={session.mode === 'demo'}
               key={athlete.id}
               athleteId={athlete.id}
               initialItems={imports?.ok ? await imports.json() : null}

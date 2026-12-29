@@ -84,7 +84,7 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
-    await page.getByRole('link', { name: 'Importações FIT', exact: true }).click();
+    await page.getByRole('link', { name: 'Importações', exact: true }).click();
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
       .setInputFiles({
