@@ -235,7 +235,9 @@ export default async function Profile({
                 href={(n) => `?secao=atividades&page=${n}&limit=${pageSize}`}
               />
             )}
-            {session.mode === 'demo' &&
+            {(session.mode === 'demo' ||
+              (session.mode === 'local' &&
+                process.env.NODE_ENV === 'development')) &&
               athlete.relationship?.status === 'active' && (
                 <FitImport athleteId={athlete.id} />
               )}

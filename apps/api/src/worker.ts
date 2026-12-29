@@ -10,7 +10,8 @@ try {
   if (
     config.GARMIN_BUSINESS_CLIENT_ID ||
     config.GARMIN_PROVIDER !== 'disabled' ||
-    config.AUTH_MODE === 'demo'
+    config.AUTH_MODE === 'demo' ||
+    (config.NODE_ENV === 'development' && config.AUTH_MODE === 'local')
   ) {
     const database = createDatabase(config.DATABASE_URL);
     const runtime = await createGarminRuntime(

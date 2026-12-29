@@ -216,7 +216,11 @@ export class ActivitiesService {
     bytes: unknown,
     confirmed: boolean,
   ) {
-    if (this.config.AUTH_MODE !== 'demo') throw new NotFoundException();
+    const localDevelopment =
+      this.config.AUTH_MODE === 'local' &&
+      this.config.NODE_ENV === 'development';
+    if (this.config.AUTH_MODE !== 'demo' && !localDevelopment)
+      throw new NotFoundException();
     this.uuid(athleteId);
     if (!confirmed || !Buffer.isBuffer(bytes))
       throw new BadRequestException(
