@@ -1,6 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, X, ArrowUp, MessageCircle } from 'lucide-react';
+import {
+  Sparkles,
+  X,
+  ArrowUp,
+  ChevronRight,
+  MessageCircle,
+} from 'lucide-react';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
 
@@ -131,15 +137,6 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             <Sparkles size={24} aria-hidden="true" />
           </span>
           <h2>Assistente IA</h2>
-          <button
-            className="button primary-button"
-            type="button"
-            aria-haspopup="dialog"
-            onClick={openChat}
-          >
-            <MessageCircle size={16} aria-hidden="true" />{' '}
-            {turns.length ? 'Retomar conversa' : 'Abrir conversa'}
-          </button>
         </header>
         <details className="coach-context">
           <summary>Corrida fictícia · 3 km</summary>
@@ -162,22 +159,42 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
           </label>
         </details>
       </div>
-      {composer()}
-      <div className="coach-footer">
-        <div className="coach-questions">
-          {(Object.keys(questions) as (keyof typeof questions)[]).map((key) => (
-            <button
-              key={key}
-              className="button"
-              type="button"
-              disabled={busy}
-              onClick={() => void ask(key)}
-            >
-              {questions[key]}
-            </button>
-          ))}
-        </div>
-      </div>
+      {turns.length ? (
+        <button
+          type="button"
+          className="coach-resume"
+          onClick={openChat}
+          aria-haspopup="dialog"
+        >
+          <MessageCircle size={20} aria-hidden="true" />
+          <span>
+            <strong>Continuar conversa</strong>
+            <small>{turns[turns.length - 1].message}</small>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      ) : (
+        <>
+          {composer()}
+          <div className="coach-footer">
+            <div className="coach-questions">
+              {(Object.keys(questions) as (keyof typeof questions)[]).map(
+                (key) => (
+                  <button
+                    key={key}
+                    className="button"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void ask(key)}
+                  >
+                    {questions[key]}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+        </>
+      )}
       <dialog
         className="coach-panel"
         ref={panel}

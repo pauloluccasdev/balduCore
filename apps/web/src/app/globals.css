@@ -4325,3 +4325,23 @@ td {
 .coach-answer button { justify-self: start; }
 .coach-chat-footer { border-top: 1px solid var(--border); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .coach-chat-footer .coach-composer { margin: 6px 0 0; }
+
+.coach-resume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  width: 100%;
+  text-align: start;
+  color: var(--accent);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.coach-resume:hover, .coach-resume:focus-visible { border-color: var(--accent); }
+.coach-resume strong, .coach-resume small { display: block; }
+.coach-resume strong { color: var(--text); }
+.coach-resume small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
