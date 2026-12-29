@@ -56,7 +56,10 @@ export default function EmailInvitePage() {
     };
   }, []);
   const endDialog = useRef<HTMLDialogElement>(null);
+  const connecting = useRef(false);
   async function connectGarmin() {
+    if (connecting.current) return;
+    connecting.current = true;
     setBusy(true);
     setError('');
     try {
@@ -68,6 +71,7 @@ export default function EmailInvitePage() {
       if (!result.ok) throw new Error();
       window.location.replace((await result.json()).url);
     } catch {
+      connecting.current = false;
       setError(
         'Não foi possível iniciar a conexão Garmin. Confira se a conta já está conectada.',
       );
@@ -85,7 +89,7 @@ export default function EmailInvitePage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Falha ao aceitar o convite.');
     } finally {
-      setBusy(false);
+      if (!connecting.current) setBusy(false);
     }
   }
   return (

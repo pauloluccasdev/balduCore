@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
-        Origin: request.nextUrl.origin,
+        Origin: process.env.APP_ORIGIN ?? request.nextUrl.origin,
         Cookie: browser.name + '=' + encodeURIComponent(browser.value),
       },
       body: JSON.stringify({ code, state }),
