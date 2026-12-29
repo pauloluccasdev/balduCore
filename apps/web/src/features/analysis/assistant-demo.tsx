@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles, X, ArrowUp, MessageCircle } from 'lucide-react';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
 
@@ -20,8 +20,25 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
   >({});
   const [started, setStarted] = useState(false);
   const [error, setError] = useState('');
+  const [draft, setDraft] = useState('');
+  const [hint, setHint] = useState('');
+  function sendDraft() {
+    const text = draft
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    const pace = /ritmo|pace|lent|rapi|volta/.test(text);
+    const heart = /cardiac|coracao|batimento|frequencia|\bfc\b|bpm/.test(text);
+    if (heart === pace) {
+      setHint('Nesta demonstração, escolha uma das duas perguntas abaixo.');
+      return;
+    }
+    void ask(heart ? 'heart' : 'pace');
+  }
   async function ask(question: keyof typeof questions) {
     if (!panel.current?.open) panel.current?.showModal();
+    setHint('');
+    setDraft('');
     setAsked(question);
     setStarted(true);
     if (busy) return;
@@ -43,31 +60,67 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
   }
   return (
     <section className="coach-assistant" aria-label="Assistente do treinador">
-      <header>
-        <Sparkles size={22} aria-hidden="true" />
-        <h2>Assistente do treinador</h2>
-      </header>
-      <p>O que você quer investigar?</p>
-      <small className="muted">
-        Demonstração com dados de uma corrida fictícia.
-      </small>
-      <div className="assistant-demo">
-        <label>
-          Corrida de exemplo
-          <Select
-            disabled={busy}
-            value={scenario}
-            onChange={(e) => {
-              setScenario(e.target.value);
-              setStarted(false);
-              setAnswers({});
-              setError('');
-            }}
-          >
-            <option value="laps">3 km com voltas e frequência cardíaca</option>
-            <option value="summary">3 km somente com resumo</option>
-          </Select>
-        </label>
+      <div className="coach-intro">
+        <header>
+          <span className="coach-emblem">
+            <Sparkles size={24} aria-hidden="true" />
+          </span>
+          <h2>Assistente IA</h2>
+        </header>
+        <details className="coach-context">
+          <summary>Corrida fictícia · 3 km</summary>
+          <label>
+            Corrida de exemplo
+            <Select
+              disabled={busy}
+              value={scenario}
+              onChange={(e) => {
+                setScenario(e.target.value);
+                setStarted(false);
+                setAnswers({});
+                setError('');
+              }}
+            >
+              <option value="laps">
+                3 km com voltas e frequência cardíaca
+              </option>
+              <option value="summary">3 km somente com resumo</option>
+            </Select>
+          </label>
+        </details>
+      </div>
+      <form
+        className="coach-composer"
+        onSubmit={(event) => {
+          event.preventDefault();
+          sendDraft();
+        }}
+      >
+        <input
+          aria-label="Pergunta sobre ritmo ou frequência cardíaca"
+          placeholder="Pergunte sobre o ritmo ou a frequência cardíaca…"
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setHint('');
+          }}
+          maxLength={240}
+        />
+        <button
+          type="submit"
+          className="button primary-button"
+          disabled={busy || !draft.trim()}
+          aria-label="Enviar pergunta"
+        >
+          <ArrowUp size={18} />
+        </button>
+      </form>
+      {hint && (
+        <p role="status" className="muted">
+          {hint}
+        </p>
+      )}
+      <div className="coach-footer">
         <div className="coach-questions">
           {(Object.keys(questions) as (keyof typeof questions)[]).map((key) => (
             <button
@@ -87,7 +140,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             type="button"
             onClick={() => panel.current?.showModal()}
           >
-            Abrir conversa
+            <MessageCircle size={15} /> Retomar conversa
           </button>
         )}
       </div>
