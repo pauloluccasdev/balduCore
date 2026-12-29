@@ -4297,3 +4297,7 @@ td {
 .coach-panel-content header button { margin-inline-start: auto; }
 .coach-question-sent { justify-self: end; padding: 12px 16px; border-radius: var(--radius); background: var(--accent-soft); }
 @media (max-width: 640px) { .coach-panel { width: 100%; } }
+.coach-turn { display: grid; gap: 10px; }
+.coach-answer details summary { cursor: pointer; color: var(--accent); }
+.coach-answer details ul { padding-inline-start: 20px; list-style: disc; margin-top: 8px; }
+.coach-progress:empty { display: none; }

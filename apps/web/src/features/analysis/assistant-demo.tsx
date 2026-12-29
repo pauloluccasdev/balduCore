@@ -13,24 +13,28 @@ type Reply = { provider: string; answer: string; evidence: string[] };
 export function AssistantDemo({ activityId }: { activityId: string }) {
   const panel = useRef<HTMLDialogElement>(null);
   const [scenario, setScenario] = useState('laps');
-  const [asked, setAsked] = useState('');
+  const [asked, setAsked] = useState<keyof typeof questions>('pace');
   const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<Reply | null>(null);
+  const [answers, setAnswers] = useState<
+    Partial<Record<keyof typeof questions, Reply>>
+  >({});
+  const [started, setStarted] = useState(false);
   const [error, setError] = useState('');
-  async function ask(question: string, label: string) {
+  async function ask(question: keyof typeof questions) {
     if (!panel.current?.open) panel.current?.showModal();
-    setAsked(label);
-    setBusy(true);
+    setAsked(question);
+    setStarted(true);
+    if (busy) return;
     setError('');
-    setReply(null);
+    if (answers[question]) return;
+    setBusy(true);
     try {
-      setReply(
-        await mutate(
-          '/activities/' + activityId + '/analysis/assistant-demo',
-          'POST',
-          { scenario, question },
-        ),
+      const answer: Reply = await mutate(
+        '/activities/' + activityId + '/analysis/assistant-demo',
+        'POST',
+        { scenario, question },
       );
+      setAnswers((previous) => ({ ...previous, [question]: answer }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Falha na consulta.');
     } finally {
@@ -55,8 +59,8 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             value={scenario}
             onChange={(e) => {
               setScenario(e.target.value);
-              setAsked('');
-              setReply(null);
+              setStarted(false);
+              setAnswers({});
               setError('');
             }}
           >
@@ -65,19 +69,19 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
           </Select>
         </label>
         <div className="coach-questions">
-          {Object.entries(questions).map(([key, label]) => (
+          {(Object.keys(questions) as (keyof typeof questions)[]).map((key) => (
             <button
               key={key}
               className="button"
               type="button"
               disabled={busy}
-              onClick={() => void ask(key, label)}
+              onClick={() => void ask(key)}
             >
-              {label}
+              {questions[key]}
             </button>
           ))}
         </div>
-        {asked && (
+        {started && (
           <button
             className="button"
             type="button"
@@ -107,33 +111,51 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             </button>
           </header>
           <small className="muted">Corrida fictícia · Demonstração</small>
-          <p className="coach-question-sent">{asked}</p>
-          {busy && <p role="status">Consultando…</p>}
-          {error && <p role="alert">{error}</p>}
-          {reply && (
-            <div className="coach-answer" role="status">
-              <strong>Resposta · {reply.provider}</strong>
-              <p>{reply.answer}</p>
-              <strong>Dados do exemplo</strong>
-              <ul>
-                {reply.evidence.map((e) => (
-                  <li key={e}>{e}</li>
-                ))}
-              </ul>
+          {Object.entries(answers).map(([key, answer]) => (
+            <article key={key} className="coach-turn">
+              <p className="coach-question-sent">
+                {questions[key as keyof typeof questions]}
+              </p>
+              <div className="coach-answer">
+                <strong>{answer.provider}</strong>
+                <p>{answer.answer}</p>
+                <details>
+                  <summary>Ver dados usados na resposta</summary>
+                  <ul>
+                    {answer.evidence.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+            </article>
+          ))}
+          {!answers[asked] && (
+            <p className="coach-question-sent">{questions[asked]}</p>
+          )}
+          <p className="coach-progress" role="status">
+            {busy ? 'Analisando os dados da corrida…' : ''}
+          </p>
+          {error && (
+            <div role="alert">
+              <p>{error}</p>
+              <button className="button" onClick={() => void ask(asked)}>
+                Tentar novamente
+              </button>
             </div>
           )}
-          {asked && !busy && (
-            <button
-              className="button"
-              type="button"
-              onClick={() => {
-                const next = asked === questions.pace ? 'heart' : 'pace';
-                void ask(next, questions[next]);
-              }}
-            >
-              {asked === questions.pace ? questions.heart : questions.pace}
-            </button>
-          )}
+          {!busy &&
+            (Object.keys(questions) as (keyof typeof questions)[])
+              .filter((key) => key !== asked && !answers[key])
+              .map((key) => (
+                <button
+                  key={key}
+                  className="button"
+                  onClick={() => void ask(key)}
+                >
+                  {questions[key]}
+                </button>
+              ))}
         </div>
       </dialog>
     </section>
