@@ -2,11 +2,13 @@
 import { notifySuccess, notifyError } from '../../components/toast';
 import { useState, useRef } from 'react';
 import Link from 'next/link';
+import { Badge } from '../../components/ui';
 import { FileUp, RefreshCw } from 'lucide-react';
 interface ImportStatus {
   id: string;
   status: string;
   activityId: string | null;
+  createdAt: string;
   attempts: number;
   errorCode: string | null;
 }
@@ -18,8 +20,20 @@ const labels: Record<string, string> = {
   failed: 'Falhou',
   cancelled: 'Cancelada',
 };
-export function FitImport({ athleteId }: { athleteId: string }) {
-  const [items, setItems] = useState<ImportStatus[]>([]);
+const sentAt = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Sao_Paulo',
+});
+export function FitImport({
+  athleteId,
+  initialItems,
+}: {
+  athleteId: string;
+  initialItems: ImportStatus[] | null;
+}) {
+  const [items, setItems] = useState(initialItems);
+  const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const [filename, setFilename] = useState('');
@@ -130,37 +144,60 @@ export function FitImport({ athleteId }: { athleteId: string }) {
           </div>
         )}
       </form>
-      <details
+      <section
         className="fit-import-history"
-        open={items.length > 0 || undefined}
-        onToggle={(e) => {
-          if (e.currentTarget.open && !items.length)
-            void refresh().catch((error) => notifyError(error.message));
-        }}
+        aria-label="Histórico de importações"
       >
-        <summary>Histórico de importações</summary>
-        <button
-          className="button"
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            void refresh().catch((error) => notifyError(error.message))
-          }
-        >
-          <RefreshCw size={14} aria-hidden="true" /> Atualizar processamento
-        </button>
-        {items.length === 0 && (
-          <p className="muted small">Nenhuma importação na lista.</p>
-        )}
-        {items.length > 0 && (
-          <ul className="import-status-list">
+        <header>
+          <h3>Histórico de importações</h3>
+          <button
+            className="button"
+            type="button"
+            aria-label="Atualizar processamento"
+            title="Atualizar processamento"
+            disabled={busy || refreshing}
+            onClick={async () => {
+              setRefreshing(true);
+              try {
+                await refresh();
+              } catch (error) {
+                notifyError(
+                  error instanceof Error
+                    ? error.message
+                    : 'Falha ao atualizar o histórico.',
+                );
+              } finally {
+                setRefreshing(false);
+              }
+            }}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+          </button>
+        </header>
+        {items?.length ? (
+          <ul className="fit-history-list">
             {items.map((item) => (
               <li key={item.id}>
-                <span>
-                  {labels[item.status] ?? item.status} · {item.attempts}{' '}
-                  tentativa(s)
-                </span>
-                {item.errorCode && <code>{item.errorCode}</code>}
+                <div>
+                  <time dateTime={item.createdAt}>
+                    {sentAt.format(new Date(item.createdAt))}
+                  </time>
+                  {item.attempts > 1 && (
+                    <small>{item.attempts} tentativas</small>
+                  )}
+                  {item.errorCode && <small>Erro: {item.errorCode}</small>}
+                </div>
+                <Badge
+                  tone={
+                    item.status === 'processed'
+                      ? 'success'
+                      : item.status === 'failed'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                >
+                  {labels[item.status] ?? item.status}
+                </Badge>
                 {item.activityId && (
                   <Link href={`/atividades/${item.activityId}`}>
                     Ver atividade
@@ -169,8 +206,14 @@ export function FitImport({ athleteId }: { athleteId: string }) {
               </li>
             ))}
           </ul>
+        ) : (
+          <p className="muted small">
+            {items
+              ? 'Nenhum arquivo importado ainda.'
+              : 'Não foi possível carregar o histórico.'}
+          </p>
         )}
-      </details>
+      </section>
     </section>
   );
 }

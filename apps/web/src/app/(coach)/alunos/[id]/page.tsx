@@ -104,6 +104,12 @@ export default async function Profile({
     page: number;
     limit: number;
   } | null = activityResponse?.ok ? await activityResponse.json() : null;
+  const imports =
+    section === 'importacoes'
+      ? await serverApi(
+          `/athletes/${encodeURIComponent(id)}/fit-imports`,
+        ).catch(() => null)
+      : null;
   const recent = result?.items ?? null;
   return (
     <main className="main-content athlete-profile" id="dashboard" tabIndex={-1}>
@@ -244,7 +250,11 @@ export default async function Profile({
         )}
         {section === 'importacoes' && canImportFit && (
           <Card title="Importações FIT">
-            <FitImport athleteId={athlete.id} />
+            <FitImport
+              key={athlete.id}
+              athleteId={athlete.id}
+              initialItems={imports?.ok ? await imports.json() : null}
+            />
           </Card>
         )}
         {section === 'conexao' && (
