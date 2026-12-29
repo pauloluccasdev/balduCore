@@ -94,14 +94,6 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
           new Date(Date.now() + Math.floor(Math.random() * 1000000000)),
         ),
       });
-    await page
-      .getByLabel(
-        'Confirmo que este arquivo contém apenas dados sintéticos de teste.',
-      )
-      .check();
-    await page
-      .getByRole('button', { name: 'Importar FIT de teste', exact: true })
-      .click();
     await expect(
       page.getByRole('status').filter({ hasText: 'FIT recebido.' }),
     ).toBeVisible();

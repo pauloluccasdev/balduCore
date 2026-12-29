@@ -4241,7 +4241,6 @@ td {
 .assistant-demo > button { justify-self: start; }
 
 .fit-import .form-hint { overflow-wrap: anywhere; }
-.fit-import-confirm { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .fit-import-history { margin-top: 24px; }
 .fit-import-history header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .fit-import-history h3 { margin: 0; font-size: 15px; }

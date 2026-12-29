@@ -37,8 +37,6 @@ export function FitImport({
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const [filename, setFilename] = useState('');
-  const [confirmed, setConfirmed] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
   async function refresh() {
     const response = await fetch(`/api/athletes/${athleteId}/fit-imports`, {
       cache: 'no-store',
@@ -49,13 +47,11 @@ export function FitImport({
       );
     setItems(await response.json());
   }
-  async function upload(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function upload(file: File) {
+    setFilename(file.name);
     setBusy(true);
     try {
-      const data = new FormData(event.currentTarget);
-      const file = data.get('file');
-      if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024)
+      if (!file.size || file.size > 5 * 1024 * 1024)
         throw new Error('Selecione um FIT de teste de até 5 MiB.');
       const session = await fetch('/api/auth/session', { cache: 'no-store' });
       if (!session.ok) throw new Error('Entre novamente para importar.');
@@ -73,15 +69,13 @@ export function FitImport({
       if (!response.ok)
         throw new Error(result.message ?? 'Falha na importação.');
       notifySuccess('FIT recebido. Acompanhe o processamento na lista.');
-      form.current?.reset();
-      setFilename('');
-      setConfirmed(false);
       await refresh();
     } catch (error) {
       notifyError(
         error instanceof Error ? error.message : 'Falha na importação.',
       );
     } finally {
+      setFilename('');
       setBusy(false);
     }
   }
@@ -90,60 +84,40 @@ export function FitImport({
       className="fit-import"
       aria-label="Importação de atividade de teste"
     >
-      <form ref={form} onSubmit={upload}>
-        <input
-          hidden
-          ref={picker}
-          aria-label="Arquivo FIT de teste"
-          type="file"
-          name="file"
-          accept=".fit"
-          disabled={busy}
-          onChange={(event) => {
-            setFilename(event.target.files?.[0]?.name ?? '');
-            setConfirmed(false);
-          }}
-        />
-        <div className="workout-import-bar">
-          <span className="workout-import-symbol" aria-hidden="true">
-            <FileUp size={22} />
-          </span>
-          <div className="workout-import-copy">
-            <h3>Importar atividade de teste</h3>
-            <p className="form-hint">
-              {filename || 'Arquivo FIT com dados sintéticos · até 5 MiB'}
-            </p>
-          </div>
-          <button
-            className="button"
-            type="button"
-            disabled={busy}
-            onClick={() => picker.current?.click()}
-          >
-            {filename ? 'Trocar arquivo' : 'Escolher arquivo'}
-          </button>
+      <input
+        hidden
+        ref={picker}
+        aria-label="Arquivo FIT de teste"
+        type="file"
+        name="file"
+        accept=".fit"
+        disabled={busy}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) void upload(file);
+        }}
+      />
+      <div className="workout-import-bar">
+        <span className="workout-import-symbol" aria-hidden="true">
+          <FileUp size={22} />
+        </span>
+        <div className="workout-import-copy">
+          <h3>Importar atividade de teste</h3>
+          <p className="form-hint">
+            {filename || 'Arquivo FIT com dados sintéticos · até 5 MiB'}
+          </p>
         </div>
-        {filename && (
-          <div className="fit-import-confirm">
-            <label className="consent-check">
-              <input
-                type="checkbox"
-                required
-                checked={confirmed}
-                disabled={busy}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />
-              Confirmo que este arquivo contém apenas dados sintéticos de teste.
-            </label>
-            <button
-              className="button primary-button"
-              disabled={busy || !confirmed}
-            >
-              {busy ? 'Validando FIT…' : 'Importar FIT de teste'}
-            </button>
-          </div>
-        )}
-      </form>
+        <button
+          className="button"
+          type="button"
+          disabled={busy}
+          onClick={() => picker.current?.click()}
+        >
+          {busy ? 'Importando…' : 'Importar FIT de teste'}
+        </button>
+      </div>
+
       <section
         className="fit-import-history"
         aria-label="Histórico de importações"

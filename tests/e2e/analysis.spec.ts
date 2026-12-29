@@ -87,14 +87,6 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
           { detailed: true },
         ),
       });
-    await page
-      .getByLabel(
-        'Confirmo que este arquivo contém apenas dados sintéticos de teste.',
-      )
-      .check();
-    await page
-      .getByRole('button', { name: 'Importar FIT de teste', exact: true })
-      .click();
     await expect(
       page.getByRole('status').filter({ hasText: 'FIT recebido.' }),
     ).toBeVisible();
