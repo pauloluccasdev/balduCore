@@ -56,7 +56,16 @@ export async function askDemo(
           : 'As amostras de frequência cardíaca aumentaram ao longo das três voltas.';
     return { provider: 'Simulado', answer, evidence };
   }
-  if (mode !== 'openai' || !env.OPENAI_API_KEY || !env.OPENAI_MODEL)
+  return askOpenAI(questions[question], evidence, env, send);
+}
+
+export async function askOpenAI(
+  question: string,
+  evidence: string[],
+  env: NodeJS.ProcessEnv,
+  send = fetch,
+) {
+  if (env.AI_PROVIDER !== 'openai' || !env.OPENAI_API_KEY || !env.OPENAI_MODEL)
     throw new ServiceUnavailableException(
       'Confira a configuração de IA no backend.',
     );
@@ -74,8 +83,8 @@ export async function askDemo(
         store: false,
         max_output_tokens: 512,
         instructions:
-          'Responda em português, em até duas frases, à pergunta do treinador sobre uma corrida fictícia. Use somente as evidências. Indique quais voltas sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
-        input: JSON.stringify({ question: questions[question], evidence }),
+          'Responda em português, em até duas frases, à pergunta do treinador sobre uma atividade esportiva de teste. Use somente as evidências. Indique quais voltas sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
+        input: JSON.stringify({ question, evidence }),
       }),
     });
     if (!response.ok) {

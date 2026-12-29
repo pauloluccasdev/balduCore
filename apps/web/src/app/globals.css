@@ -4364,3 +4364,10 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 .coach-chat-footer .coach-composer { margin: 0; background: var(--surface-raised); }
 .coach-composer input:focus-visible { outline: 0; box-shadow: none; }
 .coach-composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.assistant-modes, .assistant-plan fieldset { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.assistant-plan { display: grid; gap: 18px; }
+.assistant-plan fieldset label { display: inline-flex; align-items: center; gap: 8px; padding: 6px; }
+.assistant-plan input[type=checkbox] { width: 18px; height: 18px; }
+.assistant-plan > button { justify-self: start; }
+.assistant-plan td input[type=number] { width: 6rem; }
