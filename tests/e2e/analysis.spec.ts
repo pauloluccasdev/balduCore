@@ -76,6 +76,7 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
+    await page.getByRole('link', { name: 'Importações FIT', exact: true }).click();
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
       .setInputFiles({
