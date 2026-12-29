@@ -438,8 +438,11 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </MetricCard>
           )}
         </section>
+        {process.env.NODE_ENV === 'development' && (
+          <AssistantDemo key={activity.id} activityId={activity.id} />
+        )}
         <Card
-          title="Resumo da análise"
+          title="Dados para análise"
           className="analysis-summary"
           aside={
             <div className="analysis-status-actions">
@@ -454,13 +457,21 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </div>
           }
         >
-          {result?.summary ? (
-            <p className="muted small">
-              {result.summary.replace(
-                /splits recebidos/g,
-                'voltas registradas',
-              )}
-            </p>
+          {result ? (
+            <dl className="analysis-counts">
+              <div>
+                <dt>Amostras registradas</dt>
+                <dd>{result.sampleCount}</dd>
+              </div>
+              <div>
+                <dt>Voltas registradas</dt>
+                <dd>{result.splitCount}</dd>
+              </div>
+              <div>
+                <dt>Eventos identificados</dt>
+                <dd>{result.eventCount}</dd>
+              </div>
+            </dl>
           ) : !hasSegments &&
             detailState === 'idle' &&
             initial.activity.source !== 'garmin_personal' ? (
@@ -469,29 +480,6 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </p>
           ) : null}
           <div className="analysis-toolbar">
-            {hasCharts && (
-              <label>
-                Eixo dos gráficos
-                <Select
-                  aria-label="Eixo dos gráficos"
-                  value={workspace.series.axis}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const axis = event.target.value as 'time' | 'distance';
-                    setAnchor(null);
-                    void action(() => reload(axis));
-                  }}
-                >
-                  <option value="time">Tempo decorrido</option>
-                  <option
-                    value="distance"
-                    disabled={!workspace.series.distanceAxisAvailable}
-                  >
-                    Distância acumulada
-                  </option>
-                </Select>
-              </label>
-            )}
             {['not_requested', 'failed', 'cancelled'].includes(
               workspace.analysis.status,
             ) && (
@@ -521,11 +509,31 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </p>
           )}
         </Card>
-        {process.env.NODE_ENV === 'development' && (
-          <AssistantDemo key={activity.id} activityId={activity.id} />
-        )}
         {hasCharts && (
           <div id="activity-charts" tabIndex={-1}>
+            <div className="analysis-toolbar chart-axis">
+              <label>
+                Eixo dos gráficos
+                <Select
+                  aria-label="Eixo dos gráficos"
+                  value={workspace.series.axis}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const axis = event.target.value as 'time' | 'distance';
+                    setAnchor(null);
+                    void action(() => reload(axis));
+                  }}
+                >
+                  <option value="time">Tempo decorrido</option>
+                  <option
+                    value="distance"
+                    disabled={!workspace.series.distanceAxisAvailable}
+                  >
+                    Distância acumulada
+                  </option>
+                </Select>
+              </label>
+            </div>
             <Charts workspace={workspace} range={range} onPoint={point} />
           </div>
         )}

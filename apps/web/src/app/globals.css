@@ -4255,3 +4255,24 @@ td {
   .fit-history-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .fit-history-list a { grid-column: 1 / -1; justify-self: start; }
 }
+
+.coach-assistant {
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(115deg, var(--accent-soft), transparent 60%), var(--surface);
+}
+.coach-assistant header, .coach-questions, .analysis-counts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.coach-assistant header { color: var(--accent); }
+.coach-assistant header h2 { font-size: 1rem; font-weight: 600; }
+.coach-assistant > p { font-size: clamp(1.2rem, 2vw, 1.6rem); margin: 12px 0 4px; font-weight: 600; }
+.coach-answer { padding: 16px; border-inline-start: 3px solid var(--accent); background: var(--surface); display: grid; gap: 8px; }
+.analysis-counts { gap: 16px 36px; }
+.analysis-counts dt { font-size: .85rem; color: var(--muted); }
+.analysis-counts dd { font-size: 1.4rem; font-weight: 600; }
+.chart-axis { margin-bottom: 12px; justify-content: flex-end; }
