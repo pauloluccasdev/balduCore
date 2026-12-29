@@ -4345,3 +4345,16 @@ td {
 .coach-resume strong, .coach-resume small { display: block; }
 .coach-resume strong { color: var(--text); }
 .coach-resume small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.coach-panel { padding: 0; overflow: hidden; }
+.coach-panel-content > header { gap: 10px; }
+.coach-panel-content > header h2 { color: var(--text); line-height: 1.35; }
+.coach-panel-content > header button { padding: 0; min-width: 36px; width: 36px; height: 36px; border-radius: 50%; }
+.coach-thread { min-height: 0; gap: 26px; }
+.coach-question-sent { max-width: 88%; border-radius: 16px 16px 4px 16px; }
+.coach-thread .coach-answer { background: transparent; margin: 0; padding: 4px 6px; line-height: 1.55; }
+.coach-thread .coach-notice { padding: 12px 14px; border-inline-start: 2px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--surface-raised); }
+.coach-notice strong { color: var(--accent); }
+.coach-chat-footer .coach-composer { margin: 0; background: var(--surface-raised); }
+.coach-composer input:focus-visible { outline: 0; box-shadow: none; }
+.coach-composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }

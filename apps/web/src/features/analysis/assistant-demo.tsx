@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ChevronRight,
   MessageCircle,
+  CircleAlert,
 } from 'lucide-react';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
@@ -25,7 +26,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
     reply?: Reply;
     error?: string;
     topic?: Topic;
-    help?: boolean;
+    help?: string;
   };
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -45,13 +46,19 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
-    const pace = /ritmo|pace|lent|rapi|volta/.test(text);
+    const pace = /\b(ritmo|pace|parciais|voltas?)\b/.test(text);
+    const cadence = /cadencia|passos por minuto|rpm/.test(text);
     const heart = /cardiac|coracao|batimento|frequencia|\bfc\b|bpm/.test(text);
-    if (heart === pace) {
+    if (cadence || heart === pace) {
       openChat();
       setTurns((previous) => [
         ...previous,
-        { message: draft.trim(), help: true },
+        {
+          message: draft.trim(),
+          help: cadence
+            ? 'Esta corrida de exemplo não tem dados de cadência. Você pode consultar o ritmo ou a frequência cardíaca.'
+            : 'Qual dado você quer consultar: ritmo das voltas ou frequência cardíaca?',
+        },
       ]);
       setDraft('');
       return;
@@ -202,8 +209,13 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
       >
         <div className="coach-panel-content">
           <header>
-            <Sparkles size={20} aria-hidden="true" />
-            <h2>Assistente do treinador</h2>
+            <span className="coach-emblem">
+              <Sparkles size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h2>Assistente do treinador</h2>
+              <small className="muted">Corrida fictícia · 3 km</small>
+            </div>
             <button
               autoFocus
               className="button"
@@ -223,10 +235,20 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
             {turns.map((turn, i) => (
               <article className="coach-turn" key={i}>
                 <p className="coach-question-sent">{turn.message}</p>
-                <div className="coach-answer">
+                <div
+                  className={
+                    turn.error ? 'coach-answer coach-notice' : 'coach-answer'
+                  }
+                >
                   <strong>
-                    <Sparkles size={14} aria-hidden="true" />{' '}
-                    {turn.reply?.provider ?? 'Assistente'}
+                    {turn.error ? (
+                      <CircleAlert size={15} aria-hidden="true" />
+                    ) : (
+                      <Sparkles size={15} aria-hidden="true" />
+                    )}{' '}
+                    {turn.error
+                      ? 'Consulta indisponível'
+                      : (turn.reply?.provider ?? 'Assistente')}
                   </strong>
                   {turn.reply ? (
                     <>
@@ -243,19 +265,20 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
                   ) : turn.error ? (
                     <>
                       <p>{turn.error}</p>
-                      <button
-                        className="button"
-                        disabled={busy}
-                        onClick={() => void ask(turn.topic!, turn.message, i)}
-                      >
-                        Tentar novamente
-                      </button>
+                      {!/créditos disponíveis|aguarde um minuto/i.test(
+                        turn.error,
+                      ) && (
+                        <button
+                          className="button"
+                          disabled={busy}
+                          onClick={() => void ask(turn.topic!, turn.message, i)}
+                        >
+                          Tentar novamente
+                        </button>
+                      )}
                     </>
                   ) : turn.help ? (
-                    <p>
-                      Posso consultar o ritmo das voltas ou a frequência
-                      cardíaca. Qual dos dois você quer analisar?
-                    </p>
+                    <p>{turn.help}</p>
                   ) : (
                     <p role="status">Consultando os dados da corrida…</p>
                   )}
@@ -263,10 +286,7 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
               </article>
             ))}
           </div>
-          <footer className="coach-chat-footer">
-            <small className="muted">Corrida fictícia · 3 km</small>
-            {composer(true)}
-          </footer>
+          <footer className="coach-chat-footer">{composer(true)}</footer>
         </div>
       </dialog>
     </section>
