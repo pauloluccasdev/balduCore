@@ -4138,14 +4138,6 @@ td {
 .agenda-detail { margin-top:12px; }
 .agenda-detail header { justify-content:space-between; margin-bottom:12px; }
 .agenda-detail ol { list-style:decimal; padding-inline-start:24px; }
-.garmin-week-days {
-  grid-template-columns: repeat(7, minmax(136px, 1fr));
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-}
-.garmin-week-days > li { scroll-snap-align: start; }
 .agenda-entry strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -4157,7 +4149,11 @@ td {
   .agenda-entry { padding: 7px; }
   .agenda-entry strong { font-size: 13px; line-height: 1.4; }
 }
+@container weekly-agenda (max-width: 779px) {
+  .garmin-week-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @container weekly-agenda (max-width: 519px) {
+  .garmin-week-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .garmin-week-nav strong { flex: 1 1 12rem; }
   .agenda-detail header { align-items: flex-start; flex-wrap: wrap; }
 }
