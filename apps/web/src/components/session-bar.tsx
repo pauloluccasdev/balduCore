@@ -12,6 +12,7 @@ export function SessionBar({ name }: { name: string }) {
   const [area, id, child] = pathname.split('/').filter(Boolean);
   const areas: Record<string, string> = {
     alunos: 'Alunos',
+    assistente: 'Assistente IA',
     atividades: 'Atividades',
     'analise-esportiva': 'Análise esportiva',
     monitoramento: 'Central de monitoramento',

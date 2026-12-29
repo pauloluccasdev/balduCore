@@ -4371,3 +4371,19 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 .assistant-plan input[type=checkbox] { width: 18px; height: 18px; }
 .assistant-plan > button { justify-self: start; }
 .assistant-plan td input[type=number] { width: 6rem; }
+
+.assistant-stack { display: grid; gap: 16px; }
+.assistant-stack > * { min-width: 0; }
+.assistant-stack .assistant-query {
+  grid-template-columns: minmax(14rem, 25rem) minmax(10rem, 14rem) auto;
+  justify-content: start;
+  margin-bottom: 0;
+}
+@media (max-width: 850px) {
+  .assistant-stack .assistant-query { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .assistant-query button { justify-self: start; }
+}
+@media (max-width: 600px) {
+  .assistant-stack .assistant-query { grid-template-columns: minmax(0, 1fr); }
+  .assistant-query button { justify-self: stretch; }
+}

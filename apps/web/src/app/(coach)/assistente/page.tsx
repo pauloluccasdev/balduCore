@@ -42,7 +42,7 @@ export default async function Assistant({
       ? params.dia
       : today;
   return (
-    <main className="main-content" id="dashboard">
+    <main className="main-content" id="dashboard" tabIndex={-1}>
       <header className="page-header">
         <div>
           <h1>Assistente IA</h1>
@@ -52,64 +52,75 @@ export default async function Assistant({
           </p>
         </div>
       </header>
-      <nav className="assistant-modes" aria-label="Ferramentas do treinador">
+      <nav className="athlete-sections" aria-label="Ferramentas do treinador">
         <Link
-          className={'button ' + (!group ? 'primary-button' : '')}
+          scroll={false}
           aria-current={!group ? 'page' : undefined}
           href="/assistente"
         >
           Investigar treino
         </Link>
         <Link
-          className={'button ' + (group ? 'primary-button' : '')}
+          scroll={false}
           aria-current={group ? 'page' : undefined}
           href="/assistente?modo=grupo"
         >
-          Preparar semana de um grupo
+          Planejar semana do grupo
         </Link>
       </nav>
-      {!athletes.length ? (
-        <Card title="Alunos ativos">
-          <p>Os alunos com vínculo ativo aparecerão aqui.</p>
-        </Card>
-      ) : group ? (
-        <GroupWeek athletes={athletes} today={today} />
-      ) : (
-        <>
-          <Card title="Investigar treino">
-            <form className="athlete-filters" action="/assistente">
-              <label>
-                Aluno
-                <Select name="aluno" required defaultValue={athlete?.id ?? ''}>
-                  <option value="">Selecione o aluno</option>
-                  {athletes.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label>
-                Semana que contém
-                <DateInput
-                  name="dia"
-                  aria-label="Dia da semana analisada"
-                  defaultValue={day}
-                  required
-                />
-              </label>
-              <button className="button primary-button">Analisar semana</button>
-            </form>
+      <div className="assistant-stack">
+        {!athletes.length ? (
+          <Card title="Alunos ativos">
+            <p>Os alunos com vínculo ativo aparecerão aqui.</p>
           </Card>
-          {athlete && (
-            <Investigation
-              athlete={athlete}
-              day={day}
-              selected={params.treino}
-            />
-          )}
-        </>
-      )}
+        ) : group ? (
+          <GroupWeek athletes={athletes} today={today} />
+        ) : (
+          <>
+            <Card title="Aluno e período">
+              <form
+                className="athlete-filters assistant-query"
+                action="/assistente"
+              >
+                <label>
+                  Aluno
+                  <Select
+                    name="aluno"
+                    required
+                    defaultValue={athlete?.id ?? ''}
+                  >
+                    <option value="">Selecione o aluno</option>
+                    {athletes.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label>
+                  Data de referência
+                  <DateInput
+                    name="dia"
+                    aria-label="Dia da semana analisada"
+                    defaultValue={day}
+                    required
+                  />
+                </label>
+                <button className="button primary-button">
+                  Analisar semana
+                </button>
+              </form>
+            </Card>
+            {athlete && (
+              <Investigation
+                athlete={athlete}
+                day={day}
+                selected={params.treino}
+              />
+            )}
+          </>
+        )}
+      </div>
     </main>
   );
 }
