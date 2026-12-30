@@ -1,10 +1,8 @@
-import Link from 'next/link';
 import type { ActivityList } from '../../../features/activities/types';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { Card } from '../../../components/ui';
 import { Select } from '../../../components/select';
 import { DateInput } from '../../../components/date-input';
-import { GroupWeek } from '../../../features/assistant/group-week';
 import { Investigation } from '../../../features/assistant/investigation';
 import type { Athlete } from '../../../features/athletes/types';
 
@@ -12,7 +10,6 @@ export default async function Assistant({
   searchParams,
 }: {
   searchParams: Promise<{
-    modo?: string;
     aluno?: string;
     dia?: string;
     treino?: string;
@@ -20,7 +17,6 @@ export default async function Assistant({
 }) {
   await requireCoach();
   const params = await searchParams;
-  const group = params.modo === 'grupo';
   const athletes: Pick<Athlete, 'id' | 'name'>[] = [];
   for (let page = 1; ; page++) {
     const response = await serverApi(
@@ -32,7 +28,7 @@ export default async function Assistant({
     if (!data.items.length || athletes.length >= data.total) break;
   }
   let latest: ActivityList['items'][number] | undefined;
-  if (!group && athletes.length && !params.aluno && !params.dia) {
+  if (athletes.length && !params.aluno && !params.dia) {
     const response = await serverApi('/activities?limit=1');
     if (response.ok)
       latest = ((await response.json()) as ActivityList).items[0];
@@ -65,29 +61,11 @@ export default async function Assistant({
           </p>
         </div>
       </header>
-      <nav className="athlete-sections" aria-label="Ferramentas do treinador">
-        <Link
-          scroll={false}
-          aria-current={!group ? 'page' : undefined}
-          href="/assistente"
-        >
-          Painel do aluno
-        </Link>
-        <Link
-          scroll={false}
-          aria-current={group ? 'page' : undefined}
-          href="/assistente?modo=grupo"
-        >
-          Planejar semana do grupo
-        </Link>
-      </nav>
       <div className="assistant-stack">
         {!athletes.length ? (
           <Card title="Alunos ativos">
             <p>Os alunos com vínculo ativo aparecerão aqui.</p>
           </Card>
-        ) : group ? (
-          <GroupWeek athletes={athletes} today={today} />
         ) : (
           <>
             <Card title="Acompanhamento">
