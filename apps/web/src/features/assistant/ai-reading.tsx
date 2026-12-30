@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { notifyError } from '../../components/toast';
 import { Card } from '../../components/ui';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
@@ -18,7 +19,6 @@ export function AIReading({
     answer: string;
     evidence: string[];
   } | null>(null);
-  const [error, setError] = useState('');
   return (
     <Card title="Investigar com IA">
       <p className="muted small">{activityLabel}</p>
@@ -30,7 +30,6 @@ export function AIReading({
               e.preventDefault();
               if (busy) return;
               setBusy(true);
-              setError('');
               setReply(null);
               try {
                 setReply(
@@ -41,7 +40,7 @@ export function AIReading({
                   ),
                 );
               } catch (err) {
-                setError(
+                notifyError(
                   err instanceof Error ? err.message : 'Falha na consulta.',
                 );
               } finally {
@@ -57,7 +56,6 @@ export function AIReading({
                 onChange={(e) => {
                   setTopic(e.target.value);
                   setReply(null);
-                  setError('');
                 }}
               >
                 <option value="effort">
@@ -75,7 +73,6 @@ export function AIReading({
               {busy ? 'Consultando a OpenAI…' : 'Consultar a OpenAI'}
             </button>
           </form>
-          {error && <p role="alert">{error}</p>}
           {reply && (
             <div className="coach-answer" role="status">
               <strong>OpenAI</strong>
