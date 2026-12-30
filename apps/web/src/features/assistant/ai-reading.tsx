@@ -1,14 +1,17 @@
 'use client';
 import { useState } from 'react';
 import { notifyError } from '../../components/toast';
+import { Card } from '../../components/ui';
 import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
 export function AIReading({
   activityId,
   eligible,
+  activityLabel,
 }: {
   activityId: string;
   eligible: boolean;
+  activityLabel: string;
 }) {
   const [topic, setTopic] = useState('effort');
   const [busy, setBusy] = useState(false);
@@ -17,7 +20,8 @@ export function AIReading({
     evidence: string[];
   } | null>(null);
   return (
-    <div className="assistant-consult">
+    <Card title="Investigar com IA">
+      <p className="muted small">{activityLabel}</p>
       {eligible ? (
         <>
           <form
@@ -45,7 +49,7 @@ export function AIReading({
             }}
           >
             <label>
-              Pergunta sobre o treino de teste
+              Pergunta sobre a atividade de teste
               <Select
                 value={topic}
                 disabled={busy}
@@ -90,6 +94,6 @@ export function AIReading({
           etapa, a consulta à OpenAI está habilitada para atividades de teste.
         </p>
       )}
-    </div>
+    </Card>
   );
 }
