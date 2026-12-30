@@ -4394,3 +4394,7 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 .athlete-board .athlete-filters { grid-template-columns: minmax(0,1fr); margin-bottom: 0; }
 .athlete-board .athlete-filters button { justify-self: start; }
 @media(max-width: 850px) { .athlete-board { grid-template-columns: minmax(0,1fr); } }
+
+.assistant-consult, .athlete-board .assistant-reading { margin-block: 16px; }
+.assistant-consult .athlete-filters { max-width: 36rem; }
+.athlete-board .assistant-reading summary { cursor: pointer; }

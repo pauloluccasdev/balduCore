@@ -91,6 +91,74 @@ export async function Investigation({
   );
   return (
     <div className="athlete-board">
+      <Card className="board-wide" title="Investigar treino">
+        <div className="assistant-modes">
+          {rows.map((a) => (
+            <Link
+              key={a.id}
+              aria-current={a.id === active.id ? 'true' : undefined}
+              scroll={false}
+              className={
+                'button ' + (a.id === active.id ? 'primary-button' : '')
+              }
+              href={
+                '/assistente?' +
+                new URLSearchParams({
+                  aluno: athlete.id,
+                  dia: day,
+                  treino: a.id,
+                })
+              }
+            >
+              {a.name || sports[a.sport]} ·{' '}
+              {new Date(a.startedAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}
+            </Link>
+          ))}
+        </div>
+        {process.env.NODE_ENV === 'development' && (
+          <AIReading
+            key={active.id}
+            activityId={active.id}
+            eligible={
+              !!ws?.activity.isSynthetic &&
+              ['manual_fit', 'garmin_mock'].includes(active.source)
+            }
+          />
+        )}
+        <details className="assistant-reading">
+          <summary>Em qual volta o ritmo mudou?</summary>
+          {slowest && fastest && measured.length > 1 ? (
+            <p>
+              Entre as {measured.length} voltas exibidas com tempo ativo e
+              distância,{' '}
+              {slowest.pace === fastest.pace ? (
+                'o ritmo calculado foi igual.'
+              ) : (
+                <>
+                  a mais lenta foi a volta {slowest.ordinal + 1} (
+                  {formatPace(slowest.pace)}) e a mais rápida foi a volta{' '}
+                  {fastest.ordinal + 1} ({formatPace(fastest.pace)}).{' '}
+                  {slowest.hr !== null && (
+                    <>A FC média na volta mais lenta foi {slowest.hr} bpm.</>
+                  )}
+                </>
+              )}
+            </p>
+          ) : (
+            <p>
+              São necessárias pelo menos duas voltas com distância e tempo
+              ativo.
+            </p>
+          )}
+        </details>
+        <Link className="button" href={'/analise-esportiva/' + active.id}>
+          Abrir gráficos e evidências
+        </Link>
+      </Card>
       <Card
         className="board-wide board-summary"
         title={'Semana de ' + athlete.name}
@@ -121,147 +189,6 @@ export async function Investigation({
             </dd>
           </div>
         </dl>
-        <ol className="week-strip" aria-label="Sessões da modalidade por dia">
-          {Array.from({ length: 7 }, (_, offset) => {
-            const date = shiftDay(start, offset);
-            const count = peers.filter(
-              (a) =>
-                new Intl.DateTimeFormat('sv-SE', {
-                  timeZone: 'America/Sao_Paulo',
-                }).format(new Date(a.startedAt)) === date,
-            ).length;
-            return (
-              <li key={date} data-active={count > 0}>
-                <span>
-                  {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][offset]}
-                </span>
-                <strong>{count}</strong>
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
-      <Card title="Treinos da semana">
-        <div className="assistant-modes">
-          {rows.map((a) => (
-            <Link
-              key={a.id}
-              className={
-                'button ' + (a.id === active.id ? 'primary-button' : '')
-              }
-              href={
-                '/assistente?' +
-                new URLSearchParams({
-                  aluno: athlete.id,
-                  dia: day,
-                  treino: a.id,
-                })
-              }
-            >
-              {a.name || sports[a.sport]} ·{' '}
-              {new Date(a.startedAt).toLocaleString('pt-BR', {
-                timeZone: 'America/Sao_Paulo',
-                dateStyle: 'short',
-                timeStyle: 'short',
-              })}
-            </Link>
-          ))}
-        </div>
-      </Card>
-      {process.env.NODE_ENV === 'development' && (
-        <AIReading
-          key={active.id}
-          activityId={active.id}
-          activityLabel={
-            (active.name || sports[active.sport]) +
-            ' · ' +
-            new Date(active.startedAt).toLocaleString('pt-BR', {
-              timeZone: 'America/Sao_Paulo',
-              dateStyle: 'short',
-              timeStyle: 'short',
-            })
-          }
-          eligible={
-            !!ws?.activity.isSynthetic &&
-            ['manual_fit', 'garmin_mock'].includes(active.source)
-          }
-        />
-      )}
-      <Card className="board-wide" title={active.name || sports[active.sport]}>
-        <p>
-          {active.name || sports[active.sport]} ·{' '}
-          {formatNumber(active.distanceMeters, ' km', 1000)} ·{' '}
-          {duration(active.durationSeconds)}
-        </p>
-        <p>
-          FC média: {formatNumber(active.avgHeartRateBpm, ' bpm')} · Cadência
-          média: {formatNumber(active.avgCadenceRpm, ' ciclos/min')}
-        </p>
-        <details className="assistant-reading">
-          <summary>Em qual volta o ritmo mudou?</summary>
-          {slowest && fastest && measured.length > 1 ? (
-            <p>
-              Entre as {measured.length} voltas exibidas com tempo ativo e
-              distância,{' '}
-              {slowest.pace === fastest.pace ? (
-                'o ritmo calculado foi igual.'
-              ) : (
-                <>
-                  a mais lenta foi a volta {slowest.ordinal + 1} (
-                  {formatPace(slowest.pace)}) e a mais rápida foi a volta{' '}
-                  {fastest.ordinal + 1} ({formatPace(fastest.pace)}).{' '}
-                  {slowest.hr !== null && (
-                    <>A FC média na volta mais lenta foi {slowest.hr} bpm.</>
-                  )}
-                </>
-              )}
-            </p>
-          ) : (
-            <p>
-              São necessárias pelo menos duas voltas com distância e tempo
-              ativo.
-            </p>
-          )}
-        </details>
-        {ws?.splits.items.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Volta</th>
-                  <th>Distância</th>
-                  <th>Ritmo pelo tempo ativo</th>
-                  <th>FC média</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ws.splits.items.map((s) => (
-                  <tr key={s.ordinal}>
-                    <td>{s.ordinal + 1}</td>
-                    <td>{formatNumber(s.distanceMeters, ' m')}</td>
-                    <td>
-                      {formatPace(
-                        s.distanceMeters && s.timerSeconds
-                          ? (s.timerSeconds * 1000) / s.distanceMeters
-                          : null,
-                      )}
-                    </td>
-                    <td>{formatNumber(s.avgHeartRateBpm, ' bpm')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="muted">
-            {ws
-              ? 'Sem voltas registradas para comparar.'
-              : 'Falha ao carregar as voltas.'}
-          </p>
-        )}
-        <Link className="button" href={'/analise-esportiva/' + active.id}>
-          Abrir gráficos e evidências
-        </Link>
       </Card>
       <CalendarContext
         athleteId={athlete.id}
