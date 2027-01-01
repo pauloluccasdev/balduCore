@@ -1,9 +1,30 @@
 'use client';
-import { useState } from 'react';
-import { notifyError } from '../../components/toast';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { Card } from '../../components/ui';
-import { Select } from '../../components/select';
 import { mutate } from '../../lib/client-api';
+
+const questions = {
+  pace: 'Como variou o ritmo?',
+  effort: 'Como variou o esforço?',
+  recovery: 'Quais dados faltam para avaliar a recuperação?',
+};
+type Topic = keyof typeof questions;
+type Turn = {
+  message: string;
+  answer?: string;
+  evidence?: string[];
+  error?: string;
+};
+function identify(text: string): Topic | undefined {
+  const value = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (/recuper|sono|estresse/.test(value)) return 'recovery';
+  if (/ritmo|pace|volta/.test(value)) return 'pace';
+  if (/esforco|cardiac|intensidade|\bfc\b/.test(value)) return 'effort';
+}
 export function AIReading({
   activityId,
   eligible,
@@ -13,85 +34,124 @@ export function AIReading({
   eligible: boolean;
   activityLabel: string;
 }) {
-  const [topic, setTopic] = useState('effort');
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const history = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (history.current)
+      history.current.scrollTop = history.current.scrollHeight;
+  }, [turns]);
+  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<{
-    answer: string;
-    evidence: string[];
-  } | null>(null);
+  async function send(message: string) {
+    if (busy || !message.trim()) return;
+    const topic = identify(message);
+    setDraft('');
+    if (!topic) {
+      setTurns((t) => [
+        ...t,
+        {
+          message,
+          answer:
+            'Neste piloto, escolha uma pergunta sobre ritmo, esforço ou recuperação.',
+        },
+      ]);
+      return;
+    }
+    setTurns((t) => [...t, { message }]);
+    setBusy(true);
+    try {
+      const reply: { answer: string; evidence: string[] } = await mutate(
+        '/activities/' + activityId + '/analysis/assistant-review',
+        'POST',
+        { topic },
+      );
+      setTurns((t) => [...t.slice(0, -1), { message, ...reply }]);
+    } catch (err) {
+      setTurns((t) => [
+        ...t.slice(0, -1),
+        {
+          message,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível consultar o assistente.',
+        },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <Card title="Investigar com IA">
-      <p className="muted small">{activityLabel}</p>
+    <Card title="Conversa sobre o treino" className="activity-conversation">
+      <p className="muted">{activityLabel}</p>
       {eligible ? (
         <>
+          <div
+            ref={history}
+            className="chat-history"
+            role="log"
+            aria-label="Conversa"
+          >
+            {turns.map((t, i) => (
+              <div key={i}>
+                <p className="coach-question">{t.message}</p>
+                {t.error ? (
+                  <p role="alert">{t.error}</p>
+                ) : (
+                  <p>{t.answer ?? 'Consultando o assistente…'}</p>
+                )}
+                {t.evidence && (
+                  <details>
+                    <summary>Consultar evidências</summary>
+                    <ul>
+                      {t.evidence.map((e) => (
+                        <li key={e}>{e}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="chat-suggestions">
+            {Object.values(questions).map((q) => (
+              <button
+                className="button"
+                disabled={busy}
+                key={q}
+                onClick={() => void send(q)}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
           <form
-            className="athlete-filters"
-            onSubmit={async (e) => {
+            className="chat-compose"
+            onSubmit={(e) => {
               e.preventDefault();
-              if (busy) return;
-              setBusy(true);
-              setReply(null);
-              try {
-                setReply(
-                  await mutate(
-                    '/activities/' + activityId + '/analysis/assistant-review',
-                    'POST',
-                    { topic },
-                  ),
-                );
-              } catch (err) {
-                notifyError(
-                  err instanceof Error ? err.message : 'Falha na consulta.',
-                );
-              } finally {
-                setBusy(false);
-              }
+              void send(draft);
             }}
           >
-            <label>
-              Pergunta sobre a atividade de teste
-              <Select
-                value={topic}
-                disabled={busy}
-                onChange={(e) => {
-                  setTopic(e.target.value);
-                  setReply(null);
-                }}
-              >
-                <option value="effort">
-                  Como o esforço variou ao longo do treino?
-                </option>
-                <option value="pace">
-                  Como o ritmo variou entre as voltas?
-                </option>
-                <option value="recovery">
-                  Quais dados faltam para investigar a recuperação?
-                </option>
-              </Select>
-            </label>
-            <button className="button primary-button" disabled={busy}>
-              {busy ? 'Consultando a OpenAI…' : 'Consultar a OpenAI'}
+            <input
+              aria-label="Pergunta sobre o treino"
+              maxLength={500}
+              placeholder="Pergunte sobre ritmo, esforço ou recuperação"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <button
+              className="button primary-button"
+              disabled={busy || !draft.trim()}
+              aria-label="Enviar pergunta"
+            >
+              <ArrowUp size={18} />
             </button>
           </form>
-          {reply && (
-            <div className="coach-answer" role="status">
-              <strong>OpenAI</strong>
-              <p>{reply.answer}</p>
-              <details>
-                <summary>Dados enviados à análise</summary>
-                <ul>
-                  {reply.evidence.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
-              </details>
-            </div>
-          )}
         </>
       ) : (
         <p>
-          As métricas deste aluno estão disponíveis na análise local. Nesta
-          etapa, a consulta à OpenAI está habilitada para atividades de teste.
+          Consulta externa disponível no piloto com atividades de teste. Você
+          pode consultar os registros deste treino abaixo.
         </p>
       )}
     </Card>

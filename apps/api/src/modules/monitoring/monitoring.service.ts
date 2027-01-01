@@ -96,6 +96,7 @@ export class MonitoringService {
           skip: (page - 1) * 5,
           select: {
             id: true,
+            athleteId: true,
             name: true,
             sport: true,
             startedAt: true,

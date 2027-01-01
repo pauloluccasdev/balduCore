@@ -292,3 +292,36 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
     await other.close();
   }
 });
+
+test('acompanhamento: entrada da fila e controles da galeria nos dois temas', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page
+    .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Treinos para revisar' }),
+  ).toBeVisible();
+  await page
+    .getByRole('link', { name: 'Abrir assistente', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/assistente/);
+  await page.goto('/design-system');
+  await page
+    .getByRole('button', { name: 'Aumentar Sessões revisadas' })
+    .click();
+  await expect(page.locator('progress')).toHaveAttribute('value', '4');
+  await page.getByRole('switch', { name: 'Mostrar progresso' }).uncheck();
+  await expect(page.locator('progress')).toHaveCount(0);
+  await page
+    .locator('main')
+    .getByRole('button', { name: 'Modo claro' })
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

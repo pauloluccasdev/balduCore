@@ -1,3 +1,4 @@
+import { ReviewQueue } from '../../features/dashboard/review-queue';
 import { requireCoach, serverApi } from '../../lib/server-auth';
 import { Dashboard } from '../../features/dashboard/dashboard';
 import type { DashboardData } from '../../features/dashboard/types';
@@ -23,6 +24,7 @@ export default async function Page({
       : 'Não foi possível carregar o dashboard. Tente novamente.';
   return (
     <Dashboard
+      reviewQueue={<ReviewQueue />}
       key={query.toString()}
       emailInvitations={Boolean(session.emailInvitations)}
       initial={initial}

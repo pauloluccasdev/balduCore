@@ -1,3 +1,4 @@
+import { ReviewAction } from './review-action';
 import Link from 'next/link';
 import { AIReading } from './ai-reading';
 import { Card } from '../../components/ui';
@@ -187,7 +188,18 @@ export async function Investigation({
           }
         />
       )}
-      <Card className="board-wide" title={active.name || sports[active.sport]}>
+      <Card
+        className="board-wide"
+        title={active.name || sports[active.sport]}
+        aside={
+          <div className="chat-suggestions">
+            <Link className="button" href={`/atividades/${active.id}/feedback`}>
+              Notas do treinador
+            </Link>
+            <ReviewAction key={active.id} id={active.id} />
+          </div>
+        }
+      >
         <p>
           {active.name || sports[active.sport]} ·{' '}
           {formatNumber(active.distanceMeters, ' km', 1000)} ·{' '}
