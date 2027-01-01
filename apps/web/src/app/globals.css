@@ -4456,3 +4456,295 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 .card-heading:has(.chat-suggestions) {flex-wrap:wrap}
 .chat-compose input {width:0}
 .chat-history:empty {display:none}
+
+/* Acompanhamento do treinador */
+.coach-home,
+.assistant-home {
+  position: relative;
+  isolation: isolate;
+  --agent-light: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.coach-home::before,
+.assistant-home::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 260px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--agent-light), transparent 70%),
+    repeating-radial-gradient(
+      ellipse 50% 140% at 50% 160%,
+      transparent 0 8px,
+      var(--agent-light) 10px,
+      transparent 14px
+    );
+  mask-image: radial-gradient(ellipse 60% 85% at 50% 22%, #0009, transparent);
+}
+#dashboard:is(.coach-home, .assistant-home) > .page-header {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  flex-wrap: wrap;
+}
+#dashboard:is(.coach-home, .assistant-home) h1 {
+  font-size: clamp(26px, 2.5vw, 38px);
+  font-weight: 450;
+  letter-spacing: -0.045em;
+}
+#dashboard.coach-home h1 span {
+  color: inherit;
+}
+.coach-home .history-metrics .metric {
+  background: none;
+  box-shadow: none;
+  padding: 12px 0 20px;
+  border: 0;
+}
+.coach-home .metric-value {
+  font-weight: 430;
+  font-size: clamp(30px, 3vw, 46px);
+  letter-spacing: -0.04em;
+}
+.coach-home .metric-value p {
+  letter-spacing: normal;
+  font-weight: 400;
+}
+.desk-grid,
+.assistant-home .athlete-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(295px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.desk-grid > .card,
+.assistant-home .athlete-board > .card {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.desk-grid .card-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.desk-grid .card-heading > a,
+.agent-head a {
+  font-size: 13px;
+  color: var(--accent);
+}
+.desk-grid .card-heading > a:hover,
+.agent-head a:hover {
+  text-decoration: underline;
+}
+.desk-grid .review-queue small {
+  margin-top: 3px;
+}
+.desk-grid .review-queue a > span:last-child {
+  text-align: right;
+  flex-shrink: 0;
+}
+.sport-count {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  padding: 10px 0;
+}
+.sport-count meter {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 10px;
+  background: transparent;
+  border: none;
+}
+.sport-count meter::-webkit-meter-bar {
+  background: var(--surface-hover);
+  border: none;
+}
+.sport-count meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+  border-radius: 8px;
+}
+.activity-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background:
+    linear-gradient(115deg, var(--accent-soft), transparent 48%), var(--surface);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.agent-head,
+.agent-head h2,
+.agent-head a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agent-head {
+  justify-content: space-between;
+}
+.agent-head h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.agent-head svg {
+  color: var(--accent);
+}
+.agent-context {
+  color: var(--muted);
+  font-size: 13px;
+}
+.agent-context .custom-select {
+  width: 100%;
+  min-width: 0;
+}
+.agent-context .select-trigger {
+  max-width: 100%;
+}
+.agent-welcome {
+  margin: auto 0;
+  padding: 16px 0 4px;
+}
+.agent-welcome h3 {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.agent-welcome p,
+.activity-conversation small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+}
+.activity-conversation .chat-history:empty {
+  display: none;
+}
+.activity-conversation .chat-history:not(:empty) {
+  flex: 1;
+  min-height: 128px;
+  max-height: 320px;
+}
+.activity-conversation .chat-history [role="alert"] {
+  color: var(--danger);
+}
+.activity-conversation .chat-history summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+}
+.activity-conversation .chat-suggestions .button {
+  font-size: 12px;
+  padding: 7px 11px;
+  min-height: 34px;
+  border-radius: 24px;
+  white-space: normal;
+}
+.activity-conversation .chat-compose {
+  margin: 0;
+  padding: 6px;
+  background: var(--control-background);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+}
+.activity-conversation .chat-compose:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.activity-conversation .chat-compose input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  padding: 10px;
+}
+.activity-conversation .chat-compose button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 0;
+}
+.assistant-home .assistant-modes {
+  display: grid;
+  max-height: 380px;
+  overflow: auto;
+}
+.assistant-home .assistant-modes a {
+  justify-content: flex-start;
+  white-space: normal;
+}
+@media (max-width: 1050px) {
+  .desk-grid,
+  .assistant-home .athlete-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  #dashboard.coach-home .history-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .coach-home .history-metrics .metric h2 {
+    font-size: 12px;
+  }
+  .coach-home .history-metrics .metric-value {
+    font-size: 26px;
+  }
+  .coach-home .history-metrics .metric p,
+  .coach-home .metric-value small {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .coach-home .history-metrics .metric {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .activity-conversation .chat-suggestions .button {
+    min-height: 44px;
+  }
+}
+.coach-home .metric-value small {
+  letter-spacing: normal;
+}
+@media (max-width: 850px) {
+  #dashboard.coach-home .history-metrics .metric {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  #dashboard.coach-home .history-metrics {
+    margin: 0 0 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .coach-home .history-metrics .metric {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0;
+  }
+  .coach-home .history-metrics .metric h2 {
+    min-height: 36px;
+  }
+  .coach-home .history-metrics .metric p {
+    display: none;
+  }
+  .coach-home .agent-head h2 {
+    font-size: 14px;
+  }
+  .coach-home .agent-head a {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .coach-home .activity-conversation {
+    gap: 12px;
+  }
+  .coach-home .agent-welcome {
+    padding: 4px 0;
+  }
+  .activity-conversation .chat-compose {
+    order: 1;
+  }
+  .activity-conversation .chat-suggestions {
+    order: 2;
+  }
+}

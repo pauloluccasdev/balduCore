@@ -51,14 +51,10 @@ export default async function Assistant({
           }).format(new Date(latest.startedAt))
         : today;
   return (
-    <main className="main-content" id="dashboard" tabIndex={-1}>
+    <main className="main-content assistant-home" id="dashboard" tabIndex={-1}>
       <header className="page-header">
         <div>
           <h1>Assistente IA</h1>
-          <p className="subtitle">
-            Acompanhe a semana do aluno e investigue seus treinos com o
-            assistente.
-          </p>
         </div>
       </header>
       <div className="assistant-stack">
@@ -68,7 +64,7 @@ export default async function Assistant({
           </Card>
         ) : (
           <>
-            <Card title="Acompanhamento">
+            <div className="agent-filter">
               <form
                 className="athlete-filters assistant-query"
                 action="/assistente"
@@ -101,7 +97,7 @@ export default async function Assistant({
                   Atualizar painel
                 </button>
               </form>
-            </Card>
+            </div>
             {athlete && (
               <Investigation
                 athlete={athlete}

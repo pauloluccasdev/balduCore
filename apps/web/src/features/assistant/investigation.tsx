@@ -92,6 +92,52 @@ export async function Investigation({
   );
   return (
     <div className="athlete-board">
+      <AIReading
+        key={active.id + '-' + ws?.activity.revision}
+        href={'/atividades/' + active.id}
+        activityId={active.id}
+        activityLabel={
+          (active.name || sports[active.sport]) +
+          ' · ' +
+          new Date(active.startedAt).toLocaleString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+            dateStyle: 'short',
+            timeStyle: 'short',
+          })
+        }
+        eligible={
+          process.env.NODE_ENV === 'development' &&
+          !!ws?.activity.isSynthetic &&
+          ['manual_fit', 'garmin_mock'].includes(active.source)
+        }
+      />
+      <Card title="Treinos da semana">
+        <div className="assistant-modes">
+          {rows.map((a) => (
+            <Link
+              key={a.id}
+              className={
+                'button ' + (a.id === active.id ? 'primary-button' : '')
+              }
+              href={
+                '/assistente?' +
+                new URLSearchParams({
+                  aluno: athlete.id,
+                  dia: day,
+                  treino: a.id,
+                })
+              }
+            >
+              {a.name || sports[a.sport]} ·{' '}
+              {new Date(a.startedAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}
+            </Link>
+          ))}
+        </div>
+      </Card>
       <Card
         className="board-wide board-summary"
         title={'Semana de ' + athlete.name}
@@ -142,52 +188,6 @@ export async function Investigation({
           })}
         </ol>
       </Card>
-      <Card title="Treinos da semana">
-        <div className="assistant-modes">
-          {rows.map((a) => (
-            <Link
-              key={a.id}
-              className={
-                'button ' + (a.id === active.id ? 'primary-button' : '')
-              }
-              href={
-                '/assistente?' +
-                new URLSearchParams({
-                  aluno: athlete.id,
-                  dia: day,
-                  treino: a.id,
-                })
-              }
-            >
-              {a.name || sports[a.sport]} ·{' '}
-              {new Date(a.startedAt).toLocaleString('pt-BR', {
-                timeZone: 'America/Sao_Paulo',
-                dateStyle: 'short',
-                timeStyle: 'short',
-              })}
-            </Link>
-          ))}
-        </div>
-      </Card>
-      {process.env.NODE_ENV === 'development' && (
-        <AIReading
-          key={active.id}
-          activityId={active.id}
-          activityLabel={
-            (active.name || sports[active.sport]) +
-            ' · ' +
-            new Date(active.startedAt).toLocaleString('pt-BR', {
-              timeZone: 'America/Sao_Paulo',
-              dateStyle: 'short',
-              timeStyle: 'short',
-            })
-          }
-          eligible={
-            !!ws?.activity.isSynthetic &&
-            ['manual_fit', 'garmin_mock'].includes(active.source)
-          }
-        />
-      )}
       <Card
         className="board-wide"
         title={active.name || sports[active.sport]}
