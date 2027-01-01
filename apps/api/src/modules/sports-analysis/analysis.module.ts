@@ -1,5 +1,8 @@
 import {
   Module,
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
   Controller,
   Get,
   Post,
@@ -26,6 +29,8 @@ import type { IdentityProvider } from '../auth/google-provider.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import type { IntegrationQueue } from '../activity-processing/queue.js';
+import { z } from 'zod';
+import { askDemo, askOpenAI } from './assistant-demo.js';
 import { AnalysisService } from './analysis.service.js';
 @ApiTags('Análise esportiva')
 @ApiCookieAuth('coachSession')
@@ -75,6 +80,71 @@ class AnalysisController {
     this.auth.verifyMutation(req, user);
     await this.auth.rateLimit(req, `analysis-write:${user.coachId}`, 20);
     return this.analysis.request(user.coachId, id, body);
+  }
+  @Post('assistant-demo')
+  @HttpCode(200)
+  async demo(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    if (this.auth.config.NODE_ENV !== 'development')
+      throw new NotFoundException();
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    await this.auth.rateLimit(req, `assistant-demo:${user.coachId}`, 3, true);
+    await this.analysis.checkAssistantAccess(user.coachId, id);
+    return askDemo(body, process.env);
+  }
+  @Post('assistant-review')
+  @HttpCode(200)
+  async review(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    if (this.auth.config.NODE_ENV !== 'development')
+      throw new NotFoundException();
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    const query = z
+      .object({ topic: z.enum(['effort', 'pace', 'recovery']) })
+      .strict()
+      .safeParse(body);
+    if (!query.success) throw new BadRequestException('Pergunta inválida.');
+    await this.auth.rateLimit(req, `assistant-demo:${user.coachId}`, 3, true);
+    const ws = await this.analysis.get(user.coachId, id, { splitLimit: 10 });
+    if (
+      !ws.activity.isSynthetic ||
+      !['manual_fit', 'garmin_mock'].includes(ws.activity.source)
+    )
+      throw new ForbiddenException(
+        'O piloto externo usa apenas atividades de teste.',
+      );
+    const a = ws.activity;
+    const evidence = [
+      `Modalidade: ${a.sport}. Distância: ${a.distanceMeters ?? 'indisponível'} m. Duração: ${a.durationSeconds ?? 'indisponível'} s.`,
+      `FC média: ${a.avgHeartRateBpm ?? 'indisponível'} bpm. Cadência média: ${a.avgCadenceRpm ?? 'indisponível'} ciclos/min.`,
+      `Voltas incluídas: ${ws.splits.items.length} de ${ws.splits.total}. Sem dados de sono, estresse ou percepção de esforço nesta consulta.`,
+      ...ws.splits.items.map(
+        (s) =>
+          `Volta ${s.ordinal + 1}: distância ${s.distanceMeters ?? 'indisponível'} m, tempo ativo ${s.timerSeconds ?? 'indisponível'} s, FC média ${s.avgHeartRateBpm ?? 'indisponível'} bpm.`,
+      ),
+    ];
+    const prompts = {
+      effort:
+        'Que variação de esforço pode ser observada pelas medidas disponíveis?',
+      pace: 'Compare o ritmo das voltas com tempo e distância conhecidos.',
+      recovery:
+        'Quais informações faltam para investigar recuperação e desempenho?',
+    };
+    const answer = await askOpenAI(
+      prompts[query.data.topic],
+      evidence,
+      process.env,
+    );
+    await this.analysis.checkAssistantAccess(user.coachId, id);
+    return answer;
   }
   @Post('compare')
   @HttpCode(200)

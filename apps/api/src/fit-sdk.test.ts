@@ -51,3 +51,35 @@ test('FIT SDK oficial: CRC adulterado, arquivo truncado e assinatura inválida s
   wrongSignature.write('NOPE', 8, 'ascii');
   assert.equal(Decoder.isFIT(Stream.fromBuffer(wrongSignature)), false);
 });
+
+import { decodeFit } from './modules/activities/fit-decoder.js';
+const tcxSession =
+  '<Activity Sport="Running"><Id>2026-12-28T10:00:00Z</Id><Lap StartTime="2026-12-28T10:00:00Z"><TotalTimeSeconds>60</TotalTimeSeconds><DistanceMeters>200</DistanceMeters><Track><Trackpoint><Time>2026-12-28T10:00:10Z</Time><HeartRateBpm><Value>138</Value></HeartRateBpm><Position><LatitudeDegrees>1</LatitudeDegrees></Position></Trackpoint></Track></Lap></Activity>';
+function tcxFile(sessions: string) {
+  return Buffer.from(
+    '<TrainingCenterDatabase><Activities>' +
+      sessions +
+      '</Activities></TrainingCenterDatabase>',
+  );
+}
+test('TCX: lê voltas, amostras e FC sem guardar coordenadas', async () => {
+  const activity = await decodeFit(tcxFile(tcxSession), 'tcx');
+  assert.equal(activity.distanceMeters, 200);
+  assert.equal(activity.durationSeconds, 60);
+  assert.equal(activity.splits?.length, 1);
+  assert.deepEqual(activity.samples, [
+    { timestamp: '2026-12-28T10:00:10.000Z', heartRateBpm: 138 },
+  ]);
+});
+test('TCX: recusa tipos não suportados, múltiplas atividades e DTD', async () => {
+  for (const file of [
+    tcxFile(tcxSession.repeat(2)),
+    Buffer.from('<gpx version="1.1"></gpx>'),
+    Buffer.concat([
+      Buffer.from('<!DOCTYPE TrainingCenterDatabase>'),
+      tcxFile(tcxSession),
+    ]),
+  ]) {
+    await assert.rejects(decodeFit(file, 'tcx'));
+  }
+});

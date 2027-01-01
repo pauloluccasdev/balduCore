@@ -27,7 +27,7 @@ const navigation = [
     icon: ChartNoAxesCombined,
     sprint: null,
   },
-  { label: 'Assistente IA', icon: Sparkles, sprint: 'Sprint 07' },
+  { label: 'Assistente IA', icon: Sparkles, sprint: null },
   { label: 'Notificações', icon: Bell, sprint: null },
 ];
 function SidebarContent({
@@ -68,7 +68,9 @@ function SidebarContent({
                     ? '/monitoramento'
                     : label === 'Análise Esportiva'
                       ? '/analise-esportiva'
-                      : '/alunos';
+                      : label === 'Assistente IA'
+                        ? '/assistente'
+                        : '/alunos';
             const active =
               href === '/' ? pathname === '/' : pathname.startsWith(href);
             return (

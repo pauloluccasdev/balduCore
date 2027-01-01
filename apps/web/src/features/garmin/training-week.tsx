@@ -15,14 +15,8 @@ import { RowActions } from '../../components/row-actions';
 import { mutate } from '../../lib/client-api';
 import { notifyError, notifySuccess } from '../../components/toast';
 
-export function shiftDay(iso: string, days: number) {
-  const date = new Date(iso + 'T12:00:00Z');
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-export function monday(iso: string) {
-  return shiftDay(iso, -((new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7));
-}
+import { shiftDay, monday } from '../assistant/week-dates';
+export { monday } from '../assistant/week-dates';
 const sports = {
   RUNNING: 'Corrida',
   CYCLING: 'Ciclismo',

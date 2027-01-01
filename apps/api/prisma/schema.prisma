@@ -395,6 +395,7 @@ model FitImport {
   athleteId String
   relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
   fileHash String
+  source String @default("manual_fit")
   normalized Json?
   namespace String
   status IntegrationEventStatus @default(queued)

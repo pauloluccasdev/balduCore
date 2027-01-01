@@ -26,7 +26,14 @@ const filters = z
       .enum(['running', 'cycling', 'walking', 'swimming', 'other'])
       .optional(),
     source: z
-      .enum(['garmin_mock', 'manual_fit', 'garmin_personal', 'garmin_business'])
+      .enum([
+        'garmin_mock',
+        'manual_fit',
+        'manual_fit_real',
+        'manual_tcx',
+        'garmin_personal',
+        'garmin_business',
+      ])
       .optional(),
     from: date.optional(),
     to: date.optional(),
@@ -216,9 +223,13 @@ export class ActivitiesService {
     bytes: unknown,
     confirmed: boolean,
   ) {
-    if (this.config.AUTH_MODE !== 'demo') throw new NotFoundException();
+    const localDevelopment =
+      this.config.AUTH_MODE === 'local' &&
+      this.config.NODE_ENV === 'development';
+    if (this.config.AUTH_MODE !== 'demo' && !localDevelopment)
+      throw new NotFoundException();
     this.uuid(athleteId);
-    if (!confirmed || !Buffer.isBuffer(bytes))
+    if ((!localDevelopment && !confirmed) || !Buffer.isBuffer(bytes))
       throw new BadRequestException(
         'Envie FIT binário de teste com confirmação demonstrativa.',
       );
@@ -228,6 +239,26 @@ export class ActivitiesService {
       await lockRelationship(tx, { coachId, athleteId });
       await requireEligible(tx, { coachId, athleteId });
     });
+    const binaryFit = bytes.toString('ascii', 8, 12) === '.FIT';
+    const xml = bytes
+      .subarray(0, 512)
+      .toString('utf8')
+      .trimStart()
+      .startsWith('<');
+    if (!binaryFit && !xml && !confirmed)
+      throw new BadRequestException(
+        'Formato incompatível. Selecione um arquivo FIT ou TCX descompactado.',
+      );
+    const format = !binaryFit && xml ? 'tcx' : 'fit';
+    if (format === 'tcx' && (!localDevelopment || confirmed))
+      throw new BadRequestException(
+        'TCX disponível apenas na importação manual local.',
+      );
+    const source = confirmed
+      ? 'manual_fit'
+      : format === 'tcx'
+        ? 'manual_tcx'
+        : 'manual_fit_real';
     const fileHash = createHash('sha256').update(bytes).digest('hex');
     const prior = await this.db.fitImport.findUnique({
       where: { coachId_fileHash: { coachId, fileHash } },
@@ -235,6 +266,10 @@ export class ActivitiesService {
     if (prior) {
       if (prior.athleteId !== athleteId)
         throw new ConflictException('Arquivo já importado neste treinador.');
+      if (prior.source !== source)
+        throw new ConflictException(
+          'Este arquivo já foi importado com outra origem.',
+        );
       return this.importDto(prior);
     }
     if (this.decoding.has(coachId) || this.decoding.size >= 2)
@@ -244,7 +279,7 @@ export class ActivitiesService {
       );
     this.decoding.add(coachId);
     try {
-      const data = await decodeFit(bytes);
+      const data = await decodeFit(bytes, format);
       return await this.db.$transaction(async (tx) => {
         await lockRelationship(tx, { coachId, athleteId });
         await requireEligible(tx, { coachId, athleteId });
@@ -255,6 +290,7 @@ export class ActivitiesService {
             coachId,
             athleteId,
             fileHash,
+            source,
             namespace: this.config.GARMIN_QUEUE_NAMESPACE,
             normalized: data as Prisma.InputJsonValue,
           },
@@ -262,6 +298,10 @@ export class ActivitiesService {
         });
         if (event.athleteId !== athleteId)
           throw new ConflictException('Arquivo já importado neste treinador.');
+        if (event.source !== source)
+          throw new ConflictException(
+            'Este arquivo já foi importado com outra origem.',
+          );
         if (!event.jobId && event.status === 'queued') {
           const jobId = await this.queue!.sendFit(tx, event.id);
           await tx.fitImport.update({
@@ -272,7 +312,9 @@ export class ActivitiesService {
             data: {
               coachId,
               resourceId: event.id,
-              action: 'activity.fit.demo.accepted',
+              action: confirmed
+                ? 'activity.fit.demo.accepted'
+                : 'activity.manual.accepted',
             },
           });
         }
@@ -282,7 +324,13 @@ export class ActivitiesService {
       if (error instanceof FitDecodeError)
         throw new BadRequestException({
           message:
-            'FIT rejeitado: arquivo inválido, não suportado ou limite excedido.',
+            format === 'tcx'
+              ? error.code === 'tcx_sessions'
+                ? 'Selecione um TCX com uma única atividade.'
+                : error.code === 'tcx_limits'
+                  ? 'TCX excede os limites de amostras ou voltas.'
+                  : 'TCX inválido ou sem uma atividade com voltas compatíveis.'
+              : 'FIT rejeitado: arquivo inválido, não suportado ou limite excedido.',
           code: error.code,
         });
       throw error;
@@ -291,6 +339,7 @@ export class ActivitiesService {
     }
   }
   private importDto(event: {
+    source: string;
     id: string;
     status: string;
     activityId: string | null;
@@ -299,8 +348,8 @@ export class ActivitiesService {
       id: event.id,
       status: event.status,
       activityId: event.activityId,
-      source: 'manual_fit',
-      isSynthetic: true,
+      source: event.source,
+      isSynthetic: event.source === 'manual_fit',
     };
   }
 }

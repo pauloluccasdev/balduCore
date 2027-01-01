@@ -1,0 +1,386 @@
+import Link from 'next/link';
+import { AIReading } from './ai-reading';
+import { Card } from '../../components/ui';
+import { serverApi } from '../../lib/server-auth';
+import {
+  duration,
+  formatNumber,
+  formatPace,
+  sports,
+  type ActivityList,
+} from '../activities/types';
+import type { Workspace } from '../analysis/types';
+import { monday, shiftDay } from './week-dates';
+
+export async function Investigation({
+  athlete,
+  day,
+  selected,
+}: {
+  athlete: { id: string; name: string };
+  day: string;
+  selected?: string;
+}) {
+  const start = monday(day),
+    end = shiftDay(start, 6);
+  const rows: ActivityList['items'] = [];
+  for (let page = 1; ; page++) {
+    const res = await serverApi(
+      '/activities?' +
+        new URLSearchParams({
+          athleteId: athlete.id,
+          from: start,
+          to: shiftDay(end, 1),
+          limit: '100',
+          page: String(page),
+        }),
+    );
+    if (!res.ok)
+      return <p role="alert">Falha ao consultar as atividades da semana.</p>;
+    const data: ActivityList = await res.json();
+    rows.push(
+      ...data.items.filter((a) => {
+        const localDay = new Intl.DateTimeFormat('sv-SE', {
+          timeZone: 'America/Sao_Paulo',
+        }).format(new Date(a.startedAt));
+        return localDay >= start && localDay <= end;
+      }),
+    );
+    if (!data.items.length || page * data.limit >= data.total) break;
+  }
+  const active = rows.find((a) => a.id === selected) ?? rows[0];
+  if (!active)
+    return (
+      <div className="athlete-board">
+        <Card title={'Semana de ' + athlete.name} className="board-wide">
+          <p>Nenhuma atividade registrada neste período.</p>
+        </Card>
+        <CalendarContext athleteId={athlete.id} start={start} />
+        <Recovery athleteId={athlete.id} start={start} end={end} />
+      </div>
+    );
+  const response = await serverApi(
+    '/activities/' + encodeURIComponent(active.id) + '/analysis',
+  );
+  const ws: Workspace | null = response.ok ? await response.json() : null;
+  const peers = rows.filter((a) => a.sport === active.sport);
+  const distances = peers.flatMap((a) =>
+    a.distanceMeters === null ? [] : [a.distanceMeters],
+  );
+  const times = peers.flatMap((a) =>
+    a.durationSeconds === null ? [] : [a.durationSeconds],
+  );
+  const measured = (ws?.splits.items ?? []).flatMap((s) =>
+    s.distanceMeters && s.timerSeconds
+      ? [
+          {
+            ordinal: s.ordinal,
+            pace: (s.timerSeconds * 1000) / s.distanceMeters,
+            hr: s.avgHeartRateBpm,
+          },
+        ]
+      : [],
+  );
+  const slowest = measured.reduce<(typeof measured)[number] | undefined>(
+    (slow, s) => (!slow || s.pace > slow.pace ? s : slow),
+    undefined,
+  );
+  const fastest = measured.reduce<(typeof measured)[number] | undefined>(
+    (fast, s) => (!fast || s.pace < fast.pace ? s : fast),
+    undefined,
+  );
+  return (
+    <div className="athlete-board">
+      <Card
+        className="board-wide board-summary"
+        title={'Semana de ' + athlete.name}
+      >
+        <p>
+          {start.split('-').reverse().join('/')} a{' '}
+          {end.split('-').reverse().join('/')} · {sports[active.sport]}
+        </p>
+        <dl className="analysis-counts">
+          <div>
+            <dt>Sessões registradas</dt>
+            <dd>{peers.length}</dd>
+          </div>
+          <div>
+            <dt>Distância · {distances.length} sessões com registro</dt>
+            <dd>
+              {formatNumber(
+                distances.length ? distances.reduce((a, b) => a + b, 0) : null,
+                ' km',
+                1000,
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Duração · {times.length} sessões com registro</dt>
+            <dd>
+              {duration(times.length ? times.reduce((a, b) => a + b, 0) : null)}
+            </dd>
+          </div>
+        </dl>
+        <ol className="week-strip" aria-label="Sessões da modalidade por dia">
+          {Array.from({ length: 7 }, (_, offset) => {
+            const date = shiftDay(start, offset);
+            const count = peers.filter(
+              (a) =>
+                new Intl.DateTimeFormat('sv-SE', {
+                  timeZone: 'America/Sao_Paulo',
+                }).format(new Date(a.startedAt)) === date,
+            ).length;
+            return (
+              <li key={date} data-active={count > 0}>
+                <span>
+                  {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][offset]}
+                </span>
+                <strong>{count}</strong>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+      <Card title="Treinos da semana">
+        <div className="assistant-modes">
+          {rows.map((a) => (
+            <Link
+              key={a.id}
+              className={
+                'button ' + (a.id === active.id ? 'primary-button' : '')
+              }
+              href={
+                '/assistente?' +
+                new URLSearchParams({
+                  aluno: athlete.id,
+                  dia: day,
+                  treino: a.id,
+                })
+              }
+            >
+              {a.name || sports[a.sport]} ·{' '}
+              {new Date(a.startedAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                dateStyle: 'short',
+                timeStyle: 'short',
+              })}
+            </Link>
+          ))}
+        </div>
+      </Card>
+      {process.env.NODE_ENV === 'development' && (
+        <AIReading
+          key={active.id}
+          activityId={active.id}
+          activityLabel={
+            (active.name || sports[active.sport]) +
+            ' · ' +
+            new Date(active.startedAt).toLocaleString('pt-BR', {
+              timeZone: 'America/Sao_Paulo',
+              dateStyle: 'short',
+              timeStyle: 'short',
+            })
+          }
+          eligible={
+            !!ws?.activity.isSynthetic &&
+            ['manual_fit', 'garmin_mock'].includes(active.source)
+          }
+        />
+      )}
+      <Card className="board-wide" title={active.name || sports[active.sport]}>
+        <p>
+          {active.name || sports[active.sport]} ·{' '}
+          {formatNumber(active.distanceMeters, ' km', 1000)} ·{' '}
+          {duration(active.durationSeconds)}
+        </p>
+        <p>
+          FC média: {formatNumber(active.avgHeartRateBpm, ' bpm')} · Cadência
+          média: {formatNumber(active.avgCadenceRpm, ' ciclos/min')}
+        </p>
+        <details className="assistant-reading">
+          <summary>Em qual volta o ritmo mudou?</summary>
+          {slowest && fastest && measured.length > 1 ? (
+            <p>
+              Entre as {measured.length} voltas exibidas com tempo ativo e
+              distância,{' '}
+              {slowest.pace === fastest.pace ? (
+                'o ritmo calculado foi igual.'
+              ) : (
+                <>
+                  a mais lenta foi a volta {slowest.ordinal + 1} (
+                  {formatPace(slowest.pace)}) e a mais rápida foi a volta{' '}
+                  {fastest.ordinal + 1} ({formatPace(fastest.pace)}).{' '}
+                  {slowest.hr !== null && (
+                    <>A FC média na volta mais lenta foi {slowest.hr} bpm.</>
+                  )}
+                </>
+              )}
+            </p>
+          ) : (
+            <p>
+              São necessárias pelo menos duas voltas com distância e tempo
+              ativo.
+            </p>
+          )}
+        </details>
+        {ws?.splits.items.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Volta</th>
+                  <th>Distância</th>
+                  <th>Ritmo pelo tempo ativo</th>
+                  <th>FC média</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ws.splits.items.map((s) => (
+                  <tr key={s.ordinal}>
+                    <td>{s.ordinal + 1}</td>
+                    <td>{formatNumber(s.distanceMeters, ' m')}</td>
+                    <td>
+                      {formatPace(
+                        s.distanceMeters && s.timerSeconds
+                          ? (s.timerSeconds * 1000) / s.distanceMeters
+                          : null,
+                      )}
+                    </td>
+                    <td>{formatNumber(s.avgHeartRateBpm, ' bpm')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">
+            {ws
+              ? 'Sem voltas registradas para comparar.'
+              : 'Falha ao carregar as voltas.'}
+          </p>
+        )}
+        <Link className="button" href={'/analise-esportiva/' + active.id}>
+          Abrir gráficos e evidências
+        </Link>
+      </Card>
+      <CalendarContext
+        athleteId={athlete.id}
+        start={start}
+        day={new Intl.DateTimeFormat('sv-SE', {
+          timeZone: 'America/Sao_Paulo',
+        }).format(new Date(active.startedAt))}
+      />
+      <Recovery athleteId={athlete.id} start={start} end={end} />
+    </div>
+  );
+}
+
+async function Recovery({
+  athleteId,
+  start,
+  end,
+}: {
+  athleteId: string;
+  start: string;
+  end: string;
+}) {
+  type Day = {
+    day: string;
+    steps: number | null;
+    sleepSeconds: number | null;
+    sleepScore: number | null;
+  };
+  const days: Day[] = [];
+  for (let page = 1; ; page++) {
+    const res = await serverApi(
+      '/athletes/' + athleteId + '/garmin/wellness?page=' + page + '&limit=20',
+    );
+    if (!res.ok)
+      return (
+        <Card title="Recuperação na semana">
+          <p>Registros de saúde indisponíveis para consulta.</p>
+        </Card>
+      );
+    const data: { items: Day[]; total: number } = await res.json();
+    days.push(...data.items.filter((d) => d.day >= start && d.day <= end));
+    if (
+      !data.items.length ||
+      data.items.some((d) => d.day < start) ||
+      page * 20 >= data.total
+    )
+      break;
+  }
+  return (
+    <Card title="Recuperação na semana">
+      <p>
+        {days.filter((d) => d.sleepSeconds !== null).length} de 7 dias com
+        duração de sono registrada. Estresse indisponível nesta leitura.
+      </p>
+      {days.length > 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Dia</th>
+                <th>Sono</th>
+                <th>Pontuação Garmin</th>
+                <th>Passos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => (
+                <tr key={d.day}>
+                  <td>{d.day.split('-').reverse().join('/')}</td>
+                  <td>{duration(d.sleepSeconds)}</td>
+                  <td>{d.sleepScore ?? '—'}</td>
+                  <td>{formatNumber(d.steps)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+async function CalendarContext({
+  athleteId,
+  start,
+  day,
+}: {
+  athleteId: string;
+  start: string;
+  day?: string;
+}) {
+  const response = await serverApi(
+    '/athletes/' + athleteId + '/garmin/training/week?start=' + start,
+  );
+  const sessions: { date: string; name: string }[] | null = response.ok
+    ? await response.json()
+    : null;
+
+  return (
+    <Card title="Agenda da semana">
+      {sessions ? (
+        <>
+          <p>{sessions.length} sessões na agenda Garmin da semana.</p>
+          {sessions.length ? (
+            <ul>
+              {sessions.map((s, i) => (
+                <li key={i} aria-current={s.date === day ? 'date' : undefined}>
+                  {s.name || 'Treino Garmin'} ·{' '}
+                  {s.date.split('-').reverse().join('/')}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nenhuma sessão agendada nesta semana.</p>
+          )}
+        </>
+      ) : (
+        <p>Agenda Garmin indisponível para este aluno.</p>
+      )}
+    </Card>
+  );
+}

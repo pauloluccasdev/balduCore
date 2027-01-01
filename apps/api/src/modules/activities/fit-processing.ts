@@ -161,8 +161,8 @@ export async function processFitImport(
             generation: 0,
             externalId: event.id,
             revision: 1,
-            source: 'manual_fit',
-            isSynthetic: true,
+            source: event.source,
+            isSynthetic: event.source === 'manual_fit',
             ...summaryData(data),
             dataHash: digest(JSON.stringify(data)),
           },
@@ -192,7 +192,10 @@ export async function processFitImport(
           data: {
             coachId: event.coachId,
             resourceId: activity.id,
-            action: 'activity.fit.demo.published',
+            action:
+              event.source === 'manual_fit'
+                ? 'activity.fit.demo.published'
+                : 'activity.manual.published',
           },
         });
       },

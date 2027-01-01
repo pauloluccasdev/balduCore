@@ -72,6 +72,16 @@ export class AnalysisService {
       { timeout: 15000 },
     );
   }
+  async checkAssistantAccess(coachId: string, id: string) {
+    if (!z.uuid().safeParse(id).success) throw new NotFoundException();
+    await this.db.$transaction(async (tx) => {
+      const scope = await tx.activity.findFirst({
+        where: { id, coachId },
+        select: { athleteId: true, coachId: true },
+      });
+      if (!scope || !(await eligible(tx, scope))) throw new NotFoundException();
+    });
+  }
   async get(coachId: string, id: string, raw: unknown) {
     const parsed = querySchema.safeParse(raw);
     if (!parsed.success)

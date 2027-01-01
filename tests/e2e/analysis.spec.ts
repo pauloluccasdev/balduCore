@@ -76,6 +76,7 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
+    await page.getByRole('link', { name: 'Importações', exact: true }).click();
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
       .setInputFiles({
@@ -86,14 +87,6 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
           { detailed: true },
         ),
       });
-    await page
-      .getByLabel(
-        'Confirmo que este arquivo contém apenas dados sintéticos de teste.',
-      )
-      .check();
-    await page
-      .getByRole('button', { name: 'Importar FIT de teste', exact: true })
-      .click();
     await expect(
       page.getByRole('status').filter({ hasText: 'FIT recebido.' }),
     ).toBeVisible();

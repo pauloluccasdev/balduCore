@@ -9,6 +9,8 @@ export const sources: Record<string, string> = {
   garmin_business: 'Garmin Connect',
   garmin_personal: 'Garmin Personal',
   garmin_mock: 'Garmin simulado',
+  manual_tcx: 'TCX importado',
+  manual_fit_real: 'FIT importado',
   manual_fit: 'FIT de teste',
 };
 export const formatNumber = (value: number | null, unit = '', scale = 1) =>

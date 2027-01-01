@@ -67,8 +67,13 @@ export default async function Profile({
   const personal: PersonalStatus | null = personalResponse?.ok
     ? await personalResponse.json()
     : null;
+  const canImportFit =
+    athlete.relationship?.status === 'active' &&
+    (session.mode === 'demo' ||
+      (session.mode === 'local' && process.env.NODE_ENV === 'development'));
   const sections = {
     atividades: 'Atividades',
+    ...(canImportFit ? { importacoes: 'Importações' } : {}),
     comparacao: 'Comparar sessões',
     ...(garmin.wellnessAvailable ? { saude: 'Sono e passos' } : {}),
     ...(garmin.trainingAvailable ? { prescricao: 'Prescrever treino' } : {}),
@@ -99,6 +104,12 @@ export default async function Profile({
     page: number;
     limit: number;
   } | null = activityResponse?.ok ? await activityResponse.json() : null;
+  const imports =
+    section === 'importacoes'
+      ? await serverApi(
+          `/athletes/${encodeURIComponent(id)}/fit-imports`,
+        ).catch(() => null)
+      : null;
   const recent = result?.items ?? null;
   return (
     <main className="main-content athlete-profile" id="dashboard" tabIndex={-1}>
@@ -235,10 +246,16 @@ export default async function Profile({
                 href={(n) => `?secao=atividades&page=${n}&limit=${pageSize}`}
               />
             )}
-            {session.mode === 'demo' &&
-              athlete.relationship?.status === 'active' && (
-                <FitImport athleteId={athlete.id} />
-              )}
+          </Card>
+        )}
+        {section === 'importacoes' && canImportFit && (
+          <Card title="Importações">
+            <FitImport
+              demo={session.mode === 'demo'}
+              key={athlete.id}
+              athleteId={athlete.id}
+              initialItems={imports?.ok ? await imports.json() : null}
+            />
           </Card>
         )}
         {section === 'conexao' && (

@@ -412,3 +412,14 @@ OAuth Business implementado no fluxo de convite por e-mail e testado com transpo
 O receptor oficial, a importação de resumos e FIT, o histórico de sono e passos e o envio opcional de treinos por tempo estão implementados para homologação. A comparação por aluno continua disponível na ficha. A entrega usa as permissões de cada aluno e o planejamento externo continua opcional. Operação, configuração no portal e limites estão em [Garmin](integrations/garmin.md). Pendentes a homologação com aluno autorizado e a confirmação dos produtos Health e Training no portal. IA segue adiada.
 
 A transição do piloto para a Garmin oficial inclui um início guiado no dashboard, acesso ao convite logo após o cadastro do aluno e estados distintos para falta de atividades e busca sem resultados. Configurações apresenta a disponibilidade da integração no ambiente.
+
+### 29/12/2026 — Piloto local do assistente contextual
+
+Sprint 07 retomada para revisão do treinador. No ambiente de desenvolvimento, abrir a análise de uma atividade, expandir o Assistente do treinador e escolher corrida fictícia e pergunta. As alternativas cobrem ritmo das voltas e frequência cardíaca, incluindo ausência de parciais. O modo simulado permite testar sem custo; o modo OpenAI exige chave e modelo configurados no backend. Escopo e limites registrados no ADR-007. Sprint em andamento.
+
+No perfil do aluno, a aba Importações do ambiente local aceita uma atividade FIT ou TCX por arquivo (até 5 MiB). O worker registra origem manual e preserva a distinção entre arquivos reais e registros sintéticos históricos. O modo demo continua aceitando FIT de teste. O leitor TCX coleta métricas de sessão, voltas e amostras disponíveis e descarta coordenadas e identificadores de dispositivo. O piloto de IA continua usando exclusivamente seus exemplos fictícios.
+
+### Sprint 07 — tela Assistente IA em revisão
+A rota do treinador reúne investigação semanal com métricas calculadas localmente e rascunho de semana-base de corrida para vários alunos. A seleção de treino abre voltas, agenda e cobertura de sono. O treinador revisa conflitos e confirma as sessões individualizadas antes do envio pela integração Garmin existente. O rascunho dura enquanto a tela está aberta. Esta etapa não envia métricas reais à OpenAI. Estresse, interpretação generativa de dados reais, importação de planilhas de grupo e histórico persistente dependem de etapas posteriores.
+
+Atualização de escopo: o Assistente IA abre diretamente no painel individual do aluno. O planejamento semanal em grupo foi retirado dessa tela.

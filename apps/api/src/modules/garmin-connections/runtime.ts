@@ -16,7 +16,8 @@ export async function createGarminRuntime(
   const queue =
     config.GARMIN_BUSINESS_CLIENT_ID ||
     config.GARMIN_PROVIDER !== 'disabled' ||
-    config.AUTH_MODE === 'demo'
+    config.AUTH_MODE === 'demo' ||
+    (config.NODE_ENV === 'development' && config.AUTH_MODE === 'local')
       ? new IntegrationQueue(config, logger)
       : undefined;
   try {
