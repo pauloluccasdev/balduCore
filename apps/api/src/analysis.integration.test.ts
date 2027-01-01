@@ -519,8 +519,36 @@ test('consultas do treinador persistem por treino, com isolamento, revisão e re
       earlier.items.map((item: { id: string }) => item.id),
       [a.id],
     );
-    assert.equal((await read(profile)).items.length, 5);
-    assert.equal((await read(profile + '?page=3')).items[0].id, a.id);
+    const grouped = await read(profile);
+    assert.equal(grouped.total, 1);
+    assert.equal(grouped.items.length, 1);
+    assert.equal(grouped.items[0].questionCount, 11);
+    assert.equal(grouped.items[0].message, 'Resuma o treino');
+    assert.equal(grouped.items[0].outdated, false);
+    const others = [second];
+    for (let i = 0; i < 4; i++) others.push(await persist(app, flow));
+    for (const other of others) {
+      const reply = await flow.post(
+        '/activities/' + other.id + '/analysis/assistant-review',
+        { ...body, requestId: randomUUID() },
+        flow.coach.cookie,
+        flow.coach.csrf,
+      );
+      assert.equal(reply.status, 200);
+    }
+    const first = await read(profile);
+    assert.equal(first.total, 6);
+    assert.deepEqual(
+      first.items.map((item: { activity: { id: string } }) => item.activity.id),
+      others.map((o) => o.id).reverse(),
+    );
+    const last = await read(profile + '?page=2');
+    assert.equal(last.items.length, 1);
+    assert.equal(last.items[0].activity.id, activity.id);
+    assert.equal(last.items[0].questionCount, 11);
+    await app.database.client.activity.deleteMany({
+      where: { id: { in: others.map((o) => o.id) } },
+    });
     await app.database.client.activity.delete({ where: { id: activity.id } });
     assert.equal((await read(profile)).total, 0);
   } finally {

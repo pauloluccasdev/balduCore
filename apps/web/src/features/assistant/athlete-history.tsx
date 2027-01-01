@@ -6,7 +6,7 @@ import { sports } from '../activities/types';
 import { topicSummary, type TopicCount } from './local-reading';
 
 type Entry = {
-  id: string;
+  questionCount: number;
   createdAt: string;
   message: string;
   answer: string;
@@ -50,8 +50,7 @@ export async function AthleteHistory({
           <div className="consultation-summary">
             <div>
               <strong>
-                {data.total}{' '}
-                {data.total === 1 ? 'consulta salva' : 'consultas salvas'}
+                {data.total} {data.total === 1 ? 'conversa' : 'conversas'}
               </strong>
               <p>{topicSummary(data.topics)}</p>
             </div>
@@ -60,7 +59,7 @@ export async function AthleteHistory({
             {data.items.map((t, index) => {
               const date = new Date(t.activity.startedAt);
               return (
-                <li key={t.id}>
+                <li key={t.activity.id}>
                   <div>
                     <strong>
                       {t.activity.name || sports[t.activity.sport]} ·{' '}
@@ -80,12 +79,16 @@ export async function AthleteHistory({
                     </Link>
                   </div>
                   <small>
-                    {t.provider} · Consulta em{' '}
+                    {t.questionCount}{' '}
+                    {t.questionCount === 1 ? 'pergunta' : 'perguntas'} · Última
+                    consulta em{' '}
                     {new Date(t.createdAt).toLocaleString('pt-BR', {
                       timeZone,
                       dateStyle: 'short',
                       timeStyle: 'short',
                     })}
+                    {' · '}
+                    {t.provider}
                     {t.outdated ? ' · Versão anterior do treino' : ''}
                   </small>
                   <details open={index === 0 && data.page === 1}>
@@ -99,7 +102,7 @@ export async function AthleteHistory({
           {data.total > 5 && (
             <Pagination
               fixedSize
-              label="Consultas do aluno"
+              label="Conversas por treino"
               page={data.page}
               total={data.total}
               limit={5}

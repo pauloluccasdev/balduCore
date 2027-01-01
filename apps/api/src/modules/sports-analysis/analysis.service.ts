@@ -170,30 +170,39 @@ export class AnalysisService {
         where: scope,
         _count: true,
       });
-      const total = topics.reduce((sum, t) => sum + t._count, 0);
+      const total = await tx.activity.count({
+        where: { ...scope, assistantTurns: { some: {} } },
+      });
       const current = Math.min(page.data, Math.max(1, Math.ceil(total / 5)));
-      const items = await tx.assistantTurn.findMany({
+      const conversations = await tx.assistantTurn.groupBy({
+        by: ['activityId'],
         where: scope,
+        _count: true,
+        orderBy: [{ _max: { createdAt: 'desc' } }, { activityId: 'desc' }],
         take: 5,
         skip: (current - 1) * 5,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+      const activities = await tx.activity.findMany({
+        where: { ...scope, id: { in: conversations.map((c) => c.activityId) } },
         select: {
           id: true,
-          message: true,
-          answer: true,
-          provider: true,
-          createdAt: true,
+          name: true,
+          sport: true,
+          startedAt: true,
           revision: true,
           dataHash: true,
-          activity: {
+          isSynthetic: true,
+          assistantTurns: {
+            take: 1,
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
             select: {
               id: true,
-              name: true,
-              sport: true,
-              startedAt: true,
+              message: true,
+              answer: true,
+              provider: true,
+              createdAt: true,
               revision: true,
               dataHash: true,
-              isSynthetic: true,
             },
           },
         },
@@ -202,22 +211,18 @@ export class AnalysisService {
         topics,
         total,
         page: current,
-        items: items.map(
-          ({
-            revision,
-            dataHash,
-            activity: {
-              revision: currentRevision,
-              dataHash: currentHash,
-              ...activity
-            },
-            ...turn
-          }) => ({
+        items: conversations.map(({ activityId, _count }) => {
+          const { assistantTurns, revision, dataHash, ...activity } =
+            activities.find((a) => a.id === activityId)!;
+          const [{ revision: savedRevision, dataHash: savedHash, ...turn }] =
+            assistantTurns;
+          return {
             ...turn,
             activity,
-            outdated: revision !== currentRevision || dataHash !== currentHash,
-          }),
-        ),
+            questionCount: _count,
+            outdated: revision !== savedRevision || dataHash !== savedHash,
+          };
+        }),
       };
     });
   }

@@ -103,7 +103,7 @@ vínculo sob bloqueio. A auditoria registra o identificador da consulta sem o te
 A mesma solicitação gera um único registro por treino. A exclusão da atividade
 remove suas consultas. O encerramento do vínculo impede a leitura.
 
-O perfil agrega contagens por tema e apresenta cinco consultas por página.
+O perfil reúne uma conversa por atividade, com cinco treinos por página em ordem de consulta mais recente. As contagens por tema consideram todas as perguntas respondidas.
 O chat recupera dez por vez e sinaliza respostas de versões anteriores.
 A retomada não chama o provedor e não inclui conversas anteriores no contexto
 externo. Continuam fora da chamada externa o texto livre e as métricas reais.
