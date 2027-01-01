@@ -8,6 +8,7 @@ import {
   MessageCircle,
   CircleAlert,
 } from 'lucide-react';
+import { Evidence } from '../assistant/evidence';
 import { mutate } from '../../lib/client-api';
 
 const questions = {
@@ -231,14 +232,11 @@ export function AssistantDemo({ activityId }: { activityId: string }) {
                   {turn.reply ? (
                     <>
                       <p>{turn.reply.answer}</p>
-                      <details>
-                        <summary>Dados usados na resposta</summary>
-                        <ul>
-                          {turn.reply.evidence.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </details>
+                      <Evidence
+                        reading={turn.reply}
+                        provider={turn.reply.provider + ' · Corrida fictícia'}
+                        question={turn.message}
+                      />
                     </>
                   ) : turn.error ? (
                     <>

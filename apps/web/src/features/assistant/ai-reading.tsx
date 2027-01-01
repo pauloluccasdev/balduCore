@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { identify, localReading, questions } from './local-reading';
 import { mutate } from '../../lib/client-api';
 
-type Turn = {
+import { Evidence, type Reading } from './evidence';
+
+type Turn = Partial<Reading> & {
   message: string;
   provider?: string;
-  answer?: string;
-  evidence?: string[];
   error?: string;
 };
 export function AIReading({
@@ -50,7 +50,7 @@ export function AIReading({
     setBusy(true);
     try {
       const external = eligible && topic !== 'summary';
-      const reply: { answer: string; evidence: string[] } = external
+      const reply: Reading = external
         ? await mutate(
             '/activities/' + activityId + '/analysis/assistant-review',
             'POST',
@@ -119,20 +119,17 @@ export function AIReading({
                 </button>
               </div>
             ) : (
-              <p>
+              <p className="reading-answer">
                 {t.provider && <small>{t.provider}</small>}
                 {t.answer ?? 'Consultando o assistente…'}
               </p>
             )}
-            {t.evidence && (
-              <details>
-                <summary>Consultar evidências</summary>
-                <ul>
-                  {t.evidence.map((e) => (
-                    <li key={e}>{e}</li>
-                  ))}
-                </ul>
-              </details>
+            {t.provider && (
+              <Evidence
+                reading={t}
+                provider={t.provider}
+                question={t.message}
+              />
             )}
           </div>
         ))}

@@ -144,7 +144,30 @@ class AnalysisController {
       process.env,
     );
     await this.analysis.checkAssistantAccess(user.coachId, id);
-    return answer;
+    return {
+      ...answer,
+      snapshot: {
+        activity: {
+          sport: a.sport,
+          startedAt: a.startedAt,
+          isSynthetic: a.isSynthetic,
+          distanceMeters: a.distanceMeters,
+          durationSeconds: a.durationSeconds,
+          avgHeartRateBpm: a.avgHeartRateBpm,
+          avgCadenceRpm: a.avgCadenceRpm,
+        },
+        total: ws.splits.total,
+        laps: ws.splits.items.map(
+          ({ ordinal, distanceMeters, timerSeconds, avgHeartRateBpm }) => ({
+            ordinal,
+            distanceMeters,
+            timerSeconds,
+            avgHeartRateBpm,
+          }),
+        ),
+      },
+      note: 'Esta consulta não inclui sono, estresse ou percepção de esforço.',
+    };
   }
   @Post('compare')
   @HttpCode(200)
