@@ -2,6 +2,8 @@
 
 Status: aprovado pelo responsável técnico; implementação da SPRINT 02 em revisão. Data: 2026-11-15.
 
+> Atualização de 21/12/2026: a escolha futura de Google OIDC foi substituída por e-mail/senha no BalduCore. Ver [ADR-012](adr-012-local-auth-email.md). O texto abaixo preserva a decisão e implementação históricas; login local ainda não implementado.
+
 ## Contexto
 
 A SPRINT 01 foi mesclada no PR #2. Existem web/API, PostgreSQL/Prisma e dashboard sintético; não existem usuários autenticados, sessões ou tabelas de domínio. A stack-base já foi aprovada. Esta decisão não reabre Next/Nest, banco único ou sessão opaca proposta no ADR-001.

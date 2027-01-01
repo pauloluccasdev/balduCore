@@ -1,6 +1,8 @@
 # BalduCore — roadmap técnico
 
-Status: SPRINTS 00–06 aprovadas e mescladas em main; login fictício local mantido e Google real adiado. SPRINT 07 adiada por decisão do responsável técnico em 19/11/2026; IA registrada como débito técnico DT-IA-01, sem implementação ou fornecedor aprovado. SPRINT 08 aprovada e mesclada no PR #10. SPRINT 09 aprovada e mesclada no PR #11. SPRINT 10 aprovada e mesclada no PR #12. SPRINT 11 aprovada e mesclada no PR #13; piloto local sintético e CI autorizado, mas publicação do workflow bloqueada pela credencial GitHub. Garmin oficial permanece bloqueada por dependência externa. Atualização: 2026-11-19.
+Atualização de 26/12/2026: discovery da frente TrainingPeaks + planejamento em lote autorizado; proposta de SPRINT 12 abaixo. Leitura e criação na mesma entrega, com decisões de domínio/integração em revisão. Sprints anteriores permanecem com seus limites; IA e integrações produtivas não foram desbloqueadas.
+
+Status atualizado em 21/12/2026: SPRINTS 00–06 e 08–11 aprovadas e mescladas em main. SPRINT 07 adiada como DT-IA-01, sem fornecedor aprovado. Revisão móvel do piloto (PR #14) e correções FIT/mock (PR #15) mescladas. O alcance continua sendo piloto local sintético com login fictício; MVP 1 integral, integrações reais e CI permanecem pendentes.
 
 Uma branch por sprint (`sprint/NN-descricao`), PR para main e nenhuma passagem automática à próxima sprint. Apresentar problema, plano, decisões/trade-offs e aceite antes de implementar. Encerrar com revisão, testes/resultados, limitações e documentação atualizada; merge requer autorização. O PR da SPRINT 00 não equivale a aprovação arquitetural.
 
@@ -17,7 +19,30 @@ Uma branch por sprint (`sprint/NN-descricao`), PR para main e nenhuma passagem a
 | 08 — Feedback / concluída       | Observações, decisões, validação independente de evento/hipótese, contexto atividade/aluno/segmento, edição controlada e histórico.                                                                                                 | Registrar/consultar avaliações com autoria e revisões; autorização, concorrência de edição e preservação da proveniência do contexto.                                                                                        |
 | 09 — Monitoramento / concluída  | Novas atividades, análises, eventos, erros/pendências, filtros, leitura e navegação; evitar excesso de notificações.                                                                                                                | Coach identifica atenção; eventos idempotentes, destinatário correto, estado lido e acesso ao recurso validado.                                                                                                              |
 | 10 — Dashboard real / concluída | Indicadores persistidos, alunos/Garmin, atividades, insights, eventos, volume, navegação, estados vazios/erro.                                                                                                                      | Totais reproduzíveis por consultas autorizadas; nenhum indicador depende de fixture; períodos, modalidades e falhas parciais validados.                                                                                      |
-| 11 — Piloto MVP 1 / concluída   | E2E, segurança/autorização, erros, responsividade, acessibilidade, performance, observabilidade, documentação e checklist de deploy.                                                                                                | Fluxos críticos ensaiados, backup/restauração e migrations verificados, políticas e fornecedores aprovados; apto a testes controlados, sem prometer conformidade ou produção irrestrita.                                     |
+| 11 — Piloto MVP 1 / concluída   | E2E, segurança/autorização, erros, responsividade, acessibilidade, performance, observabilidade, documentação e checklist de deploy.                                                                                                | Fluxos locais sintéticos ensaiados, backup/restauração e migrations verificados. CI, políticas e fornecedores reais seguem pendentes; sem aprovação para produção ou dados reais.                                            |
+
+## Pendências atuais — 21/12/2026
+
+Esta seção consolida o estado atual. As seções posteriores preservam o histórico de propostas, revisões e validações; menções antigas a PRs em revisão não indicam bloqueios ainda abertos.
+
+| Frente                    | Situação e próximo passo                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Piloto local              | Fluxos já revisados com dados sintéticos. Coletar o aceite funcional do responsável técnico e registrar novos achados; não há nova funcionalidade autorizada por esta atualização.                                                                                                                                                                                                                                         |
+| CI                        | Template em `infra/github-actions-ci.yml` ainda inativo. Publicação anterior recusada por credencial sem escopo `workflow`. Disponibilizar credencial autorizada, publicar em `.github/workflows/ci.yml` por PR e verificar a execução efetiva no Actions.                                                                                                                                                                 |
+| Docker/WSL                | Comando Docker ainda indisponível nesta distro na verificação de 21/12. Habilitar a integração correta e validar Compose. PostgreSQL local foi usado como alternativa nos testes anteriores.                                                                                                                                                                                                                               |
+| IA — DT-IA-01             | Sprint 07 adiada por decisão do responsável técnico. Revisar fornecedores, custos, uso de dados e critérios de avaliação antes de autorizar sua retomada. Não há IA funcional entregue.                                                                                                                                                                                                                                    |
+| Login local e identidade  | E-mail/senha do treinador e convite por e-mail aprovados em 21/12. Google deixa de ser requisito futuro. Implementação pendente; plano e decisões técnicas em [ADR-012](decisions/adr-012-local-auth-email.md). Padrão aprovado: relay HTTPS Lucx Tech → SMTP Hostinger, como Liora. Rota BalduCore dedicada e configuração pendentes; sem integração direta com Mail API. Verificação atual do aluno ainda demonstrativa. |
+| Garmin oficial            | Obter aprovação, documentação e permissões oficiais; implementar e validar o adapter conforme o acesso concedido. Mock e FIT sintético não comprovam integração real.                                                                                                                                                                                                                                                      |
+| Dados reais e privacidade | Aprovar termos e políticas aplicáveis, verificação de identidade, retenção, exclusão e procedimentos de atendimento antes de ampliar o piloto. Não há declaração de conformidade jurídica.                                                                                                                                                                                                                                 |
+| Operação e deploy         | Definir ambiente, domínio/TLS, gestão e rotação de segredos, backup externo, recuperação, monitoramento e responsáveis antes de exposição pública. Ensaios locais anteriores não substituem validação do ambiente de destino.                                                                                                                                                                                              |
+| Achado de console         | Investigar o erro de `Performance.measure` com timestamp negativo observado no navegador durante QA. Causa e reprodução consistente ainda não isoladas; não atribuir correção aos PRs #14/#15 nem presumir falha funcional.                                                                                                                                                                                                |
+| Assets visuais            | Fontes e logo originais seguem dependentes de fornecimento; manter a alternativa provisória aprovada e as oito referências visuais.                                                                                                                                                                                                                                                                                        |
+
+Concluído nesta revisão do piloto: PR #14 mesclado em 21/12/2026 às 20:22:59 UTC, com correção de overflow móvel e verificação reforçada; PR #15 mesclado às 17:58:23 UTC, com correção do decoder FIT em desenvolvimento e data estável/recente para novas simulações. Ambos estão na main; não é necessário outro PR para essas correções.
+
+Evidências já registradas: revisão móvel com 15 E2E pertinentes e 18 visitas; correções FIT/mock com 28 testes unitários/HTTP/SDK, 50 de integração e revalidação pelo Agent Browser. São execuções anteriores, não testes repetidos nesta atualização documental. O estado atual de disponibilidade dos processos locais não foi validado nesta entrega.
+
+Frente de produto autorizada em 21/12: planejar a substituição do OIDC por login local e envio dos convites por e-mail, conforme ADR-012. Decisões técnicas pendentes de revisão antes de código. CI continua pendência operacional independente. Retomar IA, integrações reais ou deploy requer definição de escopo pelo responsável técnico. MVP 2 continua fora do escopo; planejamento, prescrição e envio de treinos não são pendências autorizadas desta etapa.
 
 ## Dependências entre sprints
 
@@ -282,7 +307,7 @@ Validação da revisão: build API/web, migrations sem pendências, lint/formata
 
 ## Correções do piloto autorizadas — FIT e data mock — 2026-12-21
 
-Responsável técnico autorizou criar branch e corrigir os dois achados do Agent Browser. Branch sprint/11-correcoes-fit-mock criada diretamente de origin/main; o PR #14 anterior permanece separado e aberto. Não constitui SPRINT 12, retomada de IA ou ampliação para dados reais.
+Responsável técnico autorizou criar branch e corrigir os dois achados do Agent Browser. Branch sprint/11-correcoes-fit-mock criada diretamente de origin/main; na ocasião, o PR #14 permanecia separado e aberto; ambos já estão mesclados, conforme o resumo atual. Não constitui SPRINT 12, retomada de IA ou ampliação para dados reais.
 
 Causa FIT reproduzida em node --watch: WATCH_REPORT_DEPENDENCIES faz o loader emitir mensagens watch:import pelo parentPort; o decoder tratava a primeira como resultado e encerrava a thread. A thread agora recebe cópia do ambiente sem essa sinalização interna. Mantidos SDK oficial, integridade/estrutura, timeout, heap, limites e isolamento. Teste em subprocesso real --watch cobre arquivo válido e CRC inválido.
 
@@ -295,3 +320,95 @@ Agent Browser em pnpm dev: novo aluno fictício, aceites, mock, upload de FIT de
 ## Atualização do PR #14 após merge do PR #15 — 2026-12-21
 
 Main incorporada à branch sprint/11-validacao-piloto para resolver conflitos documentais em docs/operations/pilot.md e docs/roadmap.md. Preservados os registros da revisão móvel e das correções FIT/mock, sem substituir um histórico pelo outro. Código da API permanece idêntico à main; correção CSS e testes de overflow do PR #14 permanecem os mesmos. Atualização somente da branch do PR, sem merge direto em main.
+
+## Encerramento da revisão e atualização de pendências — 2026-12-21
+
+PR #14 mesclado pelo responsável técnico, commit 2ec493a898137b3818d3b97b80d3c5f4fb4b84d7. PR #15 também mesclado, commit d187dd38a028daa8c28fa4d1b3ade3d12af87adf. Atualizados README, resumo operacional e pendências acima, sem código de produto, dependências ou migrations. Nenhuma nova sprint iniciada.
+
+## SPRINT 12 proposta — TrainingPeaks e planejamento para vários alunos
+
+Estado: discovery autorizado e documentação em revisão; implementação de domínio/migration ainda não iniciada. Branch sprint/12-trainingpeaks-planejamento criada de origin/main em worktree separado, preservando a aplicação local e os PRs #16/#17. O usuário pediu leitura e criação na mesma etapa, seleção explícita dos alunos e aproveitamento conjunto de Garmin/TrainingPeaks. Isso antecipa somente a parte delimitada de planejamento descrita no ADR-013; não abre todo o MVP 2.
+
+Entregas propostas: catálogo mínimo de atletas externos com busca/seleção; criar ou associar aluno local mediante confirmação; aceites/seleção/estado das fontes independentes; resultados normalizados e duplicidade tratada; editor mínimo de treino estruturado versionado; atribuição para vários alunos com prévia individual; publicação pelo provider e conferência por destinatário; falha parcial/reconciliação sem retries cegos. Sem geração de treinos por IA, novo microsserviço, cobrança, biblioteca avançada ou envio Garmin.
+
+Checkpoints da mesma entrega: (A) prova sintética de leitura e publicação com conteúdo/destino revisados; (B) domínio e implementação após revisão do [ADR-013](decisions/adr-013-trainingpeaks-planning.md); (C) testes integrados e aceite do responsável técnico. Nenhum checkpoint é automaticamente marcado concluído. Fluxos e testes em [TrainingPeaks](integrations/trainingpeaks.md).
+
+Achados: acesso autenticado à conta de treinador, calendário/biblioteca e atleta de exemplo comprovados. Nenhum treino criado/publicado nem dados importados. Activity ainda tem FK GarminConnection e filtros garmin_mock/manual_fit; expansão exige migration e regressões de Garmin/FIT/análise/feedback/dashboard. Credenciais de teste ficaram no .env ignorado da pasta original, sem cópia para o worktree ou Git.
+
+Pendências: aprovar cadastro único/associações, registros de fonte/correlação, versão imutável/atribuição e execução serializada por conexão; confirmar permissões para automação, ciclo de consentimento por fonte, contrato efetivo da interface e operação das sessões. Não declarar API oficial, criação em lote, sincronização completa ou operação com dados reais como entregues. Validação desta preparação é documental; testes de produto anteriores não são apresentados como nova execução.
+
+## Reformulação visual autorizada — 2026-12-26
+
+Responsável técnico solicitou reformular o design system a partir de nova referência e confirmou manter vermelho #EF3338. Branch sprint/11-design-system criada de origin/main, independente do PR documental #16. Não é início automático de nova sprint funcional, retomada de IA ou implementação de autenticação.
+
+Tokens, controles, superfícies, sidebar e estados visuais atualizados no CSS compartilhado. Referência preservada e regras em [design system](design/design-system.md). Dark/light e layout responsivo mantidos; nenhuma dependência, migration ou mudança de negócio. Entrega permanece em revisão visual, sem declarar aceite. Validação: build frontend, typecheck web, lint, formatação e diff passaram. Agent Browser: 48 visitas em dark/light e desktop/tablet/mobile conforme matriz do design system, sem overflow; gráficos, menu móvel, filtro e foco verificados. Sem erros de página nessa sessão. Suites de domínio/API não repetidas para CSS; aceite visual pendente.
+
+## Consolidação dos PRs #16, #17 e #18 — 2026-12-26
+
+A pedido do responsável técnico, as três frentes foram reunidas na branch sprint/12-trainingpeaks-planejamento e no PR #18, com destino main. Os PRs #16 e #17 passam a ser substituídos por essa entrega única; suas referências anteriores neste documento preservam o histórico. Nenhum merge direto em main foi realizado.
+
+Escopo consolidado: pendências e plano de login local/e-mail via relay Lucx Tech (ADR-012), redesign grafite/vermelho com navegação original preservada, e proposta TrainingPeaks/seleção de alunos/treinos em lote (ADR-013). A simplificação de telas foi desfeita e não integra o resultado. As implementações futuras de autenticação, envio e TrainingPeaks não se tornam concluídas ou aprovadas por essa consolidação.
+
+Conflitos limitados ao roadmap foram resolvidos conservando os registros das três frentes. Código da aplicação comparado e confirmado idêntico ao PR #17 após a reversão. Ancestralidade das três frentes, formatação dos documentos, links locais e diff verificados; testes históricos não foram apresentados como nova execução.
+
+## Relay Lucx Tech autorizado — 2026-12-26
+
+Transporte concreto adicionado ao BalduCore no PR consolidado #18 e rota dedicada preparada no [PR #1 do repositório Lucx Tech](https://github.com/pauloluccasdev/lucxtech/pull/1). Os projetos são distintos: a rota exige PR/deploy naquele repositório, sem tocar no relay Liora. Sem dependência ou migration nova. EMAIL_PROVIDER permanece disabled e convites ainda não chamam o transporte; nenhuma mensagem externa enviada.
+
+33 testes unitários/HTTP/SDK do BalduCore e oito do relay passaram; build/tipos da Lucx Tech verificados. Banco/E2E não repetidos para esse transporte. Segredo compartilhado dedicado preparado apenas nos arquivos locais ignorados, sem cópia de SMTP ao BalduCore. Configuração remota não verificada porque a conexão Vercel exige reautenticação. Publicação/configuração e integração do convite com intenção/expiração/revogação continuam pendentes. Ver [e-mail](integrations/email.md).
+
+## Base local limpa — 2026-12-26
+
+Limpeza dos dados de demonstração autorizada e executada no banco operacional local, sem alterar código/schema: 2 alunos e 3 atividades sintéticas removidos com dependências e jobs relacionados, após cópia integral do banco e verificação de escopo. Resultado: zero alunos/atividades; configurações, credenciais e auditoria preservadas. GARMIN_PROVIDER local desabilitado para impedir novas simulações pela integração. Contas de acesso demo permanecem até implementação do login real. Evidência e recuperação em [operação do piloto](operations/pilot.md#limpeza-operacional-autorizada--2026-12-26). Não representa ativação das integrações reais.
+
+## Login por e-mail/senha autorizado — 2026-12-26
+
+Solicitado retirar as contas fictícias para o próprio responsável criar uma conta de teste; login/senha autorizados. Implementados LocalCredential/Argon2id, entrada/saída com sessões e CSRF existentes, limites por IP/identificador e primeiro cadastro exclusivamente local, transacional e de uso único. UI mantém o design aprovado; modo local não mostra botões demo/Google. Histórico/ownership de demo/OIDC não é reaproveitado por e-mail coincidente.
+
+Duas contas fictícias operacionais removidas após backup integral verificado, sem dados esportivos associados. Ambiente local usa AUTH_MODE=local e primeira configuração habilitada; usuário define sua própria senha, sem conta gerada pelo agente. O deploy/migration não apaga contas automaticamente. Registro operacional em [piloto](operations/pilot.md#login-local-e-retirada-das-contas-fictícias--2026-12-26); decisões no ADR-012.
+
+Validação: 35 testes unitários, 51 de integração e um E2E cobrindo cadastro/entrada/saída em desktop, tablet e celular passaram; migration em banco existente e vazio, builds, tipos, lint, formatação e diff verificados. Alteração fica no PR consolidado #18 para revisão, sem merge em main e sem nova sprint declarada concluída. Recuperação de senha, provisionamento produtivo, convites por e-mail, IA e integrações esportivas reais permanecem pendentes.
+
+## Garmin Personal — preparação para validação individual, 2026-12-26
+
+Responsável solicitou uso da própria credencial pessoal enquanto aguarda liberação Developer/Business. Contrato público Personal/Swagger inspecionado e [ADR-014](decisions/adr-014-garmin-personal-development.md) preparado com alternativas e recorte recomendado: leitura somente do titular em ambiente local, proveniência real, lote assíncrono limitado pela fila existente, idempotência e acesso pessoal explícito. Não habilita outros alunos, produção ou publicação de treinos.
+
+Antes de implementar schema/política: aprovar PersonalDataAccess e autorização restrita ao titular; identificar tipo de credencial e configurá-la privadamente. Aceites demonstrativos atuais não serão apresentados como autorização para dados reais. Nenhum provider pessoal, migration ou chamada autenticada entregue nesta preparação; Business continua dependência externa.
+
+## Garmin Personal implementada para revisão — 26/12/2026
+
+ADR-014 aprovado pelo responsável antes da implementação. Provider oficial pessoal, chave privada reutilizada do Diazen, conta titular local fixa, PersonalDataAccess separado dos aceites demonstrativos, conexão/retirada, sincronização assíncrona de até 20 resumos recentes, normalização mínima, origem real e idempotência implementados. Autorização Prisma/SQL permanece equivalente, com revalidação no worker e bloqueio de publicação tardia. Sem SDK/API não oficial, senha Garmin, importação simulada no operacional, novo serviço ou dependência adicional.
+
+Token/perfil reais aceitos pela Garmin, sem importar atividades automaticamente pelo agente. Titular confirma o uso próprio em Configurações antes de sincronizar. Backup anterior à migration, aplicação em banco existente/vazio e configuração local registrados na [operação](operations/pilot.md#garmin-personal-local--26122026). Ambiente disponível em localhost:3002, worker online; Business segue aguardando liberação já solicitada.
+
+Validação: 40 unitários, 53 de integração e dois E2E passaram; builds, tipos, lint, formatação e diff verificados. Uso pessoal/local, limitado a resumos e lote recente. Histórico completo/curvas/FIT, exclusão definitiva automatizada, jornada Business de alunos, e-mail de convites, IA e TrainingPeaks real continuam pendentes. Entrega no PR consolidado #18, sem merge ou próxima sprint automática.
+
+## Correção de fluxo Garmin — aluno distinto do treinador, 26/12/2026
+
+Instrução do responsável corrigiu a interpretação anterior: Arthur é treinador; a Garmin do responsável deve representar seu cadastro como aluno. Conexão/sincronização movidas para Convite e conexão Garmin no perfil do aluno. Configurações mostra somente atalho. Backend exige aluno já cadastrado do treinador e impede reassociação posterior; não cria Athlete com dados do Coach. Confirmação local versionada, mesmo provider/modelo/fila, sem migration ou movimentação de históricos.
+
+O piloto não envia e-mail/convite nem simula sua entrega. A chave privada já configurada conecta exclusivamente o aluno confirmado pelo titular durante o teste local; Business continua pendente. Operação e limites no ADR-014/runbook. 40 unitários, 53 de integração e dois E2E passaram; builds/tipos/lint/formatação/diff verificados. Alteração segue no PR consolidado #18, sem merge ou conclusão automática de sprint.
+
+### Revisão visual local — Baldu Insights v3
+
+Referência HTML fornecida pelo responsável aplicada ao shell, tipografia, superfícies, controles e login, preservando as melhorias de interação solicitadas. Ver [design system](design/design-system.md). Build/typecheck/lint pertinente e dois E2E visuais/interativos passaram, com matriz desktop/tablet/mobile e dark/light. Regressão ampliada anterior ainda pendente. Alterações exclusivamente locais, sem commit/push por instrução explícita; sem conclusão de sprint ou aprovação estética presumida.
+
+Piloto Garmin Personal: leitura do original sob demanda na análise implementada localmente. Validada na corrida de teste com amostras reais e voltas, sem upload manual.
+
+## Prioridades aprovadas para acompanhamento de alunos
+
+1. Convite por e-mail, vínculo e autorização individual via Garmin Business Activity API, processamento push idempotente e notificação ao treinador. A credencial Starter está aprovada. O retorno publicado é de teste. Validar o contrato no portal antes de implementar a troca de tokens e a entrega push. Homologação depende de backend, worker, banco e relay acessíveis.
+2. Comparação por aluno, período e modalidade com acesso às evidências de cada treino. Primeira entrega na ficha do aluno com duração, distância, ritmo e FC média das sessões disponíveis.
+4. Sono e passos mediante Health API e autorização específica. Planejamento opcional no BalduCore com Training API, começando por uma prescrição individual revisada e confirmação no calendário. O treinador pode manter seu planejamento externo.
+
+Assistente de IA adiado pelo responsável. A sequência mantém a integração com TrainingPeaks fora do caminho necessário para receber atividades da Garmin. Nenhuma sprint declarada concluída.
+
+Etapa do ponto 1 implementada: emissão do convite de acompanhamento via relay, revisão e aceite público, encerramento pelo titular. OAuth Business, recebimento push e validação com um atleta autorizado permanecem pendentes. Especificação pública do OAuth consultada: https://developerportal.garmin.com/sites/default/files/OAuth2PKCE.pdf.
+
+OAuth Business implementado no fluxo de convite por e-mail e testado com transporte simulado: autorização individual, troca PKCE, consulta de identidade/permissões e vínculo ao aluno. Pendente homologação no ambiente público e integração do contrato Push/Activity Files.
+
+### Garmin Business — atividades, acompanhamento diário e prescrição individual
+
+O receptor oficial, a importação de resumos e FIT, o histórico de sono e passos e o envio opcional de treinos por tempo estão implementados para homologação. A comparação por aluno continua disponível na ficha. A entrega usa as permissões de cada aluno e o planejamento externo continua opcional. Operação, configuração no portal e limites estão em [Garmin](integrations/garmin.md). Pendentes a homologação com aluno autorizado e a confirmação dos produtos Health e Training no portal. IA segue adiada.
+
+A transição do piloto para a Garmin oficial inclui um início guiado no dashboard, acesso ao convite logo após o cadastro do aluno e estados distintos para falta de atividades e busca sem resultados. Configurações apresenta a disponibilidade da integração no ambiente.

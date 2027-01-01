@@ -1,4 +1,5 @@
 import { requireCoach } from '../../lib/server-auth';
+import { cookies } from 'next/headers';
 import { Sidebar } from '../../components/sidebar';
 import { SessionBar } from '../../components/session-bar';
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,11 @@ export default async function CoachLayout({
   const { coach, mode } = await requireCoach();
   return (
     <>
-      <Sidebar />
+      <Sidebar
+        initiallyCollapsed={
+          (await cookies()).get('balducore-sidebar')?.value === 'compact'
+        }
+      />
       <SessionBar name={coach.name} />
       {mode === 'demo' && (
         <div className="demo-session-banner" role="note">

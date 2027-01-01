@@ -28,8 +28,12 @@ export class IntegrationQueue {
       retentionSeconds: 7 * 86400,
     });
   }
-  async send(tx: Prisma.TransactionClient, eventId: string) {
-    return this.boss.send(this.name, { eventId }, { db: fromPrisma(tx) });
+  async send(tx: Prisma.TransactionClient, eventId: string, startAfter?: Date) {
+    return this.boss.send(
+      this.name,
+      { eventId },
+      { db: fromPrisma(tx), ...(startAfter ? { startAfter } : {}) },
+    );
   }
   async sendFit(tx: Prisma.TransactionClient, eventId: string) {
     return this.boss.send(

@@ -782,3 +782,328 @@ test('aceite concorrente com revogação permanece consistente; chave demo rotac
     await app.close();
   }
 });
+
+test('convite por e-mail isola treinador, substitui token e encerra vínculo sem autorizar Garmin', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const { athlete, coach, other } = await context(app);
+    const { EmailInvitations } =
+      await import('./modules/invitations/email-invitations.js');
+    let token = '';
+    const service = new EmailInvitations(app.database.client, app.config, {
+      async send(message) {
+        assert.equal(message.to, athlete.email);
+        token = message.text!.match(/#([A-Za-z0-9_-]{43})/)![1];
+        return { status: 'accepted' };
+      },
+    });
+    await assert.rejects(service.send(other.id, athlete.id));
+    await service.send(coach.id, athlete.id);
+    const old = token;
+    await service.send(coach.id, athlete.id);
+    await assert.rejects(service.visit({ token: old }, 'accept'));
+    assert.equal((await service.visit({ token }, 'preview')).accepted, false);
+    const results = await Promise.allSettled([
+      service.visit({ token }, 'accept'),
+      service.visit({ token }, 'accept'),
+    ]);
+    assert.equal(results.filter((x) => x.status === 'fulfilled').length, 1);
+    assert.equal(
+      await app.database.client.consentEvidence.count({
+        where: { athleteId: athlete.id },
+      }),
+      0,
+    );
+    await service.visit({ token }, 'end');
+    await assert.rejects(service.visit({ token }, 'preview'));
+  } finally {
+    await app.close();
+  }
+});
+
+test('OAuth Business vincula aceite, navegador e state e rejeita reutilização', async (t) => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const { athlete, coach } = await context(app);
+    const { EmailInvitations } =
+      await import('./modules/invitations/email-invitations.js');
+    const { BusinessRegistration } =
+      await import('./modules/garmin-connections/business-registration.js');
+    const { GarminBusinessOAuth } =
+      await import('./modules/garmin-connections/business-oauth.js');
+    let token = '';
+    const email = new EmailInvitations(app.database.client, app.config, {
+      async send(message) {
+        token = message.text!.match(/#([A-Za-z0-9_-]{43})/)![1];
+        return { status: 'accepted' };
+      },
+    });
+    await email.send(coach.id, athlete.id);
+    const config = {
+      ...app.config,
+      GARMIN_BUSINESS_CLIENT_ID: 'test-client',
+      GARMIN_BUSINESS_CLIENT_SECRET: 'test-secret',
+    };
+    let calls = 0;
+    const oauth = new GarminBusinessOAuth(config, async (url) => {
+      calls++;
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith('/token'))
+        return Response.json({
+          access_token: 'fake-access',
+          refresh_token: 'fake-refresh',
+          expires_in: 3600,
+          refresh_token_expires_in: 7200,
+        });
+      if (path.endsWith('/id')) return Response.json({ userId: athlete.id });
+      assert.ok(path.endsWith('/permissions'));
+      return Response.json(['ACTIVITY_EXPORT']);
+    });
+    const flow = new BusinessRegistration(app.database.client, config, oauth);
+    await assert.rejects(flow.start(token));
+    await email.visit({ token }, 'accept');
+    const attempt = await flow.start(token);
+    const state = new URL(attempt.url).searchParams.get('state')!;
+    await assert.rejects(flow.finish(state, 'code', 'invalid'));
+    assert.equal(calls, 0);
+    await flow.finish(state, 'code', attempt.browser);
+    assert.equal(
+      (await email.visit({ token }, 'preview')).garminConnected,
+      true,
+    );
+    await assert.rejects(flow.finish(state, 'code', attempt.browser));
+    assert.equal(calls, 3);
+    const connection =
+      await app.database.client.garminConnection.findUniqueOrThrow({
+        where: {
+          coachId_athleteId: { coachId: coach.id, athleteId: athlete.id },
+        },
+      });
+    assert.equal(connection.status, 'connected');
+    assert.equal(connection.isSynthetic, false);
+    assert.ok(!connection.encryptedCredentials!.includes('fake-access'));
+    const { receiveBusinessPush, processBusinessPush } =
+      await import('./modules/garmin-connections/business-push.js');
+    const batch = {
+      activities: [
+        {
+          userId: athlete.id,
+          summaryId: 'example-summary',
+          activityId: 785,
+          activityName: 'Rodagem',
+          activityType: 'RUNNING',
+          startTimeInSeconds: 1798286400,
+          durationInSeconds: 1800,
+          distanceInMeters: 5000,
+        },
+      ],
+    };
+    await Promise.all([
+      receiveBusinessPush(app.garmin.service, batch),
+      receiveBusinessPush(app.garmin.service, batch),
+    ]);
+    const events = await app.database.client.integrationEvent.findMany({
+      where: { connectionId: connection.id, kind: 'business_activity' },
+    });
+    assert.equal(events.length, 1);
+    await processBusinessPush(app.garmin.service, events[0], false);
+    await processBusinessPush(app.garmin.service, events[0], false);
+    const activity = await app.database.client.activity.findFirstOrThrow({
+      where: { connectionId: connection.id, externalId: '785' },
+    });
+    assert.equal(activity.name, 'Rodagem');
+    assert.equal(activity.coachId, coach.id);
+    assert.equal(activity.source, 'garmin_business');
+    assert.equal(activity.revision, 1);
+    const { sampleActivity } = await import('./test-support/fit-fixture.js');
+    await receiveBusinessPush(app.garmin.service, {
+      activityFiles: [
+        {
+          userId: athlete.id,
+          summaryId: 'example-file',
+          activityId: 785,
+          fileType: 'FIT',
+          callbackURL:
+            'https://apis.garmin.com/wellness-api/rest/activityFile?id=785&token=test',
+        },
+      ],
+    });
+    const fit = await app.database.client.integrationEvent.findFirstOrThrow({
+      where: { connectionId: connection.id, kind: 'business_file' },
+    });
+    const download = t.mock.method(
+      globalThis,
+      'fetch',
+      async () => new Response(Uint8Array.from(sampleActivity())),
+    );
+    try {
+      await processBusinessPush(app.garmin.service, fit, false);
+      await processBusinessPush(app.garmin.service, fit, false);
+      assert.equal(download.mock.callCount(), 1);
+      assert.ok(
+        (await app.database.client.activitySample.count({
+          where: { activityId: activity.id },
+        })) > 0,
+      );
+    } finally {
+      download.mock.restore();
+    }
+
+    const { TrainingController } =
+      await import('./modules/garmin-connections/training.controller.js');
+    const plan = {
+      id: randomUUID(),
+      sport: 'RUNNING',
+      date: '2027-01-08',
+      name: 'Treino teste',
+      steps: [{ intensity: 'ACTIVE', minutes: 30 }],
+    };
+    const controller = new TrainingController(
+      {
+        authenticate: async () => ({ coachId: coach.id }),
+        verifyMutation: () => {},
+      } as never,
+      app.garmin.service,
+    );
+    await assert.rejects(
+      controller.publish({} as never, athlete.id, plan),
+      /autorizar o envio/,
+    );
+    const { decrypt, encrypt } = await import('./modules/auth/security.js');
+    const credentials = JSON.parse(
+      decrypt(connection.encryptedCredentials!, config.GARMIN_TOKEN_KEY),
+    );
+    const health = {
+      dailies: [
+        {
+          userId: athlete.id,
+          summaryId: 'd1',
+          calendarDate: '2026-12-27',
+          steps: 0,
+        },
+      ],
+      sleeps: [
+        {
+          userId: athlete.id,
+          summaryId: 's1',
+          calendarDate: '2026-12-27',
+          durationInSeconds: 26640,
+          overallSleepScore: { value: 80 },
+        },
+      ],
+    };
+    await receiveBusinessPush(app.garmin.service, health);
+    assert.equal(
+      await app.database.client.integrationEvent.count({
+        where: { connectionId: connection.id, kind: 'business_daily' },
+      }),
+      0,
+    );
+    credentials.permissions.push('HEALTH_EXPORT');
+    credentials.permissions.push('WORKOUT_IMPORT');
+    await app.database.client.garminConnection.update({
+      where: { id: connection.id },
+      data: {
+        encryptedCredentials: encrypt(
+          JSON.stringify(credentials),
+          config.GARMIN_TOKEN_KEY,
+        ),
+      },
+    });
+    await receiveBusinessPush(app.garmin.service, health);
+    await receiveBusinessPush(app.garmin.service, {
+      dailies: [{ ...health.dailies[0], steps: 4200 }],
+    });
+    const healthEvents = await app.database.client.integrationEvent.findMany({
+      where: {
+        connectionId: connection.id,
+        kind: { in: ['business_daily', 'business_sleep'] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    for (const event of healthEvents)
+      await processBusinessPush(app.garmin.service, event, false);
+    const { WellnessController } =
+      await import('./modules/garmin-connections/wellness.js');
+    const wellness = new WellnessController(
+      { authenticate: async () => ({ coachId: coach.id }) } as never,
+      app.garmin.service,
+    );
+    const result = await wellness.list({} as never, athlete.id, {});
+    assert.deepEqual(result.items, [
+      { day: '2026-12-27', steps: 4200, sleepSeconds: 26640, sleepScore: 80 },
+    ]);
+    let creates = 0,
+      schedules = 0;
+    const remote = t.mock.method(
+      globalThis,
+      'fetch',
+      async (url: string, init: RequestInit) => {
+        if (url.endsWith('/workout/v2')) {
+          creates++;
+          return Response.json({ workoutId: 123 });
+        }
+        assert.ok(url.endsWith('/schedule/'));
+        assert.deepEqual(JSON.parse(String(init.body)), {
+          workoutId: 123,
+          date: plan.date,
+        });
+        schedules++;
+        return new Response(null, { status: schedules === 1 ? 429 : 204 });
+      },
+    );
+    try {
+      await assert.rejects(
+        controller.publish({} as never, athlete.id, plan),
+        /Limite de envios/,
+      );
+      await controller.publish({} as never, athlete.id, plan);
+      await controller.publish({} as never, athlete.id, plan);
+      assert.deepEqual([creates, schedules], [1, 2]);
+    } finally {
+      remote.mock.restore();
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('exclusão de aluno exige CSRF e titularidade e invalida o convite', async () => {
+  const app = await createTestApp(0, undefined, 'demo');
+  try {
+    const { coach, other, athlete, create } = await context(app);
+    const invite = await create();
+    const remove = (cookie: string, csrf: string) =>
+      fetch(app.base + '/athletes/' + athlete.id, {
+        method: 'DELETE',
+        headers: {
+          cookie,
+          origin: app.config.APP_ORIGIN,
+          'x-csrf-token': csrf,
+        },
+      });
+    assert.equal((await remove(coach.cookie, 'incorreto')).status, 403);
+    assert.equal((await remove(other.cookie, other.csrf)).status, 404);
+    assert.equal((await remove(coach.cookie, coach.csrf)).status, 204);
+    assert.equal(
+      await app.database.client.invitation.count({ where: { id: invite.id } }),
+      0,
+    );
+    assert.equal(
+      await app.database.client.athlete.count({ where: { id: athlete.id } }),
+      0,
+    );
+    assert.equal(
+      await app.database.client.auditLog.count({
+        where: {
+          coachId: coach.id,
+          resourceId: athlete.id,
+          action: 'athlete.deleted',
+        },
+      }),
+      1,
+    );
+  } finally {
+    await app.close();
+  }
+});

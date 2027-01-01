@@ -1,3 +1,6 @@
+import type { Config } from '../../config.js';
+import { decrypt } from '../auth/security.js';
+import { GarminBusinessOAuth } from '../garmin-connections/business-oauth.js';
 import {
   BadRequestException,
   ConflictException,
@@ -23,7 +26,7 @@ const listSchema = z
     q: z.string().trim().max(120).default(''),
     status: z.enum(['pending', 'active', 'ended']).optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+    limit: z.coerce.number().int().min(1).max(100).default(5),
   })
   .strict();
 export function input<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -35,7 +38,61 @@ export function input<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data;
 }
 export class AthletesService {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(
+    private readonly db: PrismaClient,
+    private readonly config: Config,
+  ) {}
+  async remove(coachId: string, athleteId: string) {
+    const where = { coachId, athleteId };
+    await this.db.$transaction(
+      async (tx) => {
+        const rows = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT id FROM "Athlete" WHERE id=${athleteId} AND "coachId"=${coachId} FOR UPDATE`;
+        if (!rows.length) throw new NotFoundException('Aluno não encontrado.');
+        await tx.$queryRaw`SELECT id FROM "CoachAthleteRelationship" WHERE "coachId"=${coachId} AND "athleteId"=${athleteId} FOR UPDATE`;
+        const connection = await tx.garminConnection.findUnique({
+          where: { coachId_athleteId: where },
+        });
+        if (
+          connection?.provider === 'garmin_business' &&
+          connection.encryptedCredentials
+        ) {
+          await new GarminBusinessOAuth(this.config).revoke(
+            JSON.parse(
+              decrypt(
+                connection.encryptedCredentials,
+                this.config.GARMIN_TOKEN_KEY,
+              ),
+            ),
+          );
+        }
+        await tx.monitoringEvent.deleteMany({ where });
+        await tx.coachFeedbackRevision.deleteMany({ where });
+        await tx.coachFeedback.deleteMany({ where });
+        await tx.fitImport.deleteMany({ where });
+        await tx.activity.deleteMany({ where });
+        await tx.trainingPublication.deleteMany({ where });
+        await tx.wellnessSummary.deleteMany({ where });
+        await tx.integrationEvent.deleteMany({ where });
+        await tx.garminAuthorizationAttempt.deleteMany({ where });
+        await tx.consentEvidence.deleteMany({ where });
+        await tx.withdrawalAccess.deleteMany({ where });
+        await tx.enrollmentSession.deleteMany({ where });
+        await tx.invitation.deleteMany({ where });
+        await tx.personalDataAccess.deleteMany({ where });
+        await tx.garminConnection.deleteMany({ where });
+        await tx.coachAthleteRelationship.deleteMany({ where });
+        await tx.athlete.delete({
+          where: { coachId_id: { coachId, id: athleteId } },
+        });
+        await tx.auditLog.create({
+          data: { coachId, resourceId: athleteId, action: 'athlete.deleted' },
+        });
+      },
+      { timeout: 30000 },
+    );
+  }
   async list(coachId: string, query: unknown) {
     const { q, status, page, limit } = input(listSchema, query);
     const where = {

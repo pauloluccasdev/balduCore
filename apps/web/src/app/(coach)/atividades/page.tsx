@@ -1,13 +1,15 @@
+import { Pagination } from '../../../components/pagination';
+import { DateInput } from '../../../components/date-input';
+import { Select } from '../../../components/select';
 import Link from 'next/link';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
-import { Badge, MetricCard } from '../../../components/ui';
-import { ThemeToggle } from '../../../components/theme-toggle';
+import { MetricCard } from '../../../components/ui';
 import { ActivityTable } from '../../../features/activities/activity-table';
 import {
   type ActivityList,
   sports,
-  sources,
   formatNumber,
+  duration,
 } from '../../../features/activities/types';
 export default async function Activities({
   searchParams,
@@ -19,16 +21,7 @@ export default async function Activities({
   const get = (name: string) =>
     typeof params[name] === 'string' ? (params[name] as string) : '';
   const query = new URLSearchParams();
-  for (const key of [
-    'q',
-    'athleteId',
-    'sport',
-    'source',
-    'from',
-    'to',
-    'status',
-    'page',
-  ])
+  for (const key of ['q', 'athleteId', 'sport', 'from', 'to', 'page', 'limit'])
     if (get(key)) query.set(key, get(key));
   const response = await serverApi(`/activities?${query}`);
   const data: ActivityList = response.ok
@@ -37,7 +30,7 @@ export default async function Activities({
         items: [],
         total: 0,
         page: 1,
-        limit: 20,
+        limit: 5,
         stats: {
           distanceMeters: null,
           durationSeconds: null,
@@ -54,20 +47,14 @@ export default async function Activities({
     <main id="dashboard" className="main-content" tabIndex={-1}>
       <header className="page-header">
         <div>
-          <p className="eyebrow">ACOMPANHAMENTO ESPORTIVO</p>
           <h1>Atividades dos Alunos</h1>
           <p className="subtitle">
-            Histórico, métricas e dados recebidos em um só lugar.
+            Consulte os treinos por aluno, modalidade ou período.
           </p>
         </div>
-        <ThemeToggle />
       </header>
-      <div className="demo-banner">
-        <Badge tone="warning">Ambiente demonstrativo</Badge> Garmin simulado e
-        arquivos FIT de teste. Não representa sincronização oficial.
-      </div>
       <section
-        className="metrics-grid activity-metrics"
+        className="metrics-grid history-metrics"
         aria-label="Indicadores do histórico filtrado"
       >
         <MetricCard label="Atividades" description="Resultado dos filtros">
@@ -83,13 +70,7 @@ export default async function Activities({
           label="Tempo disponível"
           description={`${data.stats.durationCount} atividades com duração`}
         >
-          {formatNumber(data.stats.durationSeconds, ' min', 60)}
-        </MetricCard>
-        <MetricCard
-          label="Nesta página"
-          description="Paginação de até 20 atividades"
-        >
-          {data.items.length}
+          {duration(data.stats.durationSeconds)}
         </MetricCard>
       </section>
       <form className="activity-filters" method="get">
@@ -107,46 +88,33 @@ export default async function Activities({
         )}
         <label>
           Modalidade
-          <select name="sport" defaultValue={get('sport')}>
+          <Select
+            aria-label="Modalidade"
+            name="sport"
+            defaultValue={get('sport')}
+          >
             <option value="">Todas</option>
             {Object.entries(sports).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
-          Origem
-          <select name="source" defaultValue={get('source')}>
-            <option value="">Todas</option>
-            {Object.entries(sources).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          De
+          <DateInput aria-label="De" name="from" defaultValue={get('from')} />
         </label>
         <label>
-          Dados
-          <select name="status" defaultValue={get('status')}>
-            <option value="">Todos</option>
-            <option value="with_samples">Com amostras</option>
-            <option value="summary_only">Somente resumo</option>
-          </select>
+          Até
+          <DateInput aria-label="Até" name="to" defaultValue={get('to')} />
         </label>
-        <label>
-          De (UTC)
-          <input name="from" type="date" defaultValue={get('from')} />
-        </label>
-        <label>
-          Até (UTC)
-          <input name="to" type="date" defaultValue={get('to')} />
-        </label>
-        <button className="button primary-button">Filtrar</button>
-        <Link className="button" href="/atividades">
-          Limpar
-        </Link>
+        <div className="history-filter-actions">
+          <button className="button primary-button">Filtrar</button>
+          <Link className="button" href="/atividades">
+            Limpar
+          </Link>
+        </div>
       </form>
       {!response.ok ? (
         <p role="alert">
@@ -156,20 +124,22 @@ export default async function Activities({
         </p>
       ) : (
         <>
-          <ActivityTable key={query.toString()} items={data.items} />
-          <nav className="pagination" aria-label="Paginação de atividades">
-            {data.page > 1 && (
-              <Link className="button" href={pageHref(data.page - 1)}>
-                Anterior
-              </Link>
+          <ActivityTable
+            key={query.toString()}
+            items={data.items}
+            filtered={['q', 'athleteId', 'sport', 'from', 'to'].some((key) =>
+              Boolean(get(key)),
             )}
-            <span>Página {data.page}</span>
-            {data.page * data.limit < data.total && (
-              <Link className="button" href={pageHref(data.page + 1)}>
-                Próxima
-              </Link>
-            )}
-          </nav>
+          />
+          {data.total > 0 && (
+            <Pagination
+              label="Paginação de atividades"
+              page={data.page}
+              total={data.total}
+              limit={data.limit}
+              href={pageHref}
+            />
+          )}
         </>
       )}
     </main>

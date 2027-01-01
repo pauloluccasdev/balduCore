@@ -1,3 +1,5 @@
+import { GarminBusinessOAuth } from './business-oauth.js';
+import type { PersonalGarminService } from './personal.service.js';
 import { projectConnection } from '../monitoring/projection.js';
 import { InvitationsService } from '../invitations/invitations.service.js';
 import {
@@ -54,6 +56,7 @@ export class GarminService {
     readonly config: Config,
     readonly provider?: ActivityProvider,
     readonly queue?: IntegrationQueue,
+    readonly personal?: PersonalGarminService,
   ) {}
   private configured() {
     if (!this.provider || !this.queue || this.config.GARMIN_PROVIDER !== 'mock')
@@ -308,7 +311,7 @@ export class GarminService {
       return {
         status: connection?.status ?? 'not_connected',
         isSynthetic: true,
-        enabled: this.config.GARMIN_PROVIDER === 'mock',
+        enabled: this.config.GARMIN_PROVIDER !== 'disabled',
       };
     });
   }
@@ -352,9 +355,37 @@ export class GarminService {
       }),
     ]);
     return {
-      enabled: this.config.GARMIN_PROVIDER === 'mock',
+      mode: this.config.GARMIN_PROVIDER,
+      enabled:
+        this.config.GARMIN_PROVIDER === 'mock' ||
+        (this.config.GARMIN_PROVIDER === 'personal' &&
+          connection?.provider === 'garmin_personal'),
+      wellnessAvailable:
+        connection?.provider === 'garmin_business' &&
+        connection.status === 'connected' &&
+        Boolean(
+          connection.encryptedCredentials &&
+          JSON.parse(
+            decrypt(
+              connection.encryptedCredentials,
+              this.config.GARMIN_TOKEN_KEY,
+            ),
+          ).permissions?.includes('HEALTH_EXPORT'),
+        ),
+      trainingAvailable:
+        connection?.provider === 'garmin_business' &&
+        connection.status === 'connected' &&
+        Boolean(
+          connection.encryptedCredentials &&
+          JSON.parse(
+            decrypt(
+              connection.encryptedCredentials,
+              this.config.GARMIN_TOKEN_KEY,
+            ),
+          ).permissions?.includes('WORKOUT_IMPORT'),
+        ),
       provider: connection?.provider ?? null,
-      isSynthetic: true,
+      isSynthetic: connection?.isSynthetic ?? true,
       status: connection?.status ?? 'not_connected',
       revocationStatus: connection?.revocationStatus ?? 'none',
       lastReceivedAt: connection?.lastReceivedAt ?? null,
@@ -365,7 +396,10 @@ export class GarminService {
       workerOnline: Boolean(
         heartbeat && heartbeat.seenAt.getTime() > Date.now() - 15_000,
       ),
-      officialAvailable: false,
+      officialAvailable:
+        connection?.provider === 'garmin_personal' &&
+        this.config.GARMIN_PROVIDER === 'personal',
+      businessAvailable: Boolean(this.config.GARMIN_BUSINESS_CLIENT_ID),
     };
   }
   async overview(coachId: string) {
@@ -387,9 +421,16 @@ export class GarminService {
       where: { name: this.config.GARMIN_QUEUE_NAMESPACE },
     });
     return {
-      enabled: this.config.GARMIN_PROVIDER === 'mock',
-      officialAvailable: false,
-      isSynthetic: true,
+      mode: this.config.GARMIN_PROVIDER,
+      enabled:
+        this.config.GARMIN_PROVIDER === 'mock' ||
+        (this.config.GARMIN_PROVIDER === 'personal' &&
+          coachId === this.config.GARMIN_PERSONAL_OWNER_COACH_ID),
+      officialAvailable:
+        this.config.GARMIN_PROVIDER === 'personal' &&
+        coachId === this.config.GARMIN_PERSONAL_OWNER_COACH_ID,
+      businessAvailable: Boolean(this.config.GARMIN_BUSINESS_CLIENT_ID),
+      isSynthetic: this.config.AUTH_MODE === 'demo',
       workerOnline: Boolean(
         heartbeat && heartbeat.seenAt.getTime() > Date.now() - 15_000,
       ),
@@ -400,16 +441,43 @@ export class GarminService {
     };
   }
   async disconnect(scope: Scope) {
-    await this.db.$transaction(async (tx) => {
-      await lockRelationship(tx, scope);
-      await disconnectInTransaction(
-        tx,
-        scope,
-        this.config.GARMIN_QUEUE_NAMESPACE,
-        this.queue,
-      );
+    const personalAccess = await this.db.personalDataAccess.findUnique({
+      where: { coachId: scope.coachId },
     });
-    return { status: 'disconnected', isSynthetic: true };
+    if (personalAccess?.athleteId === scope.athleteId && this.personal)
+      return this.personal.disconnect(scope.coachId);
+    return this.db.$transaction(
+      async (tx) => {
+        await lockRelationship(tx, scope);
+        const connection = await tx.garminConnection.findUnique({
+          where: { coachId_athleteId: scope },
+        });
+        if (
+          connection?.provider === 'garmin_business' &&
+          connection.encryptedCredentials
+        ) {
+          await new GarminBusinessOAuth(this.config).revoke(
+            JSON.parse(
+              decrypt(
+                connection.encryptedCredentials,
+                this.config.GARMIN_TOKEN_KEY,
+              ),
+            ),
+          );
+        }
+        await disconnectInTransaction(
+          tx,
+          scope,
+          this.config.GARMIN_QUEUE_NAMESPACE,
+          this.queue,
+        );
+        return {
+          status: 'disconnected',
+          isSynthetic: connection?.isSynthetic ?? true,
+        };
+      },
+      { timeout: 20000 },
+    );
   }
   async ingest(raw: Buffer, timestamp: string, signature: string) {
     const provider = this.configured();

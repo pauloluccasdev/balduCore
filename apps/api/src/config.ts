@@ -7,14 +7,22 @@ const schema = z.object({
     .refine((value) =>
       ['postgres:', 'postgresql:'].includes(new URL(value).protocol),
     ),
-  GARMIN_PROVIDER: z.enum(['disabled', 'mock']).default('disabled'),
+  EMAIL_PROVIDER: z.enum(['disabled', 'lucx-relay']).default('disabled'),
+  EMAIL_RELAY_URL: z.string().default(''),
+  EMAIL_RELAY_SECRET: z.string().default(''),
+  GARMIN_PROVIDER: z.enum(['disabled', 'mock', 'personal']).default('disabled'),
+  GARMIN_BUSINESS_CLIENT_ID: z.string().default(''),
+  GARMIN_BUSINESS_CLIENT_SECRET: z.string().default(''),
+  GARMIN_PERSONAL_API_KEY: z.string().default(''),
+  GARMIN_PERSONAL_OWNER_COACH_ID: z.string().default(''),
   GARMIN_TOKEN_KEY: z.string().default(''),
   GARMIN_MOCK_SIGNING_KEY: z.string().default(''),
   GARMIN_QUEUE_NAMESPACE: z
     .string()
     .regex(/^[a-z0-9-]{1,50}$/)
     .default('balducore'),
-  AUTH_MODE: z.enum(['google', 'demo']).default('google'),
+  AUTH_MODE: z.enum(['google', 'demo', 'local']).default('google'),
+  LOCAL_SETUP_ENABLED: z.enum(['true', 'false']).default('false'),
   APP_ORIGIN: z.string().url().default('http://127.0.0.1:3000'),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
@@ -41,6 +49,21 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
     );
   }
   const config = result.data;
+  if (
+    config.GARMIN_BUSINESS_CLIENT_ID ||
+    config.GARMIN_BUSINESS_CLIENT_SECRET
+  ) {
+    if (
+      !config.GARMIN_BUSINESS_CLIENT_ID ||
+      !config.GARMIN_BUSINESS_CLIENT_SECRET ||
+      !/^[A-Za-z0-9+/]{43}=$/.test(config.GARMIN_TOKEN_KEY) ||
+      config.AUTH_MODE === 'demo' ||
+      config.GARMIN_PROVIDER !== 'disabled'
+    )
+      throw new Error(
+        'Configuração inválida: Garmin Business exige credenciais, chave de cifragem e modo exclusivo.',
+      );
+  }
   const origin = new URL(config.APP_ORIGIN);
   if (
     !['http:', 'https:'].includes(origin.protocol) ||
@@ -64,6 +87,22 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
     if (!config.AUTH_SECRET)
       config.AUTH_SECRET = randomBytes(32).toString('base64');
   }
+  if (
+    config.LOCAL_SETUP_ENABLED === 'true' &&
+    (config.AUTH_MODE !== 'local' ||
+      config.NODE_ENV === 'production' ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
+      !['127.0.0.1', 'localhost', '::1'].includes(config.API_HOST))
+  )
+    throw new Error(
+      'Configuração inicial permitida somente no modo local fora de produção.',
+    );
+  if (
+    config.AUTH_MODE === 'local' &&
+    (!/^[A-Za-z0-9+/]{43}=$/.test(config.AUTH_SECRET) ||
+      Buffer.from(config.AUTH_SECRET, 'base64').length !== 32)
+  )
+    throw new Error('Configuração inválida: AUTH_SECRET');
   const googleConfigured =
     config.AUTH_MODE === 'google' &&
     Boolean(
@@ -82,6 +121,29 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
       'Configuração inválida: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_SECRET',
     );
   }
+  if (config.GARMIN_PROVIDER === 'personal') {
+    if (
+      config.AUTH_MODE !== 'local' ||
+      config.NODE_ENV === 'production' ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname) ||
+      !['127.0.0.1', 'localhost', '::1'].includes(config.API_HOST)
+    )
+      throw new Error(
+        'Garmin Personal exige modo local, bind e origem loopback fora de produção.',
+      );
+    if (!z.uuid().safeParse(config.GARMIN_PERSONAL_OWNER_COACH_ID).success)
+      throw new Error('Configuração inválida: GARMIN_PERSONAL_OWNER_COACH_ID');
+    if (
+      config.GARMIN_PERSONAL_API_KEY &&
+      !/^[\x21-\x7E]{16,4096}$/.test(config.GARMIN_PERSONAL_API_KEY)
+    )
+      throw new Error('Configuração inválida: GARMIN_PERSONAL_API_KEY');
+    if (
+      !/^[A-Za-z0-9+/]{43}=$/.test(config.GARMIN_TOKEN_KEY) ||
+      Buffer.from(config.GARMIN_TOKEN_KEY, 'base64').length !== 32
+    )
+      throw new Error('Configuração inválida: GARMIN_TOKEN_KEY');
+  }
   if (config.GARMIN_PROVIDER === 'mock') {
     if (config.AUTH_MODE !== 'demo' || config.NODE_ENV === 'production')
       throw new Error('Garmin mock exige modo demo local fora de produção.');
@@ -95,6 +157,25 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
       )
         throw new Error(`Configuração inválida: ${key}`);
     }
+  }
+  if (config.EMAIL_PROVIDER === 'lucx-relay') {
+    let relay: URL;
+    try {
+      relay = new URL(config.EMAIL_RELAY_URL);
+    } catch {
+      throw new Error('Configuração inválida: EMAIL_RELAY_URL');
+    }
+    if (
+      relay.protocol !== 'https:' ||
+      relay.username ||
+      relay.password ||
+      relay.search ||
+      relay.hash ||
+      relay.pathname !== '/api/email/balducore'
+    )
+      throw new Error('Configuração inválida: EMAIL_RELAY_URL');
+    if (!/^[\x21-\x7E]{32,512}$/.test(config.EMAIL_RELAY_SECRET))
+      throw new Error('Configuração inválida: EMAIL_RELAY_SECRET');
   }
   return config;
 }

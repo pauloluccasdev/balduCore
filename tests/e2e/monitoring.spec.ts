@@ -1,3 +1,4 @@
+import { chooseOption } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 // Exercita hidratação com navegador em fuso diferente do servidor UTC.
@@ -13,7 +14,7 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
   await expect(page).toHaveURL('/');
-  const origin = 'http://127.0.0.1:3000';
+  const origin = new URL(page.url()).origin;
   const session = await (await page.request.get('/api/auth/session')).json();
   const headers = { origin, 'x-csrf-token': session.csrf };
   const name = `Central sintética ${info.project.name} ${Date.now()}`;
@@ -123,7 +124,7 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
     ).toBeVisible();
     const pendingRow = page
       .getByRole('row')
-      .filter({ hasText: 'Sem feedback nesta revisão' });
+      .filter({ hasText: 'Sem nota nesta revisão' });
     await expect(pendingRow).toHaveCount(1);
     await expect(
       page.getByText(
@@ -141,22 +142,24 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
       .getByRole('textbox', { name: 'Observações', exact: true })
       .fill('Observação sintética para acompanhamento da revisão atual.');
     await page
-      .getByRole('button', { name: 'Salvar diário', exact: true })
+      .getByRole('button', { name: 'Salvar nota', exact: true })
       .click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Diário salvo. Revisão 1.' }),
+      page.getByRole('status').filter({ hasText: 'Nota salva. Revisão 1.' }),
     ).toBeVisible();
     await page.goto(central);
     await expect(
       pendingRow.getByText('Resolvido / contexto anterior', { exact: true }),
     ).toBeVisible();
     await expect(pendingRow.getByText('Lido', { exact: true })).toBeVisible();
-    await page
-      .getByRole('combobox', { name: 'Categoria', exact: true })
-      .selectOption('feedback_pending');
-    await page
-      .getByRole('combobox', { name: 'Estado', exact: true })
-      .selectOption('active');
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Categoria', exact: true }),
+      'feedback_pending',
+    );
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Estado', exact: true }),
+      'active',
+    );
     await page
       .getByRole('button', { name: 'Aplicar filtros', exact: true })
       .click();
@@ -166,9 +169,10 @@ test('central: atividade, eventos, feedback, leitura, falha e isolamento respons
         exact: true,
       }),
     ).toBeVisible();
-    await page
-      .getByRole('combobox', { name: 'Estado', exact: true })
-      .selectOption('all');
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Estado', exact: true }),
+      'all',
+    );
     await page
       .getByRole('button', { name: 'Aplicar filtros', exact: true })
       .click();

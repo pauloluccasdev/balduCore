@@ -1,6 +1,6 @@
 # Piloto técnico local — operação e evidências da SPRINT 11
 
-Status: SPRINT 11 aprovada e mesclada no PR #13. Revisão do piloto local escolhida pelo responsável técnico; CI ainda bloqueado pela credencial. Nenhuma autorização para publicação ou dados reais. IA continua DT-IA-01.
+Status: SPRINT 11 aprovada e mesclada no PR #13. Revisão do piloto e correções mescladas nos PRs #14 e #15 em 21/12/2026; CI ainda bloqueado pela credencial. Pendências atuais consolidadas no [roadmap](../roadmap.md#pendências-atuais--21122026). Nenhuma autorização para publicação ou dados reais. IA continua DT-IA-01.
 
 ## Alcance e bloqueios
 
@@ -137,3 +137,51 @@ Atividade demonstrativa nova usa início recente (30 minutos antes da primeira s
 Revalidação por Agent Browser no ambiente http://127.0.0.1:3002, em pnpm dev: FIT detalhado aceito/publicado, 44 amostras e dois splits visíveis, gráficos de ritmo/FC/cadência/elevação presentes, comparação de trechos 0–1 km e 1–2 km com diferença de 30 s/km. Dashboard padrão mostra mock de 5 km e FIT de 2 km do novo aluno fictício, com datas de 21/12. Sessão de revalidação sem erros JS registrados. O aluno de QA desta correção fica ativo para revisão manual; o caso anterior encerrado não foi reativado.
 
 28 unitários e 50 integração passaram, incluindo regressões de concorrência e legado; tipos/lint/formatação também. Banco de testes separado do piloto. Sem alterações de UI, dependências, migrations ou deploy; CI continua pendente. O relatório e as capturas de QA locais são evidência do teste manual assistido, não publicação externa.
+
+## Limpeza operacional autorizada — 2026-12-26
+
+O responsável pediu retirar os dados mockados do banco local. Aplicação/worker pausados durante backup e limpeza; escopo limitado ao banco balducore em loopback. Selecionados apenas alunos ligados ao issuer demo com endereços de teste (.test); verificações adicionais impediram remoção de atividades, conexões ou consentimentos não sintéticos. Nenhum dado real estava no escopo.
+
+Criada cópia integral PostgreSQL antes da transação, com contagens de todas as tabelas públicas conferidas contra a origem. Banco de backup local: balducore_demo_backup_20261226192944_9bdfe5, com conexões desabilitadas para impedir uso acidental. Não é dump externo nem recurso de produção. Recibo privado em /home/paulo_luccas/.local/share/balducore/backups/balducore_demo_backup_20261226192944_9bdfe5.json; nenhum segredo ou conteúdo desse backup foi adicionado ao Git. Eventual restauração exige parar a aplicação e revisar o destino, sem sobrescrever futuros dados reais.
+
+Removidos em transação: 2 alunos, 2 vínculos, 3 atividades, 44 amostras, 2 splits, 3 análises, 1 feedback/2 revisões, 10 eventos da central, 1 importação FIT, 2 conexões sintéticas, 5 eventos de integração, 2 tentativas de autorização, 6 evidências demonstrativas, 2 sessões de inscrição, 2 convites e 5 acessos de encerramento. Nove jobs associados foram retirados da fila. Configurações, documentos de consentimento, contas de acesso e auditoria foram preservados; registrado evento de manutenção.
+
+Resultado do inventário após limpeza: zero alunos, zero atividades e zero atividades reais. GARMIN_PROVIDER=disabled configurado apenas no .env local, preservando as demais variáveis e credenciais. Reinicialização mantém a origem localhost:3002. A documentação anterior de QA descreve dados que existiam antes desta limpeza; os alunos/casos não permanecem ativos agora.
+
+AUTH_MODE=demo continua necessário enquanto o login real não for implementado. Limpar os registros não habilita autenticação real, conexão Garmin oficial, leitura TrainingPeaks ou envio de convites. Não retirar essa identificação nem marcar atividades futuras reais como sintéticas para contornar as guardas. Testes de produto não foram repetidos para esta operação de dados.
+
+Verificação após reinício com Agent Browser: login local e readiness funcionaram; dashboard retornou 0 alunos, 0 atividades, 0 itens de atenção e 0 pendências; integração Garmin enabled=false. Nenhum erro de página registrado na sessão de conferência.
+
+## Login local e retirada das contas fictícias — 2026-12-26
+
+Solicitação explícita: usuário criará sua própria conta de teste e autorizou implementar e-mail/senha. Duas contas de issuer demo e subjects trainer-1/trainer-2 removidas do banco operacional; 18 sessões removidas. Os 54 eventos de auditoria sintéticos dessas contas foram arquivados no backup antes da remoção, para respeitar a FK sem associar histórico fictício à conta nova. Nenhum aluno/atividade estava vinculado e nenhuma conta real foi selecionada.
+
+Backup integral PostgreSQL `balducore_accounts_backup_1798314912027`, antes da migration e remoção, com contagem de todas as tabelas públicas conferida. Conexões ao backup desabilitadas. Recibo privado em `~/.local/share/balducore/backups/`, sem dump ou segredos no Git. Recuperação exige parar a aplicação e revisar o destino; não sobrescrever futuros dados reais.
+
+Migration LocalCredential aplicada ao banco existente e validada também em banco vazio temporário (oito migrations; banco temporário removido). Ambiente operacional: AUTH_MODE=local, LOCAL_SETUP_ENABLED=true, Garmin/e-mail desabilitados. `/login` permite o primeiro cadastro; não há conta/senha criada pelo agente. Depois da primeira credencial, a criação fica fechada no servidor e no novo carregamento da tela. Colocar LOCAL_SETUP_ENABLED=false após configurar. Login Google/demo não autentica no modo local; versões legadas permanecem para regressão isolada.
+
+Validação da implementação: 35 testes unitários, 51 de integração PostgreSQL e um E2E com primeiro cadastro, login inválido/válido, temas, desktop/tablet/celular e logout passaram. Build API/web, tipos, lint, formatação e diff verificados. O E2E removeu sua própria conta no banco de teste; não criou conta no operacional. Recuperação de senha e convites por e-mail continuam pendentes, assim como as integrações Garmin/TrainingPeaks reais.
+
+Smoke final no ambiente operacional: `/login` HTTP 200 com primeiro cadastro visível; `/auth/status` informou modo local configurado e setup disponível; tentativa de entrada demo retornou 404. Banco confirmou zero coaches, credenciais, alunos e atividades antes do cadastro pelo titular. Navegador local sem erros JavaScript e sem overflow mobile. Aplicação reiniciada em http://localhost:3002 a partir da branch consolidada no checkout principal; nenhuma conta criada durante esse smoke.
+
+## Garmin Personal local — 26/12/2026
+
+Implementação do ADR-014 autorizada e validada. API Key pessoal reutilizada da configuração privada Diazen por instrução do titular; somente a chave, sem alteração naquele projeto ou cópia de SMTP/Supabase/usuários. Chave nunca foi exibida, versionada ou enviada ao frontend. Troca real por token e consulta de perfil aceitas pela API oficial; nenhuma atividade foi importada nessa checagem.
+
+Backup integral anterior à migration: `balducore_personal_backup_1798319051337`, cópia PostgreSQL com contagem das 26 tabelas públicas comparada, conexões desabilitadas e recibo privado em `~/.local/share/balducore/backups/`. Nova migration PersonalDataAccess aplicada incrementalmente, sem reset. Nove migrations verificadas também em banco vazio temporário, removido ao concluir. Nenhuma conta, aluno ou atividade de demonstração foi criada no operacional.
+
+`pnpm garmin:personal:setup` vinculou a configuração à única conta local habilitada existente e preservou a chave de criptografia estável. AUTH_MODE=local, GARMIN_PROVIDER=personal, API/frontend em loopback, e-mail desabilitado. Aplicação/worker reiniciados em http://localhost:3002. Smoke confirmou readiness/login HTTP 200, titular/configuração válidos e worker online. Acesso permanece não conectado até a confirmação do titular em Configurações.
+
+Uso: Configurações → confirmar dados próprios → Conectar minha Garmin → Sincronizar atividades recentes → Ver minhas atividades. Até 20 resumos por consulta, intervalo de um minuto, atualização assíncrona, sem histórico completo, GPS, curvas ou splits. E2E usa transporte controlado e dados exclusivos do banco de teste, nunca a chave real. Desconectar retira acesso local e impede publicação tardia; não exclui a chave na Garmin ou apaga automaticamente o histórico retido. Exclusão definitiva do histórico é operação administrativa ainda não automatizada nesta entrega.
+
+Validação: 40 testes unitários, 53 de integração PostgreSQL e dois E2E passaram (login local em desktop/tablet/mobile; Garmin pessoal em desktop/mobile, incluindo fila, origem e desconexão). Testes específicos cobrem autorização/CSRF, dono, cadastro próprio sem aceites demo, concorrência, idempotência entre consultas/reconexões, atualização de revisão, 429/Retry-After, 401 e retorno de reconexão após retirada. Build API/web, tipos, lint, formatação e diff verificados. Business/convites reais, IA e integração TrainingPeaks permanecem pendentes. Nenhuma sprint foi declarada concluída nem houve merge em main.
+
+## Correção do piloto — Arthur treinador, titular Garmin como aluno — 26/12/2026
+
+Responsável esclareceu que a conta de treinador é Arthur Balduino e que sua própria Garmin será usada como aluno de Arthur. Corrigido o pressuposto de criar perfil esportivo do treinador: agora a conexão exige um aluno existente e selecionado no perfil. Nenhum atleta é criado a partir de Coach. Inspeção anterior: um coach local Arthur, zero alunos, zero vínculos pessoais e zero atividades pessoais; nenhum dado foi removido, transferido ou reassociado.
+
+Fluxo vigente: Alunos → cadastrar o titular Garmin com seu próprio nome/e-mail → abrir perfil → Convite e conexão Garmin → confirmar que o cadastro representa o titular da chave → Conectar Garmin do aluno → Sincronizar atividades recentes → Ver atividades do aluno. Configurações contém somente atalho para o aluno vinculado ou para a lista de alunos. O envio de convite/e-mail não é executado nem simulado nesta etapa.
+
+Modelo/provider/fila preservados, sem migration. Versão da confirmação atualizada para personal-student-local-1, sem aceitar automaticamente o texto anterior. Conexão exige athleteId do treinador configurado, vínculo não encerrado e confirmação explícita. Primeira associação fica fixa, inclusive depois de desconectar; outro aluno do mesmo coach ou aluno de outro coach é recusado. O nome legado GARMIN_PERSONAL_OWNER_COACH_ID identifica a conta de treinador operadora do teste, não o dono físico da Garmin.
+
+Validação repetida: 40 unitários, 53 de integração PostgreSQL e dois E2E passaram. O E2E Garmin cadastra aluno distinto do coach e verifica que há exatamente um Athlete, conecta/sincroniza/consulta origem e desconecta em desktop/mobile; login local também validado em desktop/tablet/mobile. Builds/tipos, lint, formatação e diff verificados. Chave privada e fonte de dados reais preservadas; fixture somente no banco isolado. Sem novo acesso Business, envio de convite, importação operacional automática ou merge em main.

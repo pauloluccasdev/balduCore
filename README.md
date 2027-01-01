@@ -1,8 +1,28 @@
 # BalduCore
 
+## Login por e-mail e senha (piloto local)
+
+Fluxo atual autorizado: `AUTH_MODE=local`, `GARMIN_PROVIDER=disabled` e `EMAIL_PROVIDER=disabled`. Configure `AUTH_SECRET` estável (32 bytes em base64; `openssl rand -base64 32`) no `.env` ignorado. Não compartilhe o valor. Aplique as migrations com `pnpm db:deploy` antes de iniciar.
+
+Para **você criar a primeira conta**, use `LOCAL_SETUP_ENABLED=true`, origem/bind loopback e ambiente não produtivo; acesse `/login`, informe nome, e-mail e senha de 15 a 128 caracteres. Depois, entre com os dados definidos. A criação se encerra automaticamente quando existe a primeira credencial; coloque a variável em `false` após configurar. Não há senha padrão ou login automático demo. Banco de testes e banco operacional devem ser distintos.
+
+Este cadastro é somente configuração inicial local, não cadastro público; é recusado em produção. Recuperação de senha por e-mail e provisionamento produtivo permanecem pendentes. Integrações reais não são habilitadas por esse login. Os trechos demo/OIDC abaixo preservam instruções de modos legados e testes, não o modo do piloto atual. Decisões e limites: [ADR-012](docs/decisions/adr-012-local-auth-email.md).
+
+Testes: `pnpm test`, `pnpm test:integration` com banco isolado migrado, e `pnpm test:e2e:local-auth` com API/portas livres. O E2E usa banco de teste, cria e remove sua própria credencial, sem traces contendo senhas. Não rode testes no banco operacional.
+
 Plataforma de gestão e inteligência esportiva para treinadores. Operação inicial: **BalduTraining**.
 
-SPRINTS 01–06 mescladas; gráficos, segmentos e análise determinística disponíveis. SPRINT 07 adiada como débito técnico DT-IA-01; IA não implementada. SPRINT 08 mesclada no PR #10: diário e histórico do treinador. SPRINT 09 mesclada no PR #11: Central de Monitoramento. SPRINT 10 mesclada no PR #12, conforme ADR-010 aprovado. SPRINT 11 aprovada e mesclada no PR #13, conforme ADR-011. Próxima atividade: revisão do piloto local sintético. Histórico de atividades, métricas/splits/amostras e FIT de teste disponíveis. Login fictício mantido; Google real e Garmin oficial permanecem adiados/bloqueados. Dashboard consulta dados persistidos autorizados; os registros de demonstração continuam identificados como sintéticos. IA permanece pendente, sem data de retomada.
+SPRINTS 01–06 mescladas; gráficos, segmentos e análise determinística disponíveis. SPRINT 07 adiada como débito técnico DT-IA-01; IA não implementada. SPRINT 08 mesclada no PR #10: diário e histórico do treinador. SPRINT 09 mesclada no PR #11: Central de Monitoramento. SPRINT 10 mesclada no PR #12, conforme ADR-010 aprovado. SPRINT 11 aprovada e mesclada no PR #13, conforme ADR-011. Revisão do piloto e correções mescladas nos PRs #14 e #15. Pendências consolidadas no [roadmap](docs/roadmap.md#pendências-atuais--21122026). Histórico de atividades, métricas/splits/amostras e FIT de teste disponíveis. Login local por e-mail/senha implementado para revisão; integração dos convites com e-mail permanece pendente; [ADR-012](docs/decisions/adr-012-local-auth-email.md). Google deixa de ser requisito futuro; Garmin Business permanece bloqueada; Personal individual local disponível para revisão. Dashboard consulta dados persistidos autorizados; os registros de demonstração continuam identificados como sintéticos. IA permanece pendente, sem data de retomada.
+
+## Garmin do aluno — piloto local
+
+Com sua conta local criada, configure `GARMIN_PERSONAL_API_KEY` no `.env` ignorado, aplique `pnpm db:deploy` e execute `pnpm garmin:personal:setup`. O comando vincula o provider exclusivamente ao titular local; se houver várias contas, configure o próprio `GARMIN_PERSONAL_OWNER_COACH_ID`. Reinicie `pnpm dev`.
+
+Acesse **Alunos**, cadastre você como aluno do treinador e abra o seu perfil. Em **Convite e conexão Garmin**, confirme que aquele cadastro representa o dono da Garmin usada no teste e clique em **Conectar Garmin do aluno**. Depois, **Sincronizar atividades recentes** e **Ver atividades do aluno**. A conta do treinador (Arthur) é separada do aluno (você); nenhum atleta é criado automaticamente a partir do treinador. Configurações contém apenas um atalho para o aluno vinculado. Não há envio de convite por e-mail neste piloto. A busca importa até 20 resumos recentes por solicitação, pela fila; não representa histórico completo ou conexão de alunos. Distância/tempo/FC/cadência/elevação entram apenas quando disponíveis; não há curvas ou splits nesta etapa pessoal.
+
+Desconectar encerra o acesso esportivo local e bloqueia novas publicações. Histórico não é apagado automaticamente; revogar a chave na Garmin é outra ação, feita pelo titular no Garmin Connect. Uso pessoal/local; Business continua aguardando liberação. Detalhes e testes em [Garmin](docs/integrations/garmin.md#garmin-personal-implementada--2026-12-26) e ADR-014.
+
+`pnpm test:e2e:personal` exercita esse fluxo somente com fixture e banco de teste isolados; API 3001 deve estar livre. Não configura chave real, não modifica a base operacional e não publica treinos.
 
 ## Execução local
 
@@ -30,9 +50,9 @@ Substituir o usuário se POSTGRES_USER foi alterado. Não usar `down -v` para at
 - API readiness com banco: http://127.0.0.1:3001/health/ready.
 - Swagger local: http://127.0.0.1:3001/docs, desabilitado em produção.
 
-O `.env.example` inicia em modo demonstrativo local. Com AUTH_MODE=google e sem credenciais, a página informa indisponibilidade. `pnpm dev` recompila API/web após alterações. API lê `.env` da raiz, Next encaminha `/api/*` para loopback 3001. Caso altere API_PORT, ajustar destino no next.config e E2E. API_INTERNAL_ORIGIN pode configurar acesso servidor → API, nunca é lido de headers do cliente.
+O `.env.example` inicia em modo local e exige configurar AUTH_SECRET e habilitar explicitamente a primeira conta em desenvolvimento. Com AUTH_MODE=google e sem credenciais, a página informa indisponibilidade. `pnpm dev` recompila API/web após alterações. API lê `.env` da raiz, Next encaminha `/api/*` para loopback 3001. Caso altere API_PORT, ajustar destino no next.config e E2E. API_INTERNAL_ORIGIN pode configurar acesso servidor → API, nunca é lido de headers do cliente.
 
-## Login fictício para testar agora
+## Modo demonstrativo legado (somente regressão local)
 
 No `.env` local:
 
@@ -311,4 +331,8 @@ Ativação de CI aprovada, porém a publicação do workflow foi recusada por es
 
 ## Correções do piloto: FIT no dev e data da simulação
 
-O upload FIT também é validado em subprocesso node --watch: a thread não herda a sinalização interna de dependências do dev, mantendo os limites e a verificação de integridade. Simulação nova usa data recente e estável entre duplicatas/revisões/refresh; atividades legadas mantêm sua data. Detalhes e validação em [operação do piloto](docs/operations/pilot.md). Correções em revisão na branch sprint/11-correcoes-fit-mock; sem nova dependência ou migration.
+O upload FIT também é validado em subprocesso node --watch: a thread não herda a sinalização interna de dependências do dev, mantendo os limites e a verificação de integridade. Simulação nova usa data recente e estável entre duplicatas/revisões/refresh; atividades legadas mantêm sua data. Detalhes e validação em [operação do piloto](docs/operations/pilot.md). Correções mescladas no PR #15 em 21/12/2026; sem nova dependência ou migration. O ajuste de overflow móvel e seus testes foram mesclados no PR #14.
+
+## Transporte de e-mail Lucx Tech
+
+Cliente backend e configuração preparados, desabilitados por padrão; [contrato e ativação](docs/integrations/email.md). Reutiliza relay HTTPS dedicado na Lucx Tech, onde ficam as credenciais SMTP. Login local e envio automático dos convites ainda pendentes; nenhum e-mail real foi enviado nessa preparação.

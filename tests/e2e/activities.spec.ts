@@ -1,3 +1,4 @@
+import { chooseOption } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e temas responsivos', async ({
@@ -13,7 +14,7 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
   await expect(page).toHaveURL('/');
   const session = await (await page.request.get('/api/auth/session')).json();
   const headers = {
-    origin: 'http://127.0.0.1:3000',
+    origin: new URL(page.url()).origin,
     'x-csrf-token': session.csrf,
   };
   const name = `Atividade FIT ${info.project.name} ${Date.now()}`;
@@ -33,10 +34,10 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
     })
   ).json();
   const context = await browser.newContext({
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: new URL(page.url()).origin,
   });
   try {
-    const publicHeaders = { origin: 'http://127.0.0.1:3000' };
+    const publicHeaders = { origin: new URL(page.url()).origin };
     expect(
       (
         await context.request.post('/api/public/invitation/redeem', {
@@ -109,7 +110,7 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
           .getByRole('button', { name: 'Atualizar processamento', exact: true })
           .click();
         return page
-          .getByRole('link', { name: 'Ver atividade →', exact: true })
+          .getByRole('link', { name: 'Ver atividade', exact: true })
           .count();
       })
       .toBe(1);
@@ -120,18 +121,19 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
         ).json()
       ).status,
     ).toBe('not_connected');
-    await page.getByRole('link', { name: 'Consultar histórico →' }).click();
+    await page.getByRole('link', { name: 'Consultar histórico' }).click();
     await expect(
       page.getByRole('heading', { name: 'Atividades dos Alunos', exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole('button', { name: new RegExp(name) }),
     ).toBeVisible();
-    await page
-      .getByRole('combobox', { name: 'Origem', exact: true })
-      .selectOption('manual_fit');
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Modalidade', exact: true }),
+      'running',
+    );
     await page.getByRole('button', { name: 'Filtrar', exact: true }).click();
-    await expect(page).toHaveURL(/source=manual_fit/);
+    await expect(page).toHaveURL(/sport=running/);
     await expect(
       page.getByRole('button', { name: new RegExp(name) }),
     ).toBeVisible();
@@ -150,6 +152,10 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
       fullPage: true,
     });
     await page
+      .getByRole('button', { name: new RegExp('Ações:.*' + name) })
+      .first()
+      .click();
+    await page
       .getByRole('link', { name: 'Explorar dados', exact: true })
       .click();
     await expect(
@@ -162,7 +168,7 @@ test('FIT de teste no perfil, publicação, histórico filtrado, detalhes e tema
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Splits recebidos (1)', exact: true }),
+      page.getByRole('heading', { name: 'Voltas registradas (1)', exact: true }),
     ).toBeVisible();
     const samples = page.getByRole('region', {
       name: 'Amostras da atividade',

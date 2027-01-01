@@ -9,6 +9,7 @@ export class ProviderFailure extends Error {
   constructor(
     readonly code: string,
     readonly retryable: boolean,
+    readonly retryAfterSeconds?: number,
   ) {
     super(code);
   }

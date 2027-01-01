@@ -50,6 +50,7 @@ export const detailFields = {
 };
 export const activityDataSchema = z
   .object({
+    name: z.string().trim().min(1).max(256).optional(),
     sport: z.enum(['running', 'cycling', 'walking', 'swimming', 'other']),
     startedAt: z.iso.datetime(),
     durationSeconds: optionalMetric(604800),
@@ -60,6 +61,7 @@ export const activityDataSchema = z
 export type ActivityData = z.infer<typeof activityDataSchema>;
 export function summaryData(data: ActivityData) {
   return {
+    name: data.name ?? null,
     sport: data.sport,
     startedAt: new Date(data.startedAt),
     durationSeconds: data.durationSeconds ?? null,

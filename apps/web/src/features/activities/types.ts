@@ -6,6 +6,8 @@ export const sports: Record<string, string> = {
   other: 'Outra',
 };
 export const sources: Record<string, string> = {
+  garmin_business: 'Garmin Connect',
+  garmin_personal: 'Garmin Personal',
   garmin_mock: 'Garmin simulado',
   manual_fit: 'FIT de teste',
 };
@@ -18,6 +20,7 @@ export const formatPace = (value: number | null) =>
     ? '—'
     : `${Math.floor(Math.round(value) / 60)}:${String(Math.round(value) % 60).padStart(2, '0')} /km`;
 export interface Activity {
+  name?: string | null;
   id: string;
   athleteId: string;
   athleteName: string;
@@ -53,4 +56,18 @@ export interface ActivityList {
     distanceCount: number;
     durationCount: number;
   };
+}
+
+export function duration(seconds: number | null) {
+  if (seconds === null) return '—';
+  const whole = Math.round(seconds);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  return [
+    hours ? `${hours} h` : '',
+    minutes || hours ? `${minutes} min` : '',
+    `${whole % 60} s`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }

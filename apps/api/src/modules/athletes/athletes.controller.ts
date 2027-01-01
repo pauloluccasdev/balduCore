@@ -6,6 +6,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  Delete,
+  HttpCode,
   Body,
   Controller,
   Get,
@@ -86,6 +88,14 @@ export class AthletesController {
       ...(await this.athletes.create(principal.coachId, body)),
       isSynthetic: this.auth.config.AUTH_MODE === 'demo',
     };
+  }
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@Req() request: Request, @Param('id') id: string) {
+    const principal = await this.auth.authenticate(request);
+    this.auth.verifyMutation(request, principal);
+    await this.auth.rateLimit(request, `write:${principal.coachId}`, 60);
+    await this.athletes.remove(principal.coachId, id);
   }
   @Patch(':id')
   @ApiHeader({ name: 'X-CSRF-Token', required: true })

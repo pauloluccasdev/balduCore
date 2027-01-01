@@ -43,6 +43,7 @@ export function analysisSplit(
 }
 export function analysisInput(overrides: Partial<Input> = {}): Input {
   return {
+    name: null,
     id: 'activity',
     coachId: 'coach',
     athleteId: 'athlete',
@@ -64,6 +65,8 @@ export function analysisInput(overrides: Partial<Input> = {}): Input {
     avgCadenceRpm: null,
     totalAscentMeters: null,
     qualityWarnings: [],
+    reviewedAt: null,
+    originalFitHash: null,
     dataHash: 'a'.repeat(64),
     createdAt: ANALYSIS_START,
     updatedAt: ANALYSIS_START,

@@ -7,7 +7,11 @@ let stop: (() => Promise<void>) | undefined;
 try {
   const config = readConfig(process.env);
   logger.level = config.LOG_LEVEL;
-  if (config.GARMIN_PROVIDER === 'mock' || config.AUTH_MODE === 'demo') {
+  if (
+    config.GARMIN_BUSINESS_CLIENT_ID ||
+    config.GARMIN_PROVIDER !== 'disabled' ||
+    config.AUTH_MODE === 'demo'
+  ) {
     const database = createDatabase(config.DATABASE_URL);
     const runtime = await createGarminRuntime(
       database.client,

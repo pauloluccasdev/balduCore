@@ -21,11 +21,36 @@ model Coach {
   email     String
   enabled   Boolean @default(true)
   createdAt DateTime @default(now())
+  personalDataAccess PersonalDataAccess?
+  localCredential LocalCredential?
   sessions  CoachSession[]
   athletes  Athlete[]
   relationships CoachAthleteRelationship[]
   audits AuditLog[]
   @@unique([issuer, subject])
+}
+
+model LocalCredential {
+  coachId String @id
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  email String @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+}
+
+model PersonalDataAccess {
+  coachId String @id
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  athleteId String @unique
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  confirmationVersion String
+  confirmationHash String
+  credentialFingerprint String
+  externalOwnerHash String?
+  acceptedAt DateTime @default(now())
+  withdrawnAt DateTime?
+  nextRequestAt DateTime?
+  @@unique([coachId, athleteId])
 }
 
 model CoachSession {
@@ -75,7 +100,10 @@ model CoachAthleteRelationship {
   invitations Invitation[]
   consents ConsentEvidence[]
   withdrawalAccesses WithdrawalAccess[]
+  personalDataAccess PersonalDataAccess?
   garminConnection GarminConnection?
+  trainingPublications TrainingPublication[]
+  wellnessSummaries WellnessSummary[]
   activities Activity[]
   fitImports FitImport[]
   monitoring MonitoringEvent[]
@@ -296,6 +324,7 @@ model Activity {
   source String @default("garmin_mock")
   isSynthetic Boolean @default(true)
   sport String
+  name String?
   startedAt DateTime
   durationSeconds Float?
   distanceMeters Float?
@@ -313,6 +342,8 @@ model Activity {
   analyses SportsAnalysis[]
   feedback CoachFeedback?
   monitoring MonitoringEvent[]
+  reviewedAt DateTime?
+  originalFitHash String?
   dataHash String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -489,4 +520,31 @@ model MonitoringEvent {
   @@unique([coachId, deduplicationKey])
   @@index([coachId, updatedAt, id])
   @@index([coachId, athleteId, kind])
+}
+
+model TrainingPublication {
+  id String @id
+  coachId String
+  athleteId String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  generation Int
+  prescription Json
+  status String
+  workoutId String?
+  createdAt DateTime @default(now())
+  @@index([coachId, athleteId, createdAt])
+}
+
+model WellnessSummary {
+  coachId String
+  athleteId String
+  generation Int
+  day String
+  kind String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  steps Int?
+  sleepSeconds Int?
+  sleepScore Int?
+  receivedAt DateTime
+  @@id([coachId, athleteId, generation, day, kind])
 }

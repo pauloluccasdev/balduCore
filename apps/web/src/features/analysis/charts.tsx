@@ -58,11 +58,13 @@ function SelectionOverlay({ onPoint }: { onPoint: (x: number) => void }) {
 }
 function Chart({
   channel,
+  domain,
   workspace,
   range,
   onPoint,
 }: {
   channel: Channel;
+  domain: [number, number];
   workspace: Workspace;
   range: [number, number] | null;
   onPoint: (x: number) => void;
@@ -135,7 +137,7 @@ function Chart({
                 <XAxis
                   dataKey="x"
                   type="number"
-                  domain={['dataMin', 'dataMax']}
+                  domain={domain}
                   tick={{ fill: 'var(--muted)', fontSize: 11 }}
                   tickFormatter={(value) =>
                     formatNumber(
@@ -202,7 +204,7 @@ function Chart({
                     stroke="var(--warning)"
                     strokeDasharray="3 3"
                     label={{
-                      value: `Split com ${count} evento(s)`,
+                      value: `Volta com ${count} evento(s)`,
                       fill: 'var(--warning)',
                       fontSize: 10,
                       position: 'insideTopRight',
@@ -264,25 +266,38 @@ export function Charts({
   range: [number, number] | null;
   onPoint: (x: number) => void;
 }) {
+  const channels = workspace.series.channels.filter(
+    (channel) => channel.points.length > 0,
+  );
+  if (!channels.length) return null;
+  const domain: [number, number] = [
+    Math.min(...channels.map((channel) => channel.points[0].x)),
+    Math.max(
+      ...channels.map((channel) => channel.points[channel.points.length - 1].x),
+    ),
+  ];
   return (
-    <>
-      <Chart
-        channel={workspace.series.channels[0]}
-        workspace={workspace}
-        range={range}
-        onPoint={onPoint}
-      />
-      <div className="analysis-secondary">
-        {workspace.series.channels.slice(1).map((channel) => (
+    <section
+      aria-label="Desempenho ao longo da atividade"
+      className="analysis-main"
+    >
+      {channels.map((channel) => (
+        <div
+          key={channel.channel}
+          id={`analysis-chart-${channel.channel}`}
+          tabIndex={-1}
+          aria-label={labels[channel.channel]}
+          role="region"
+        >
           <Chart
-            key={channel.channel}
             channel={channel}
+            domain={domain}
             workspace={workspace}
             range={range}
             onPoint={onPoint}
           />
-        ))}
-      </div>
-    </>
+        </div>
+      ))}
+    </section>
   );
 }

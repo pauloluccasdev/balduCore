@@ -6,6 +6,10 @@ Status: SPRINTS 00–06 e 08–11 aprovadas e mescladas no alcance local sintét
 
 Plataforma web exclusiva para treinadores acompanharem alunos e atividades, investigarem métricas e registrarem decisões. O aluno não recebe conta de dashboard: acessa apenas convite público, informa nome e e-mail, aceita acompanhamento e termos aplicáveis, autoriza Garmin e recebe confirmação. Também dispõe de mecanismo público seguro para revogar autorização ou solicitar encerramento do vínculo, sem acesso ao dashboard. O produto poderá atender outros treinadores e assessorias futuramente, sem introduzir organizações, cobrança ou permissões complexas neste MVP.
 
+## Autenticação e convite — direção aprovada em 21/12/2026
+
+Treinador usará e-mail e senha no BalduCore, sem exigir Google. Aluno receberá convite por e-mail com link/código, sem senha ou acesso ao dashboard. Login local implementado para revisão em 26/12/2026; integração dos convites com e-mail permanece pendente. Detalhes e limites no [ADR-012](../decisions/adr-012-local-auth-email.md).
+
 ## Escopo funcional e critérios de aceitação
 
 | Área           | Entrega e aceite esperado                                                                                                                                                                                                       |
@@ -21,6 +25,14 @@ Plataforma web exclusiva para treinadores acompanharem alunos e atividades, inve
 | Feedback       | Observações, validação/rejeição de insights, decisões técnicas e histórico autoral; não atribuir sensações não informadas ao aluno.                                                                                             |
 | Monitoramento  | Novas atividades, análises concluídas, eventos, erros e pendências; leitura por treinador e acesso ao recurso autorizado.                                                                                                       |
 | Configurações  | Conta, autorização, conexão Garmin, última sincronização, erros e desconexão.                                                                                                                                                   |
+
+## Ampliação autorizada — TrainingPeaks e treino para vários alunos
+
+Em 26/12/2026, o responsável técnico autorizou avançar o discovery de uma entrega que reúna seleção de atletas TrainingPeaks, associação/criação de alunos locais, leitura conjunta com Garmin e criação de um treino para vários destinatários. Leitura e criação devem ser entregues juntas; não se trata de autorização geral para todo o MVP 2.
+
+Proposta: um único cadastro por aluno/treinador, associações separadas por fonte e seleção explícita de quem terá dados lidos. O treinador confirma criar cadastro ou associar a existente; ausência de e-mail permanece pendência, sem inventar identidade ou ativar vínculo/consentimento. No planejamento, criar estrutura comum versionada, selecionar vários alunos, revisar metas/data por aluno e acompanhar publicação individual. Não gerar prescrição autônoma por IA nem publicar automaticamente no ecossistema Garmin.
+
+Ainda não implementado. [ADR-013](../decisions/adr-013-trainingpeaks-planning.md) e [fluxos TrainingPeaks](../integrations/trainingpeaks.md) detalham alternativas, critérios e gate antes de código/migration. Acesso à conta de teste foi comprovado, mas coleta e publicação não foram validadas. Uso real de automação e dados continuam condicionados às autorizações aplicáveis.
 
 ## Fora do escopo
 
@@ -137,3 +149,15 @@ SPRINT 10 aprovada e mesclada; plano de qualidade no [ADR-011](../decisions/adr-
 ## SPRINT 11 — qualidade em revisão
 
 ADR-011 aprovado para piloto técnico local sintético. Ensaio isolado de migrations/backup/restore, verificação de conteúdo cifrado/fila, medições delimitadas, sanitização de erros e melhorias de foco/tabelas estão implementados em revisão no PR #13. Ver [operação e evidências](../operations/pilot.md). Arquitetura/contratos de domínio preservados, sem fornecedor/dependência/migration nova. CI autorizado tem publicação bloqueada pelo escopo da credencial; template preparado não é CI executado. Nenhum deploy ou uso real autorizado; IA DT-IA-01 e políticas/integrações reais continuam pendentes.
+
+## Entrada do treinador por e-mail/senha — 2026-12-26
+
+Responsável autorizou substituir os acessos fictícios no piloto local por sua própria conta. Primeiro cadastro local com nome/e-mail/senha e entrada/saída implementados para revisão. Aluno continua exclusivamente na jornada de convite; não recebe credencial de treinador. Cadastro público e recuperação por e-mail não foram entregues. Autenticação local não indica conexão Garmin/TrainingPeaks ou envio de e-mail ativo. Ver ADR-012.
+
+## Piloto individual Garmin Personal — 2026-12-26
+
+Autorizado validar a própria conta do responsável enquanto aguarda Business. O perfil do aluno permite confirmação de uso pessoal, conexão, sincronização manual de até 20 atividades recentes e desconexão; Configurações contém um atalho. Dados são reais, identificados como Garmin Personal; primeiro incremento importa resumos, sem curvas/splits reconstruídos ou histórico completo. Acesso não é oferecido a outros alunos e não substitui a futura jornada de convite/autorização Business. Chave privada reutilizada do Diazen por instrução explícita, sem copiar contas ou configurações daquele produto.
+
+### Fluxo local corrigido — treinador Arthur, aluno titular Garmin
+
+Treinador e titular Garmin são pessoas/perfis distintos no teste: entrar como Arthur, cadastrar o responsável como aluno, abrir seu perfil e usar Convite e conexão Garmin. A chave privada já autorizada é usada nesse cadastro, sem envio de e-mail nesta etapa. Primeiro vínculo da chave fica fixo ao aluno selecionado; não se cria atleta a partir do treinador e não se permite usar a chave em outros alunos. O fluxo comercial de convite/autorização Business continua pendente.

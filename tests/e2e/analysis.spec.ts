@@ -1,3 +1,4 @@
+import { chooseOption } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e comparação responsiva', async ({
@@ -12,7 +13,7 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
     .click();
   await expect(page).toHaveURL('/');
   const session = await (await page.request.get('/api/auth/session')).json(),
-    origin = 'http://127.0.0.1:3000',
+    origin = new URL(page.url()).origin,
     headers = { origin, 'x-csrf-token': session.csrf };
   const name = `Análise sintética ${info.project.name} ${Date.now()}`;
   const athlete = await (
@@ -115,13 +116,13 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       })
       .toBe('completed');
     await page
-      .getByRole('link', { name: 'Análises do aluno →', exact: true })
+      .getByRole('link', { name: 'Análises do aluno', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Análise esportiva', exact: true }),
     ).toBeVisible();
     await page
-      .getByRole('link', { name: 'Analisar atividade →', exact: true })
+      .getByRole('link', { name: 'Analisar atividade', exact: true })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Contexto da análise', exact: true }),
@@ -138,7 +139,7 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       ).toBeVisible();
     await expect(page.locator('.recharts-surface').first()).toBeVisible();
     await expect(
-      page.getByText('Split com 3 evento(s)', { exact: true }),
+      page.getByText('Volta com 3 evento(s)', { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText('Nenhum trecho selecionado.', { exact: true }),
@@ -159,12 +160,12 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       Number(await page.getByLabel('Início do trecho A').inputValue()),
     );
     await page
-      .getByRole('button', { name: 'Selecionar split 1', exact: true })
+      .getByRole('button', { name: 'Selecionar volta 1', exact: true })
       .click();
     await expect(page.getByLabel('Tipo do trecho A')).toHaveValue('splits');
     await expect(page.getByLabel('Início do trecho A')).toHaveValue('1');
     await page
-      .getByRole('button', { name: 'Investigar splits 1 e 2', exact: true })
+      .getByRole('button', { name: 'Investigar voltas 1 e 2', exact: true })
       .first()
       .click();
     await page
@@ -177,16 +178,17 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
     ).toBeVisible();
     await page.getByText('Evidências e regra', { exact: true }).first().click();
     await expect(page.getByText(/limiar ≥ 30 e ≥ 15%/)).toBeVisible();
-    await page
-      .getByRole('combobox', { name: 'Eixo dos gráficos', exact: true })
-      .selectOption('distance');
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Eixo dos gráficos', exact: true }),
+      'distance',
+    );
     await expect(
       page.getByRole('combobox', { name: 'Eixo dos gráficos', exact: true }),
     ).toHaveValue('distance');
-    await page.getByLabel('Tipo do trecho A').selectOption('distance');
+    await chooseOption(page.getByLabel('Tipo do trecho A'), 'distance');
     await page.getByLabel('Início do trecho A').fill('0');
     await page.getByLabel('Fim do trecho A').fill('1');
-    await page.getByLabel('Tipo do trecho B').selectOption('distance');
+    await chooseOption(page.getByLabel('Tipo do trecho B'), 'distance');
     await page.getByLabel('Início do trecho B').fill('1');
     await page.getByLabel('Fim do trecho B').fill('2');
     await page

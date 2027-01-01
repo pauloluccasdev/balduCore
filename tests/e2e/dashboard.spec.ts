@@ -1,3 +1,4 @@
+import { chooseOption } from './helpers/controls';
 import { test, expect } from '@playwright/test';
 import { sampleActivity } from '../../apps/api/src/test-support/fit-fixture';
 // Exercita hidratação com navegador em fuso diferente do servidor UTC.
@@ -13,7 +14,7 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
     .getByRole('button', { name: 'Entrar como Treinador Demo 1', exact: true })
     .click();
   await expect(page).toHaveURL('/');
-  const origin = 'http://127.0.0.1:3000';
+  const origin = new URL(page.url()).origin;
   const session = await (await page.request.get('/api/auth/session')).json();
   const headers = { origin, 'x-csrf-token': session.csrf };
   const baseline = await (await page.request.get('/api/dashboard')).json();
@@ -153,9 +154,10 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
     await expect(
       page.getByRole('button', { name: '7 dias', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
-    await page
-      .getByRole('combobox', { name: 'Modalidade', exact: true })
-      .selectOption('swimming');
+    await chooseOption(
+      page.getByRole('combobox', { name: 'Modalidade', exact: true }),
+      'swimming',
+    );
     await page
       .getByRole('button', { name: 'Aplicar modalidade', exact: true })
       .click();
@@ -165,9 +167,7 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
     await expect(page.getByTestId('dashboard-activities')).toHaveText(
       String(swimming.activities.total),
     );
-    await page
-      .getByRole('link', { name: 'Ver análises →', exact: true })
-      .click();
+    await page.getByRole('link', { name: 'Ver análises', exact: true }).click();
     await expect(page).toHaveURL(/\/analise-esportiva\?/);
     expect(new URL(page.url()).searchParams.get('sport')).toBe('swimming');
     expect(new URL(page.url()).searchParams.get('from')).toBe(
@@ -207,7 +207,10 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
       .getByRole('button', { name: 'Atualizar dashboard', exact: true })
       .click();
     await expect(
-      page.getByRole('status').filter({ hasText: 'Dashboard atualizado.' }),
+      page
+        .locator('.platform-toast')
+        .getByRole('status')
+        .filter({ hasText: 'Dashboard atualizado.' }),
     ).toBeVisible();
     expect(
       await page.evaluate(

@@ -25,12 +25,14 @@ const filters = z
     sport: z
       .enum(['running', 'cycling', 'walking', 'swimming', 'other'])
       .optional(),
-    source: z.enum(['garmin_mock', 'manual_fit']).optional(),
+    source: z
+      .enum(['garmin_mock', 'manual_fit', 'garmin_personal', 'garmin_business'])
+      .optional(),
     from: date.optional(),
     to: date.optional(),
     status: z.enum(['with_samples', 'summary_only']).optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+    limit: z.coerce.number().int().min(1).max(100).default(5),
   })
   .strict();
 const seriesQuery = z

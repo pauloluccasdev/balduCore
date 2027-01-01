@@ -1,10 +1,13 @@
 'use client';
+import { notifyError } from '../../components/toast';
+import { Select } from '../../components/select';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { mutate } from '../../lib/client-api';
 import { ShareLink } from '../invitations/invitation-panel';
 import { Badge } from '../../components/ui';
-import { garminLabels, type GarminSnapshot } from './types';
+import { connectionLabel, type GarminSnapshot } from './types';
 const scenarios = [
   ['sample', 'Atividade demonstrativa'],
   ['duplicate', 'Entrega repetida'],
@@ -37,7 +40,7 @@ export function GarminPanel({
   initial: GarminSnapshot;
 }) {
   const [data, setData] = useState(initial);
-  const [error, setError] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('sample');
   const [url, setUrl] = useState('');
@@ -57,14 +60,14 @@ export function GarminPanel({
     if (!pending) return;
     const timer = setInterval(() => {
       void load().catch(() =>
-        setError('Atualização indisponível. Tente novamente.'),
+        notifyError('Atualização indisponível. Tente novamente.'),
       );
     }, 2000);
     return () => clearInterval(timer);
   }, [pending, load]);
   async function action(path: string, body?: unknown) {
     setBusy(true);
-    setError('');
+
     try {
       const result = await mutate(
         `/athletes/${athleteId}/garmin/${path}`,
@@ -75,30 +78,48 @@ export function GarminPanel({
       await load();
       router.refresh();
     } catch (error) {
-      setError(
+      notifyError(
         error instanceof Error ? error.message : 'Não foi possível concluir.',
       );
     } finally {
       setBusy(false);
     }
   }
+  if (data.provider === 'garmin_personal')
+    return (
+      <div className="invitation-panel">
+        <div className="status-description">
+          <Badge>{connectionLabel(data.status, data.isSynthetic)}</Badge>
+          <p>Garmin Personal — dados reais do titular.</p>
+        </div>
+        <p className="small muted">
+          {data.activityCount} atividade(s) importada(s). Gerencie a
+          sincronização e o acesso pessoal em Configurações.
+        </p>
+        <Link className="button" href="/configuracoes">
+          Gerenciar minha Garmin
+        </Link>
+      </div>
+    );
   return (
     <div className="invitation-panel">
-      <Badge
-        tone={
-          data.status === 'connected'
-            ? 'success'
-            : data.status === 'error'
-              ? 'danger'
-              : 'neutral'
-        }
-      >
-        {garminLabels[data.status]}
-      </Badge>
-      <p className="small muted">
-        Integração oficial indisponível. Esta área usa somente atividades e
-        autorizações simuladas, sem acessar contas Garmin reais.
-      </p>
+      <div className="status-description">
+        <Badge
+          tone={
+            data.status === 'connected'
+              ? 'success'
+              : data.status === 'error'
+                ? 'danger'
+                : 'neutral'
+          }
+        >
+          {connectionLabel(data.status, data.isSynthetic)}
+        </Badge>
+        <p className="small muted">
+          Integração oficial indisponível. Esta área usa somente atividades e
+          autorizações simuladas, sem acessar contas Garmin reais.
+        </p>
+      </div>
       {!data.enabled && (
         <p role="note">
           Mock local desabilitado. Consulte a configuração de desenvolvimento no
@@ -117,7 +138,9 @@ export function GarminPanel({
         <dt>Última sincronização</dt>
         <dd>
           {data.lastSyncedAt
-            ? new Date(data.lastSyncedAt).toLocaleString('pt-BR')
+            ? new Date(data.lastSyncedAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })
             : 'Ainda não sincronizada'}
         </dd>
         <dt>Revogação</dt>
@@ -141,12 +164,11 @@ export function GarminPanel({
         className="button"
         disabled={busy}
         onClick={async () => {
-          setError('');
           try {
             await load();
             router.refresh();
           } catch {
-            setError('Não foi possível atualizar a integração.');
+            notifyError('Não foi possível atualizar a integração.');
           }
         }}
       >
@@ -172,7 +194,8 @@ export function GarminPanel({
             <summary>Ferramentas de teste local</summary>
             <div className="athlete-form">
               <label htmlFor="garmin-scenario">Cenário de sincronização</label>
-              <select
+              <Select
+                aria-label="Cenário de sincronização"
                 id="garmin-scenario"
                 value={scenario}
                 onChange={(event) => setScenario(event.target.value)}
@@ -182,7 +205,7 @@ export function GarminPanel({
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 className="button"
                 disabled={busy}
@@ -213,11 +236,7 @@ export function GarminPanel({
           </button>
         </form>
       )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+
       <h3>Recebimentos e sincronização</h3>
       {!data.events.length && (
         <p className="muted small">
@@ -236,8 +255,10 @@ export function GarminPanel({
                   : 'Atividade simulada'}
             </strong>
             <p className="small">
-              {new Date(event.createdAt).toLocaleString('pt-BR')} ·{' '}
-              {eventLabels[event.status] ?? event.status} · {event.attempts}{' '}
+              {new Date(event.createdAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })}{' '}
+              · {eventLabels[event.status] ?? event.status} · {event.attempts}{' '}
               tentativa(s)
             </p>
             {event.status === 'failed' && (

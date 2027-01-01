@@ -1,6 +1,6 @@
 # Integração Garmin
 
-Status: infraestrutura/mock da SPRINT 04 aprovados e mesclados; incremento de atividades/FIT da SPRINT 05 aprovado e mesclado; provider oficial bloqueado por dependência externa. Nenhum endpoint, payload ou escopo Garmin foi presumido. Consulta pública atualizada: 2026-11-18. As seções de fluxo oficial abaixo continuam desenho condicionado ao acesso autorizado.
+Status: infraestrutura/mock da SPRINT 04 aprovados e mesclados; incremento de atividades/FIT da SPRINT 05 aprovado e mesclado; provider Business bloqueado por dependência externa; Personal individual local implementado para revisão em 26/12/2026. Nenhum endpoint, payload ou escopo Garmin foi presumido. Consulta pública atualizada: 2026-11-18. As seções de fluxo oficial abaixo continuam desenho condicionado ao acesso autorizado.
 
 ## Evidência pública e dependências
 
@@ -112,3 +112,59 @@ FIT usa SDK oficial em thread limitada, somente demo local/arquivos sintéticos;
 ## Data das atividades mock — correção do piloto em 21/12/2026
 
 O simulador inicializa mockActivityStartedAt com 30 minutos antes do primeiro evento válido desta geração, no material mock já cifrado da conexão. Repetições/atualizações/retries preservam o início para manter idempotência; refresh conserva a data mais recente persistida sob lock. Conexões legadas com mock-run-1 publicado reaproveitam o início existente, sem reescrever atividades. Nova autorização/geração recebe material novo. Campo exclusivo do adapter mock, sem nova tabela/migration e sem definir payload ou capacidade Garmin oficial.
+
+## Validação pessoal solicitada — 2026-12-26
+
+Titular solicitou usar a própria credencial pessoal enquanto aguarda acesso Developer/Business já pedido. A documentação pública da Personal API e o Swagger foram inspecionados; desenho proposto no [ADR-014](../decisions/adr-014-garmin-personal-development.md). Personal oferece leitura individual por token/pull, distinta do OAuth e entrega Business. Integração ainda desabilitada, sem credencial pessoal recebida e sem chamada autenticada.
+
+Bloqueio interno encontrado: consultas esportivas exigem documentos demonstrativos, que não autorizam dados reais. Proposta de acesso pessoal explícito, sem forjar aceites de aluno nem afrouxar a autorização global, aguarda aprovação arquitetural. Chaves/tokens ficam somente na configuração privada local e não autorizam outros alunos ou uso comercial da Personal API.
+
+## Garmin Personal implementada — 2026-12-26
+
+[ADR-014](../decisions/adr-014-garmin-personal-development.md) aprovado explicitamente antes das mudanças de persistência e autorização. Provider oficial Personal separado, restrito ao titular configurado, AUTH_MODE=local e origem/bind loopback fora de produção. A chave pessoal privada foi reutilizada do Diazen por solicitação do titular; nenhum outro segredo ou usuário Diazen foi transferido, e aquele projeto não foi alterado.
+
+`pnpm garmin:personal:setup` verifica uma conta local habilitada (ou o ID explicitamente configurado), prepara o owner e mantém a chave de criptografia existente. Exige chave no `.env` ignorado e banco migrado. Reiniciar API/worker após configurar. Não cria conta, perfil, aceite ou atividade automaticamente.
+
+Fluxo corrigido pelo responsável: entrar como treinador → Alunos → cadastrar/abrir o titular Garmin como aluno → Convite e conexão Garmin → confirmar o cadastro selecionado → Conectar Garmin do aluno → validação real da chave/perfil no servidor → PersonalDataAccess vinculado ao aluno existente → Sincronizar atividades recentes → inbox/job transacionais → worker importa até 20 resumos → Atividades/Análises/Monitoramento existentes. A análise determinística é enfileirada na publicação. Não há OAuth público, webhook, convites de outros alunos ou treinamento enviado à Garmin neste modo.
+
+Token retornado em texto puro, como confirmado pelo cliente oficial Garmin, permanece cifrado no banco; API Key fica somente no ambiente privado. JWT exp é lido apenas para o prazo de cache, nunca como identidade; token próximo da expiração é substituído pela troca oficial usando a chave. Consultas são HTTPS para host fixo, com redirects proibidos, timeout de oito segundos e corpo efetivamente lido limitado. 401/403 encerram a credencial ativa e exigem reconexão; 429 respeita Retry-After, reagendado pela fila, com até cinco execuções. Entre consultas concluídas há intervalo mínimo de um minuto. Página consulta estado local, não chama a Garmin periodicamente.
+
+Normalização usa apenas os campos documentados do resumo: UTC explícito de startTimeGMT, distância/duração/FC/elevação quando presentes. Cadência interna em ciclos/min: corrida recebe passos/min divididos por dois; ciclismo usa revoluções/min. Duração continua como fornecida, sem afirmar timer/moving. Ausências e zero permanecem distintos. GPS, nomes/fotos do proprietário, dados de saúde diária e bruto são descartados; nenhuma série temporal, split ou sensor é reconstruído a partir do resumo.
+
+Atividades source=garmin_personal/isSynthetic=false. IDs numéricos fora da representação inteira segura são recusados, sem arredondar. Um lote com proprietários diferentes ou atividade inválida não publica parcialmente. Hash do proprietário externo impede trocar de conta Garmin sobre o mesmo perfil; impressão da chave bloqueia rotação silenciosa. Referência canônica de atividade permanece estável após reconexão, sem duplicar o histórico; conteúdo novo incrementa revisão e dispara nova análise. Jobs revalidam acesso, geração e lease antes de publicar. Heartbeat recupera intenções pessoais com lease expirado, invalida o runToken antigo e reenfileira até o limite de cinco execuções, mesmo se o job de transporte tiver sido perdido.
+
+PersonalDataAccess é uma alternativa estreita aos aceites demonstrativos, aplicada de modo equivalente em Prisma/SQL. Não gera convite, EnrollmentSession ou ConsentEvidence fictício. Desconexão retira o acesso pessoal, cancela sincronizações/análises pendentes e bloqueia leituras esportivas; não revoga a chave no Garmin Connect nem apaga automaticamente o histórico local. Para revogar remotamente, o titular exclui a chave no Garmin Connect. Exclusão definitiva do histórico retido ainda exige operação administrativa explícita e não foi apresentada como funcionalidade entregue.
+
+Chamada real de autenticação e consulta mínima de perfil aceitas pela Garmin. Não foi feita importação operacional automática pelo agente: o titular confirma a conexão na interface antes de buscar seus treinos. Validação automatizada usa dados controlados somente em banco de teste isolado, sem chamadas reais ou seed operacional. Business permanece aguardando liberação/documentação e não está habilitada por essa entrega.
+
+### Treinador e aluno são identidades distintas no piloto
+
+Arthur é a conta de treinador; Paulo é o titular da Garmin usado como aluno. Não se cria atleta a partir do perfil do treinador. O cadastro do aluno deve existir antes de conectar; athleteId é obrigatório e precisa pertencer à conta de treinador configurada. A seleção inicial fica fixa mesmo depois da desconexão. Não há envio de convite, verificação de e-mail ou autorização Business simulados. Configurações direciona para o perfil do aluno; os controles ficam em Convite e conexão Garmin. Correção autorizada e documentada no ADR-014, sem migration ou reassociação de atividades.
+
+### Medições no piloto pessoal
+
+Ao abrir a análise de uma atividade pessoal com apenas resumo, o frontend solicita ao backend o original pelo ID interno. O servidor verifica o titular e o vínculo, resolve o ID Garmin persistido e usa o download oficial. O leitor aceita FIT ou ZIP com um FIT, com limites de tamanho e validação de integridade. Somente as amostras e voltas normalizadas são persistidas. A publicação revalida a conexão e atualiza a revisão da mesma atividade. As sincronizações posteriores de resumos preservam as medições. Atividades sem medições utilizáveis continuam com o resumo.
+
+### Retorno público para cadastro do aplicativo
+
+No portal da Garmin, cadastre `https://balducore.vercel.app/integracoes/garmin/oauth/callback` como URL de redirecionamento OAuth. Nesta etapa a rota responde com uma mensagem de teste. A troca de tokens e a vinculação de contas Business continuam pendentes.
+
+### OAuth Business a partir do convite aceito
+
+O backend habilita a conexão individual na jornada de e-mail quando o relay está ativo e recebe GARMIN_BUSINESS_CLIENT_ID, GARMIN_BUSINESS_CLIENT_SECRET e GARMIN_TOKEN_KEY. Usar o mesmo APP_ORIGIN do callback cadastrado. O frontend encaminha o retorno ao backend configurado em API_INTERNAL_ORIGIN. A troca segue a [especificação oficial OAuth 2.0 PKCE](https://developerportal.garmin.com/sites/default/files/OAuth2PKCE.pdf). O vínculo aceito é revalidado antes de gravar as credenciais cifradas. O compartilhamento de atividades requer ACTIVITY_EXPORT.
+
+Homologação local com transporte Garmin simulado e PostgreSQL de teste. A autorização real, o recebimento Push e a ingestão dos arquivos de atividade precisam de validação separada.
+
+## Recebimento oficial e prescrição individual
+
+No portal Garmin, habilite os resumos de atividades, atividades editadas manualmente e Activity Files (FIT) para o endereço HTTPS público do backend no caminho `/garmin/business/push`. Com Health API habilitada e consentimento do aluno, configure também Dailies e Sleeps no mesmo endereço. A URL de retorno OAuth continua sendo a rota do navegador cadastrada no aplicativo. O receptor identifica a Garmin pelo endereço IP da conexão TCP usando as redes do manual. Em produção, GARMIN_INGRESS=railway seleciona o IP de origem X-Real-IP definido pela borda HTTPS da Railway no domínio público da API. A mesma lista de redes Garmin protege push, alterações de permissões e cancelamentos. Este modo exige ambiente privado apenas com serviços confiáveis e nenhum proxy TCP da API. Fora dele, cabeçalhos encaminhados são ignorados.
+
+A API persiste entregas cifradas e responde HTTP 200. O worker recupera as intenções pendentes, publica os registros de atividade e solicita a análise. Os arquivos FIT usam a URL temporária indicada pela Garmin e são mantidos cifrados entre download e processamento. Dados de sono e passos usam a data de calendário informada pela Garmin e a última atualização recebida para cada tipo. O treinador acessa os registros em **Alunos → perfil → Sono e passos**. A tabela mostra a duração e a pontuação de sono quando fornecidas pela origem.
+
+Em **Prescrever treino**, o treinador monta etapas por tempo de corrida ou ciclismo, escolhe a data e confirma o envio. A aba depende da permissão individual `WORKOUT_IMPORT`. O serviço registra a intenção antes da chamada externa, guarda o identificador do treino criado e solicita o agendamento no calendário. Uma rejeição explícita do agendamento permite repetir a mesma solicitação, usando o treino já criado. Uma resposta ambígua exige conciliação com a Garmin antes de liberar uma nova tentativa. A confirmação corresponde à aceitação do calendário pela Garmin. A entrega ao relógio depende da sincronização do aluno.
+
+Para homologar, aplique as migrações no banco do ambiente, execute API e worker e valide a entrega com o simulador do portal e com um aluno que autorizou a integração. As verificações locais usam dados e respostas controladas. A aprovação exibida no portal corresponde à Activity API. Confirme a habilitação da Health API e da Training API e as permissões individuais antes de testar essas duas abas com dados reais.
+
+Referências do contrato fornecidas pelo responsável técnico incluem Activity API 2.1, Health API 2.1 e Training API V2 2.0. Os manuais do portal permanecem fora do repositório.
+
+Configure as notificações de mudança de permissões no caminho `/garmin/business/permissions` e de remoção da associação em `/garmin/business/deregistration`. A API consulta as permissões atuais na Garmin após a notificação de alteração. A retirada de compartilhamento de atividades encerra a conexão de acompanhamento esportivo. A próxima conexão exige nova autorização.

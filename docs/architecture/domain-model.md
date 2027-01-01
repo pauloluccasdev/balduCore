@@ -130,3 +130,27 @@ Alunos/conexões são atuais, esportes usam início UTC e pendências usam atual
 ## Preparação da SPRINT 11
 
 SPRINT 10 aprovada e mesclada; plano de qualidade no [ADR-011](../decisions/adr-011-pilot-readiness.md). A proposta mantém a arquitetura existente e recomenda piloto técnico local com dados sintéticos. Revisões de autorização/UX/operação, ensaio isolado de recuperação e ativação de CI serão delimitados após aprovação. Google real, Garmin oficial, políticas produtivas e IA DT-IA-01 permanecem pendentes; preparação técnica não equivale a autorização para dados reais/deploy ou entrega integral do MVP 1.
+
+## Evolução candidata — TrainingPeaks e treino para vários alunos
+
+Proposta de 26/12/2026, sem alteração de schema. Ver [ADR-013](../decisions/adr-013-trainingpeaks-planning.md).
+
+Athlete continua pertencendo ao treinador e não é duplicado por plataforma. ExternalAthleteLink associa a identidade externa à conta/conexão e ao aluno local, com seleção de leitura e versão; criar cadastro não ativa vínculo ou Garmin. O contrato atual exige e-mail: pedir preenchimento quando ausente, sem fabricar endereço. Não ligar automaticamente identidades por nome/e-mail.
+
+ActivitySourceRecord conserva identidade externa, revisão, proveniência e evidências do dado recebido. Atividade executada interna pode ter registros de mais de uma fonte apenas após correlação confiável; ambiguidade fica explícita, sem total consolidado inflado. Activity hoje depende de GarminConnection: a evolução requer migration/revisão das FKs e consumidores, não uso de conexão fictícia para TrainingPeaks.
+
+PlannedWorkoutVersion representa estrutura congelada, com várias WorkoutAssignments. Cada atribuição pertence a um aluno, preserva data/fuso e metas finais/zonas próprias; mudar o rascunho não altera snapshots publicados. Execução observada e prescrição são entidades diferentes, com associação opcional e confirmada quando ambígua.
+
+PublicationIntent/Attempt registra intenção por atribuição/versão/destino, tentativas e resultado verificado. Uma atribuição pode ter várias tentativas, mas uma resposta incerta não autoriza outra escrita. Conexão externa pertence ao coach; FKs/ownership impedem lote misturar alunos de outro treinador. Conceitos e cardinalidades ainda dependem de aprovação antes de virar tabelas.
+
+## Credencial local do treinador — 2026-12-26
+
+`LocalCredential` é persistida porque tem unicidade e ciclo de autenticação próprios: 0..1 por Coach, `coachId` PK/FK, e-mail normalizado globalmente único entre credenciais locais, hash Argon2id versionado e data de criação. Coach local usa issuer próprio e subject aleatório; email coincidente com demo/OIDC não une identidades. Senha e hash nunca aparecem em DTO de sessão/perfil. Criação inicial local é transacional com auditoria, restrita à ausência de qualquer credencial local. Não autoriza cadastro público ou conta de aluno. Recuperação/alteração de senha e seus tokens ainda não implementados; quando entregues devem revogar sessões existentes.
+
+## Acesso pessoal Garmin — 2026-12-26
+
+PersonalDataAccess (ADR-014 aprovado) possui uma linha por coach titular e atleta próprio único, com FK composta para CoachAthleteRelationship. Persiste versão/hash da confirmação, aceite/retirada, fingerprint da chave (sem chave), hash do proprietário externo e próximo instante de consulta. Identidade não é associada a aluno externo por coincidência de e-mail; cadastro prévio conflitante exige revisão explícita. Origem e ciclo de GarminConnection continuam separados do acesso. Atividade pessoal mantém referência canônica por conexão/ID externo através das reconexões; revisão muda somente quando o conteúdo normalizado muda. A autorização pessoal vigente amplia a política somente para esse perfil do titular, sem substituir os aceites de alunos. Não há nova credencial de aluno, SaaS ou permissão multiusuário.
+
+### Correção de identidade no piloto pessoal
+
+Por instrução do responsável, PersonalDataAccess relaciona a conta de treinador operadora do teste (Arthur) ao aluno selecionado que representa o dono da Garmin (Paulo); não exige que Coach e Athlete tenham o mesmo nome/e-mail nem cria Athlete automaticamente. O aluno já cadastrado precisa pertencer ao treinador, não ter vínculo encerrado e ser escolhido explicitamente na primeira conexão. A identidade fica fixa após essa escolha, inclusive após retirada. Mesmo modelo/FKs, sem nova tabela ou transferência de históricos; confirmação local versionada e regra de autorização do ADR-014 preservadas.

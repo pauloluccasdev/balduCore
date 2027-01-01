@@ -503,7 +503,7 @@ test('feedback: paginação de eventos/histórico, consentimento retirado, FKs c
         },
       });
     const history = await (
-      await flow.get(`${path}/revisions?page=2`, flow.coach.cookie)
+      await flow.get(`${path}/revisions?page=5`, flow.coach.cookie)
     ).json();
     assert.equal(history.items.length, 1);
     assert.equal(history.items[0].version, 1);

@@ -1,9 +1,14 @@
 export async function mutate(
   path: string,
-  method: 'POST' | 'PATCH' | 'PUT',
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   body?: unknown,
 ) {
-  const session = await fetch('/api/auth/session', { cache: 'no-store' });
+  const checkSession = () => fetch('/api/auth/session', { cache: 'no-store' });
+  let session = await checkSession();
+  if ([500, 502, 503, 504].includes(session.status)) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    session = await checkSession();
+  }
   if (session.status === 401) {
     window.location.assign('/login');
     throw new Error('Sua sessão expirou. Entre novamente.');

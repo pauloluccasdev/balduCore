@@ -2,6 +2,8 @@
 
 Status: arquitetura-base aprovada; SPRINTS 00–06 e 08–11 mescladas no alcance local sintético, e SPRINT 07 adiada como DT-IA-01. Revisão manual do piloto autorizada; CI bloqueado pela credencial. Atualização: 2026-11-19. Decisões: [ADR-001](../decisions/adr-001-stack.md) e [ADR-004](../decisions/adr-004-garmin-processing.md).
 
+Direção aprovada em 21/12/2026: e-mail/senha para treinador e convite por e-mail para aluno; ver [ADR-012](../decisions/adr-012-local-auth-email.md). O código atual ainda utiliza demo/OIDC; o diagrama indica a direção planejada para e-mail.
+
 ## Diagnóstico
 
 Na SPRINT 00, o repositório tinha somente documentação e oito PNGs; o PR #1 foi mesclado em main. Na SPRINT 01, a branch `sprint/01-fundacao` adicionou aplicações web/API, configuração Prisma, Compose, testes, README e modelo de CI. Não existem autenticação, tabelas de negócio ou integração externa implementadas. O CI ainda não está ativo: a credencial de publicação não permite criar workflows.
@@ -15,7 +17,7 @@ flowchart LR
   C[Treinador] --> W[Next.js]
   A[Aluno via convite] --> W
   W --> N[NestJS REST / mesma origem]
-  O[OIDC] --> N
+  N --> M[Transporte de e-mail — planejado]
   G[Garmin oficial] --> N
   N --> P[(PostgreSQL)]
   P --> J[Worker / mesmo backend modular]
@@ -64,7 +66,7 @@ Não criar pastas vazias, pacote de domínio compartilhado com browser ou camada
 
 | Módulo             | Responsabilidade e relações                                                         |
 | ------------------ | ----------------------------------------------------------------------------------- |
-| Auth               | OIDC, sessões e principal; não resolve consentimento esportivo.                     |
+| Auth               | Login local planejado, sessões e principal; não resolve consentimento esportivo.    |
 | Coaches            | Perfil do treinador e configuração de conta.                                        |
 | Athletes           | Cadastro do aluno e vínculo com coach; fonte da autorização do acompanhamento.      |
 | Invitations        | Emissão, revogação, expiração e resgate; coordena Athletes e Consents atomicamente. |
@@ -185,3 +187,21 @@ SPRINT 10 aprovada e mesclada; plano de qualidade no [ADR-011](../decisions/adr-
 ## SPRINT 11 — qualidade em revisão
 
 ADR-011 aprovado para piloto técnico local sintético. Ensaio isolado de migrations/backup/restore, verificação de conteúdo cifrado/fila, medições delimitadas, sanitização de erros e melhorias de foco/tabelas estão implementados em revisão no PR #13. Ver [operação e evidências](../operations/pilot.md). Arquitetura/contratos de domínio preservados, sem fornecedor/dependência/migration nova. CI autorizado tem publicação bloqueada pelo escopo da credencial; template preparado não é CI executado. Nenhum deploy ou uso real autorizado; IA DT-IA-01 e políticas/integrações reais continuam pendentes.
+
+## Ampliação proposta — TrainingPeaks e planejamento em lote (26/12/2026)
+
+Direção funcional autorizada; mudanças arquiteturais em revisão no [ADR-013](../decisions/adr-013-trainingpeaks-planning.md). Preservar o monólito, banco e fila existentes, com processo de navegador isolado por treinador. Seleção/associação de atletas, dados de origem e treino versionado com atribuições individuais são casos de uso da aplicação; seletores e sessão externa pertencem ao adapter. Requisição HTTP cria intenção autorizada, nunca executa um lote longo de navegação ou aceita seletores arbitrários do frontend.
+
+Activity atualmente depende de GarminConnection e fontes restritas. A nova fonte exige revisão explícita de persistência e elegibilidade, sem fabricar conexão Garmin nem unir dados por nome/data aproximada. Não há migration, endpoint, schema ou nova dependência nesta proposta. Operação distribuída para treinadores remotos e persistência de sessão produtiva ainda precisam de decisão, sem prometer SaaS pronto. Detalhes em [integração TrainingPeaks](../integrations/trainingpeaks.md).
+
+## Autenticação local — 2026-12-26
+
+Login por e-mail/senha aprovado e implementado para revisão no [ADR-012](../decisions/adr-012-local-auth-email.md). AuthModule mantém sessão opaca, cookie HttpOnly e CSRF existentes; LocalCredential guarda hash Argon2id e identidade local separada de demo/OIDC. Primeiro cadastro somente local e explicitamente habilitado; lock transacional evita duplicidade. Não há cadastro público, recuperação por e-mail ou migração automática de contas. Modo local não ativa Garmin, IA ou envio de convites. Referências anteriores ao demo/OIDC descrevem entregas históricas.
+
+## Garmin Personal local — 2026-12-26
+
+ADR-014 aprovado e implementado para revisão. PersonalGarminService coordena autorização do titular, conexão e intenção de sincronização; GarminPersonalProvider encapsula exclusivamente o contrato HTTP oficial pessoal. Worker/fila existentes recebem IntegrationEvent personal_sync e publicam resumos reais/análises na mesma transação. Não foram generalizados os métodos mock como se fossem OAuth Business. PersonalDataAccess separa a autorização pessoal dos aceites demonstrativos e é verificada nas consultas Prisma/SQL, publicação, análise e monitoramento. Configuração recusa origem/bind públicos, produção e outro coach; provider e configuração Business continuam pendentes. Sem serviço, Redis ou dependência adicional.
+
+### Correção do ponto de entrada Garmin Personal
+
+A pedido do responsável, a conexão local agora parte de um aluno existente do treinador, não de um perfil esportivo criado a partir do coach. PersonalGarminService valida e fixa o athleteId selecionado; frontend coloca confirmação/conexão/sincronização no perfil do aluno e mantém em Configurações somente o atalho. Arthur/treinador e Paulo/titular Garmin são perfis distintos do teste. Sem alteração de provider, fila, schema ou habilitação Business; sem envio de convite antecipado.

@@ -1,7 +1,8 @@
+import { RowActions } from '../../../components/row-actions';
+import { Pagination } from '../../../components/pagination';
 import Link from 'next/link';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { Card, Badge } from '../../../components/ui';
-import { ThemeToggle } from '../../../components/theme-toggle';
 import {
   type ActivityList,
   sports,
@@ -18,8 +19,11 @@ export default async function AnalysisIndex({
   const value = (key: string) =>
     typeof params[key] === 'string' ? (params[key] as string) : '';
   const query = new URLSearchParams();
-  for (const key of ['q', 'athleteId', 'page', 'from', 'to', 'sport'])
+  for (const key of ['q', 'athleteId', 'page', 'limit', 'from', 'to', 'sport'])
     if (value(key)) query.set(key, value(key));
+  const filtered = ['q', 'athleteId', 'from', 'to', 'sport'].some((key) =>
+    Boolean(value(key)),
+  );
   const response = await serverApi(`/activities?${query}`);
   const data: ActivityList | null = response.ok ? await response.json() : null;
   const href = (page: number) => {
@@ -36,7 +40,6 @@ export default async function AnalysisIndex({
             Escolha uma atividade para investigar métricas, trechos e eventos.
           </p>
         </div>
-        <ThemeToggle />
       </header>
       <form className="activity-filters" method="get">
         <label>
@@ -59,7 +62,7 @@ export default async function AnalysisIndex({
       {(value('from') || value('to') || value('sport')) && (
         <p className="muted small">
           Recorte: {value('from') || 'início livre'} a{' '}
-          {value('to') || 'fim livre'} UTC ·{' '}
+          {value('to') || 'fim livre'} ·{' '}
           {sports[value('sport')] ?? 'Todas as modalidades'}
         </p>
       )}
@@ -75,12 +78,10 @@ export default async function AnalysisIndex({
         ) : !data.items.length ? (
           <div className="empty-state">
             <p>
-              Nenhuma atividade disponível para análise com os filtros e
-              vínculos atuais.
+              {filtered
+                ? 'Nenhuma atividade corresponde aos filtros.'
+                : 'As atividades recebidas dos alunos aparecerão aqui para análise.'}
             </p>
-            <Link className="button" href="/alunos">
-              Consultar alunos
-            </Link>
           </div>
         ) : (
           <div
@@ -94,9 +95,9 @@ export default async function AnalysisIndex({
                 <tr>
                   <th>Aluno</th>
                   <th>Modalidade / origem</th>
-                  <th>Data UTC</th>
+                  <th>Data</th>
                   <th>Distância</th>
-                  <th>Análise</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -108,16 +109,20 @@ export default async function AnalysisIndex({
                     </td>
                     <td>
                       {new Date(activity.startedAt).toLocaleString('pt-BR', {
-                        timeZone: 'UTC',
+                        timeZone: 'America/Sao_Paulo',
                       })}
                     </td>
                     <td>
                       {formatNumber(activity.distanceMeters, ' km', 1000)}
                     </td>
                     <td>
-                      <Link href={`/analise-esportiva/${activity.id}`}>
-                        Analisar atividade →
-                      </Link>
+                      <RowActions
+                        label={`${activity.athleteName} · ${sports[activity.sport]} · ${activity.startedAt.slice(0, 10)}`}
+                      >
+                        <Link href={`/analise-esportiva/${activity.id}`}>
+                          Analisar atividade
+                        </Link>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -127,22 +132,13 @@ export default async function AnalysisIndex({
         )}
       </Card>
       {data && (
-        <nav
-          className="pagination"
-          aria-label="Paginação de atividades para análise"
-        >
-          {data.page > 1 && (
-            <Link className="button" href={href(data.page - 1)}>
-              Anterior
-            </Link>
-          )}
-          <span>Página {data.page}</span>
-          {data.page * data.limit < data.total && (
-            <Link className="button" href={href(data.page + 1)}>
-              Próxima
-            </Link>
-          )}
-        </nav>
+        <Pagination
+          label="Paginação de atividades para análise"
+          page={data.page}
+          total={data.total}
+          limit={data.limit}
+          href={href}
+        />
       )}
     </main>
   );

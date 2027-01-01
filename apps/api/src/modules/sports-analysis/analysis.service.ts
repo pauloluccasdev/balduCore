@@ -26,7 +26,8 @@ const querySchema = z
   .object({
     axis: z.enum(['time', 'distance']).default('time'),
     eventPage: z.coerce.number().int().min(1).max(120).default(1),
-    splitPage: z.coerce.number().int().min(1).max(20).default(1),
+    splitLimit: z.coerce.number().int().min(1).max(100).default(5),
+    splitPage: z.coerce.number().int().min(1).max(400).default(1),
   })
   .strict();
 const comparisonSchema = z
@@ -75,7 +76,7 @@ export class AnalysisService {
     const parsed = querySchema.safeParse(raw);
     if (!parsed.success)
       throw new BadRequestException('Consulta de análise inválida.');
-    const { axis, eventPage, splitPage } = parsed.data;
+    const { axis, eventPage, splitPage, splitLimit } = parsed.data;
     return this.authorized(coachId, id, async (tx, input) => {
       const snapshot = await tx.sportsAnalysis.findUnique({
         where: {
@@ -107,6 +108,7 @@ export class AnalysisService {
           id: input.id,
           athleteId: input.athleteId,
           athleteName: athlete.name,
+          name: input.name,
           sport: input.sport,
           source: input.source,
           isSynthetic: input.isSynthetic,
@@ -146,10 +148,13 @@ export class AnalysisService {
         splitPage,
         series: series(input, axis),
         splits: {
-          items: input.splits.slice((splitPage - 1) * 100, splitPage * 100),
+          items: input.splits.slice(
+            (splitPage - 1) * splitLimit,
+            splitPage * splitLimit,
+          ),
           total: input.splits.length,
           page: splitPage,
-          limit: 100,
+          limit: splitLimit,
         },
       };
     });

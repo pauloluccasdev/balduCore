@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import { lockRelationship } from '../garmin-connections/lifecycle.js';
 import { kinds, type MonitoringRow } from './projection.js';
+import { visibleRelationship } from '../garmin-connections/eligibility.js';
 import { visible, unread } from './query.js';
 const schema = z
   .object({
@@ -16,6 +17,7 @@ const schema = z
     to: z.iso.date().optional(),
     read: z.enum(['all', 'read', 'unread']).default('all'),
     state: z.enum(['all', 'active', 'resolved']).default('all'),
+    limit: z.coerce.number().int().min(1).max(100).default(5),
     page: z.coerce.number().int().min(1).max(10000).default(1),
   })
   .strict();
@@ -71,6 +73,81 @@ export const monitoringItem = (row: MonitoringRow) => ({
 });
 export class MonitoringService {
   constructor(readonly db: PrismaClient) {}
+  async inbox(coachId: string, raw: unknown) {
+    const parsed = z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100000)
+      .default(1)
+      .safeParse(raw);
+    if (!parsed.success) throw new BadRequestException('Página inválida.');
+    const scope = { coachId, relationship: visibleRelationship };
+    const pending = { ...scope, reviewedAt: null, feedback: null };
+    const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+    return this.db.$transaction(
+      async (tx) => {
+        const total = await tx.activity.count({ where: pending });
+        const page = Math.min(parsed.data, Math.max(1, Math.ceil(total / 5)));
+        const items = await tx.activity.findMany({
+          where: pending,
+          orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+          take: 5,
+          skip: (page - 1) * 5,
+          select: {
+            id: true,
+            name: true,
+            sport: true,
+            startedAt: true,
+            isSynthetic: true,
+            relationship: { select: { athlete: { select: { name: true } } } },
+          },
+        });
+        const latest = await tx.activity.findFirst({
+          where: scope,
+          orderBy,
+          select: { id: true, createdAt: true },
+        });
+        return {
+          total,
+          page,
+          latest,
+          items: items.map(({ relationship, ...activity }) => ({
+            ...activity,
+            athleteName: relationship.athlete.name,
+          })),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+  async review(coachId: string, id: string) {
+    if (!z.uuid().safeParse(id).success) throw new NotFoundException();
+    const where = { id, coachId, relationship: visibleRelationship };
+    const activity = await this.db.activity.findFirst({
+      where,
+      select: { athleteId: true },
+    });
+    if (!activity) throw new NotFoundException();
+    return this.db.$transaction(async (tx) => {
+      await lockRelationship(tx, { coachId, athleteId: activity.athleteId });
+      const current = await tx.activity.findFirst({
+        where,
+        select: { reviewedAt: true },
+      });
+      if (!current) throw new NotFoundException();
+      if (!current.reviewedAt) {
+        await tx.activity.update({
+          where: { id },
+          data: { reviewedAt: new Date() },
+        });
+        await tx.auditLog.create({
+          data: { coachId, resourceId: id, action: 'activity.reviewed' },
+        });
+      }
+      return { reviewed: true };
+    });
+  }
   async list(coachId: string, raw: unknown) {
     const query = monitoringQuery(raw);
     // ISO com Z evita interpretar parâmetros timestamp no fuso da sessão PostgreSQL.
@@ -90,7 +167,7 @@ export class MonitoringService {
     return this.db.$transaction(
       async (tx) => {
         const rows = await tx.$queryRaw<MonitoringRow[]>(
-          Prisma.sql`${visible(coachId)} SELECT * FROM visible WHERE ${where} ORDER BY "updatedAt" DESC, id DESC LIMIT 20 OFFSET ${(query.page - 1) * 20}`,
+          Prisma.sql`${visible(coachId)} SELECT * FROM visible WHERE ${where} ORDER BY "updatedAt" DESC, id DESC LIMIT ${query.limit} OFFSET ${(query.page - 1) * query.limit}`,
         );
         const [stats] = await tx.$queryRaw<
           { total: number; unread: number; pending: number }[]
@@ -101,7 +178,7 @@ export class MonitoringService {
           items: rows.map(monitoringItem),
           ...stats,
           page: query.page,
-          limit: 20,
+          limit: query.limit,
           filters: {
             type: query.type,
             athleteId: query.athleteId,

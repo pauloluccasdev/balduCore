@@ -18,7 +18,7 @@ function subscribe(callback: () => void) {
     window.removeEventListener('balducore-theme', callback);
   };
 }
-export function ThemeToggle() {
+export function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
   const theme = useSyncExternalStore(
     subscribe,
     () => document.documentElement.dataset.theme ?? 'dark',
@@ -35,13 +35,18 @@ export function ThemeToggle() {
     window.dispatchEvent(new Event('balducore-theme'));
   }
   return (
-    <button className="button theme-toggle" onClick={toggle}>
+    <button
+      className="button theme-toggle"
+      onClick={toggle}
+      aria-label={`Modo ${theme === 'dark' ? 'claro' : 'escuro'}`}
+      title={`Modo ${theme === 'dark' ? 'claro' : 'escuro'}`}
+    >
       {theme === 'dark' ? (
         <Sun size={16} aria-hidden="true" />
       ) : (
         <Moon size={16} aria-hidden="true" />
       )}
-      <span>Modo {theme === 'dark' ? 'claro' : 'escuro'}</span>
+      {!iconOnly && <span>Modo {theme === 'dark' ? 'claro' : 'escuro'}</span>}
     </button>
   );
 }

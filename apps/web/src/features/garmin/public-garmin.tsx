@@ -1,4 +1,5 @@
 'use client';
+import { notifyError } from '../../components/toast';
 import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from '../../components/theme-toggle';
 import { garminLabels, type GarminStatus } from './types';
@@ -28,7 +29,7 @@ export function PublicGarmin() {
     enabled: boolean;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+
   useEffect(() => {
     void (async () => {
       try {
@@ -45,7 +46,7 @@ export function PublicGarmin() {
           );
         setStatus(await response.json());
       } catch (error) {
-        setError(
+        notifyError(
           error instanceof Error ? error.message : 'Conexão indisponível.',
         );
       }
@@ -73,12 +74,12 @@ export function PublicGarmin() {
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            setError('');
+
             try {
               const result = await api('/start', {}, status.csrf);
               window.location.assign(result.url);
             } catch (error) {
-              setError(
+              notifyError(
                 error instanceof Error
                   ? error.message
                   : 'Autorização indisponível.',
@@ -96,11 +97,6 @@ export function PublicGarmin() {
           com dados fictícios.
         </p>
       )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
@@ -108,7 +104,7 @@ export function MockAuthorization() {
   const state = useRef('');
   const booted = useRef(false);
   const [csrf, setCsrf] = useState('');
-  const [error, setError] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<'approve' | 'deny' | null>(null);
   useEffect(() => {
@@ -131,7 +127,7 @@ export function MockAuthorization() {
           );
         setCsrf((await api('')).csrf);
       } catch (error) {
-        setError(
+        notifyError(
           error instanceof Error ? error.message : 'Tentativa indisponível.',
         );
       }
@@ -139,13 +135,13 @@ export function MockAuthorization() {
   }, []);
   async function finish(decision: 'approve' | 'deny') {
     setBusy(true);
-    setError('');
+
     try {
       await api('/mock/finish', { state: state.current, decision }, csrf);
       state.current = '';
       setResult(decision);
     } catch (error) {
-      setError(
+      notifyError(
         error instanceof Error ? error.message : 'Não foi possível confirmar.',
       );
     } finally {
@@ -210,11 +206,7 @@ export function MockAuthorization() {
             atividade já foi recebida.
           </p>
         )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+
         <a href="/convite" className="button">
           Voltar à confirmação do convite
         </a>

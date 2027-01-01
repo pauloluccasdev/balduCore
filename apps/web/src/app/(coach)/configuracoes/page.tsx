@@ -1,8 +1,12 @@
+import {
+  PersonalConnection,
+  type PersonalStatus,
+} from '../../../features/garmin/personal-connection';
 import Link from 'next/link';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { Badge, Card } from '../../../components/ui';
 import {
-  garminLabels,
+  connectionLabel,
   type GarminStatus,
 } from '../../../features/garmin/types';
 export default async function Settings() {
@@ -11,15 +15,22 @@ export default async function Settings() {
   if (!response.ok)
     throw new Error('Não foi possível consultar as configurações.');
   const data: {
-    enabled: boolean;
+    mode: 'disabled' | 'mock' | 'personal';
+    businessAvailable: boolean;
     workerOnline: boolean;
     connections: {
       athleteId: string;
       athleteName: string;
+      isSynthetic: boolean;
       status: GarminStatus;
       revocationStatus: string;
     }[];
   } = await response.json();
+  const personalResponse =
+    session.mode === 'local' ? await serverApi('/garmin/personal') : null;
+  const personal: PersonalStatus | null = personalResponse?.ok
+    ? await personalResponse.json()
+    : null;
   return (
     <main className="main-content" id="dashboard" tabIndex={-1}>
       <header className="page-header">
@@ -38,28 +49,33 @@ export default async function Settings() {
           <p className="small muted">
             {session.mode === 'demo'
               ? 'Conta fictícia local, sem login Google real.'
-              : 'Autenticação gerenciada pelo Google.'}
+              : session.mode === 'local'
+                ? 'Acesso por e-mail e senha.'
+                : 'Autenticação gerenciada pelo Google.'}
           </p>
         </Card>
-        <Card title="Integração Garmin">
-          <Badge tone="warning">Integração oficial indisponível</Badge>
-          <p className="small muted">
-            Acesso real depende de aprovação, credenciais e documentação
-            oficial. Não há sincronização com contas Garmin reais nesta entrega.
-          </p>
-          <dl className="profile-status">
-            <dt>Ambiente de teste</dt>
-            <dd>
-              {data.enabled ? 'Mock local — dados sintéticos' : 'Desabilitado'}
-            </dd>
-            <dt>Processamento de teste</dt>
-            <dd>{data.workerOnline ? 'Disponível' : 'Offline'}</dd>
-          </dl>
-          {!data.connections.length ? (
-            <p className="muted">
-              Nenhuma conexão iniciada. O aluno autoriza pela página do convite
-              após aceitar o acompanhamento.
+        {personal?.active && <PersonalConnection initial={personal} />}
+        <Card title="Garmin Connect">
+          <div className="status-description">
+            <Badge tone={data.businessAvailable ? 'success' : 'neutral'}>
+              {data.businessAvailable
+                ? 'Integração configurada'
+                : 'Configuração pendente'}
+            </Badge>
+            <p className="small muted">
+              {data.businessAvailable
+                ? 'Cada aluno autoriza o compartilhamento pelo convite de acompanhamento.'
+                : 'Configure as credenciais da Garmin no servidor para habilitar a autorização dos alunos.'}
             </p>
+          </div>
+          {data.businessAvailable && !data.workerOnline && (
+            <p role="status">
+              O processamento está offline. As entregas recebidas aguardam na
+              fila.
+            </p>
+          )}
+          {!data.connections.length ? (
+            <p className="muted">Nenhuma conta vinculada.</p>
           ) : (
             <ul className="invitation-list">
               {data.connections.map((connection) => (
@@ -68,7 +84,7 @@ export default async function Settings() {
                     {connection.athleteName}
                   </Link>
                   <p className="small">
-                    {garminLabels[connection.status]}
+                    {connectionLabel(connection.status, connection.isSynthetic)}
                     {connection.revocationStatus === 'pending'
                       ? ' · Revogação pendente, coleta bloqueada'
                       : ''}

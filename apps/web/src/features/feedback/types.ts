@@ -48,6 +48,7 @@ export interface FeedbackWorkspace {
     id: string;
     athleteId: string;
     athleteName: string;
+    name?: string | null;
     sport: string;
     startedAt: string;
     source: string;

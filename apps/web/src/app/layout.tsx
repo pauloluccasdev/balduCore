@@ -1,9 +1,22 @@
+import localFont from 'next/font/local';
 import type { Metadata } from 'next';
 import './globals.css';
+import { ToastRegion } from '../components/toast';
+const geist = localFont({
+  src: './fonts/geist-latin.woff2',
+  variable: '--font-body',
+  display: 'swap',
+  weight: '100 900',
+});
+const geistDisplay = localFont({
+  src: './fonts/geist-latin.woff2',
+  variable: '--font-display',
+  display: 'swap',
+  weight: '100 900',
+});
 export const metadata: Metadata = {
-  title: 'Dashboard | BalduTraining — BalduCore',
-  description:
-    'Ambiente demonstrativo da plataforma esportiva BalduCore. Sem conexão Garmin ativa.',
+  title: 'BalduCore',
+  description: 'Gestão e inteligência esportiva para treinadores.',
   robots: { index: false, follow: false },
 };
 // Preferência visual não contém dados de sessão. Executar antes da pintura evita flash de tema.
@@ -12,11 +25,19 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" data-theme="dark" suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      className={`${geist.variable} ${geistDisplay.variable}`}
+      data-theme="dark"
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ToastRegion />
+      </body>
     </html>
   );
 }

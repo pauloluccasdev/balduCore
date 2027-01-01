@@ -15,7 +15,7 @@ export function visible(coachId: string) {
         WHEN m.kind = 'feedback_pending' THEN CASE WHEN ${currentAnalysis} AND s.status = 'completed' AND NOT COALESCE((${meaningful}), false) THEN 'active' ELSE 'resolved' END
         WHEN m.kind = 'fit_failure' THEN CASE WHEN f.status = 'failed' OR (m.state = 'active' AND f.status IN ('queued','retry','processing')) THEN 'active' ELSE 'resolved' END
         WHEN m.kind = 'analysis_failure' THEN CASE WHEN ${currentAnalysis} AND (s.status = 'failed' OR (m.state = 'active' AND s.status IN ('queued','retry','processing'))) THEN 'active' ELSE 'resolved' END
-        WHEN m.kind = 'sync_failure' THEN CASE WHEN i.kind = 'activity' AND i."connectionId" = g.id AND i.generation = g.generation AND g.status IN ('connected','error') AND (i.status = 'failed' OR (m.state = 'active' AND i.status IN ('queued','retry','processing'))) THEN 'active' ELSE 'resolved' END
+        WHEN m.kind = 'sync_failure' THEN CASE WHEN i.kind IN ('activity','personal_sync') AND i."connectionId" = g.id AND i.generation = g.generation AND g.status IN ('connected','error') AND (i.status = 'failed' OR (m.state = 'active' AND i.status IN ('queued','retry','processing'))) THEN 'active' ELSE 'resolved' END
         WHEN m.kind = 'connection_failure' THEN CASE WHEN g.status = 'error' AND g.generation = m.generation THEN 'active' ELSE 'resolved' END
       END AS "effectiveState",
       COALESCE((m.kind = 'fit_failure' AND f.status IN ('queued','retry','processing')) OR (m.kind = 'analysis_failure' AND s.status IN ('queued','retry','processing')) OR (m.kind = 'sync_failure' AND i.status IN ('queued','retry','processing')), false) AS recovering

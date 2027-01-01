@@ -1,3 +1,8 @@
+import { processBusinessPush } from '../garmin-connections/business-push.js';
+import {
+  processPersonalSync,
+  recoverPersonalSyncs,
+} from '../garmin-connections/personal-processing.js';
 import {
   projectIntegration,
   projectConnection,
@@ -26,12 +31,14 @@ import type { IntegrationJob } from './queue.js';
 
 export class ActivityProcessingWorker {
   private started = false;
+  private nextPersonalCheck = 0;
   private timer?: ReturnType<typeof setInterval>;
   constructor(
     readonly garmin: GarminService,
     private readonly logger: Logger,
   ) {}
   async recoverIntents() {
+    await recoverPersonalSyncs(this.garmin);
     await recoverFitImports(this.garmin);
     await recoverAnalyses(this.garmin);
     const exhausted = await this.garmin.db.integrationEvent.findMany({
@@ -105,6 +112,13 @@ export class ActivityProcessingWorker {
       update: { seenAt: new Date() },
     });
     await this.recoverIntents();
+    if (
+      this.garmin.config.GARMIN_PROVIDER === 'personal' &&
+      Date.now() >= this.nextPersonalCheck
+    ) {
+      this.nextPersonalCheck = Date.now() + 60_000;
+      await this.garmin.personal?.syncIfDue();
+    }
   }
   async start() {
     await this.heartbeat();
@@ -140,6 +154,17 @@ export class ActivityProcessingWorker {
       where: { id: job.data.eventId, namespace: config.GARMIN_QUEUE_NAMESPACE },
     });
     if (!seed) return;
+    if (
+      seed.kind === 'business_activity' ||
+      ['business_file', 'business_daily', 'business_sleep'].includes(seed.kind)
+    )
+      return processBusinessPush(
+        this.garmin,
+        seed,
+        job.retryCount >= job.retryLimit,
+      );
+    if (seed.kind === 'personal_sync')
+      return processPersonalSync(this.garmin, job);
     const event = await db.$transaction(async (tx) => {
       await lockRelationship(tx, seed);
       const current = await tx.integrationEvent.findUniqueOrThrow({
