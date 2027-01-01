@@ -131,6 +131,7 @@ export function Sidebar({
 }) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [preview, setPreview] = useState(false);
+  const path = usePathname();
   const compact = collapsed && !preview;
   const toggleLabel =
     collapsed && preview
@@ -192,6 +193,35 @@ export function Sidebar({
         </span>
         <span className="badge">Coach</span>
       </div>
+      <nav className="glass-dock" aria-label="Acesso rápido">
+        {[
+          { href: '/', label: 'Início', icon: LayoutDashboard },
+          { href: '/alunos', label: 'Alunos', icon: Users },
+          { href: '/assistente', label: 'Assistente', icon: Sparkles },
+        ].map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={
+              (href === '/' ? path === '/' : path.startsWith(href))
+                ? 'page'
+                : undefined
+            }
+          >
+            <Icon size={18} aria-hidden />
+            {label}
+          </Link>
+        ))}
+        <button
+          type="button"
+          aria-label="Abrir menu"
+          aria-haspopup="dialog"
+          onClick={() => dialog.current?.showModal()}
+        >
+          <Menu size={18} aria-hidden />
+          Menu
+        </button>
+      </nav>
       <dialog
         ref={dialog}
         className="mobile-dialog"

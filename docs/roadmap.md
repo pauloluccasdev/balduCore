@@ -423,3 +423,8 @@ No perfil do aluno, a aba Importações do ambiente local aceita uma atividade F
 A rota do treinador reúne investigação semanal com métricas calculadas localmente e rascunho de semana-base de corrida para vários alunos. A seleção de treino abre voltas, agenda e cobertura de sono. O treinador revisa conflitos e confirma as sessões individualizadas antes do envio pela integração Garmin existente. O rascunho dura enquanto a tela está aberta. Esta etapa não envia métricas reais à OpenAI. Estresse, interpretação generativa de dados reais, importação de planilhas de grupo e histórico persistente dependem de etapas posteriores.
 
 Atualização de escopo: o Assistente IA abre diretamente no painel individual do aluno. O planejamento semanal em grupo foi retirado dessa tela.
+
+### Sprint 07 · acompanhamento do treinador (em revisão)
+
+Materiais compartilhados, galeria, navegação móvel e entrada da fila de revisão
+no painel do aluno. O piloto externo segue o escopo de dados do ADR 007.

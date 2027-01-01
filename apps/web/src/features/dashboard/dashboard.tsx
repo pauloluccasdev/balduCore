@@ -10,12 +10,14 @@ import { Card, MetricCard } from '../../components/ui';
 import { sports } from '../activities/types';
 import type { DashboardData } from './types';
 export function Dashboard({
+  reviewQueue,
   emailInvitations,
   initial,
   initialError,
   coachName,
   query,
 }: {
+  reviewQueue?: React.ReactNode;
   emailInvitations: boolean;
   initial: DashboardData | null;
   initialError: string;
@@ -160,6 +162,7 @@ export function Dashboard({
               </form>
             </div>
           </header>
+          {reviewQueue}
           {data?.athletes.total === 0 ? (
             <Card title="Acompanhe seu primeiro aluno">
               <p>

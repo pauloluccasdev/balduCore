@@ -134,6 +134,7 @@ export default async function Profile({
             Garmin · {connectionLabel(garmin.status, garmin.isSynthetic)}
           </Badge>
         </div>
+        {athlete.relationship?.status === 'active' && <Link className="button" href={`/assistente?aluno=${athlete.id}`}>Acompanhar com IA</Link>}
         <Link className="button athlete-edit" href={`?secao=cadastro`}>
           <Pencil size={14} /> Editar cadastro
         </Link>

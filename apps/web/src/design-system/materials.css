@@ -1,0 +1,111 @@
+.glass-clear {
+  --opacity: 44%;
+  --blur: 10px;
+  --sat: 135%;
+  --depth: 4px;
+}
+.glass-thin,
+.glass-dock {
+  --opacity: 64%;
+  --blur: 14px;
+  --sat: 145%;
+  --depth: 8px;
+}
+.glass-regular,
+.desktop-sidebar,
+.session-bar {
+  --opacity: 78%;
+  --blur: 18px;
+  --sat: 125%;
+  --depth: 12px;
+}
+.glass-thick,
+.app-dialog,
+.select-menu,
+.platform-toast,
+.coach-panel,
+.date-popover {
+  --opacity: 92%;
+  --blur: 12px;
+  --sat: 115%;
+  --depth: 16px;
+}
+.glass-solid {
+  --opacity: 98%;
+  --blur: 2px;
+  --sat: 100%;
+  --depth: 2px;
+}
+:is(
+  [data-glass],
+  .glass-dock,
+  .sidebar.desktop-sidebar,
+  .session-bar,
+  .app-dialog,
+  .select-menu,
+  .platform-toast,
+  .coach-panel,
+  .date-popover
+) {
+  background-color: var(--glass-base);
+  background-image: linear-gradient(
+    135deg,
+    var(--reflection),
+    transparent 20%,
+    transparent 80%,
+    var(--inner-edge)
+  );
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px var(--edge),
+    inset 1px 0 var(--inner-edge),
+    inset 0 -1px var(--inner-edge),
+    0 var(--depth) calc(var(--depth) * 2) var(--cast);
+}
+@supports (backdrop-filter: blur(1px)) {
+  :is(
+    [data-glass],
+    .glass-dock,
+    .sidebar.desktop-sidebar,
+    .session-bar,
+    .app-dialog,
+    .select-menu,
+    .platform-toast,
+    .coach-panel,
+    .date-popover
+  ) {
+    background-color: color-mix(
+      in srgb,
+      var(--glass-base) var(--opacity),
+      transparent
+    );
+    backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  }
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (update: slow) {
+  :is(
+    [data-glass],
+    .glass-dock,
+    .sidebar.desktop-sidebar,
+    .session-bar,
+    .app-dialog,
+    .select-menu,
+    .platform-toast,
+    .coach-panel,
+    .date-popover
+  ) {
+    backdrop-filter: none;
+    background: var(--glass-base);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.glass-dock, .session-bar, .sidebar.desktop-sidebar):hover {
+    background-image: radial-gradient(
+      ellipse at var(--edge-hotspot) 0%,
+      var(--reflection),
+      transparent 65%
+    );
+  }
+}
