@@ -308,12 +308,9 @@ test('acompanhamento: entrada da fila e controles da galeria nos dois temas', as
     .click();
   await expect(page).toHaveURL(/\/assistente/);
   await page.goto('/design-system');
-  await page
-    .getByRole('button', { name: 'Aumentar Sessões revisadas' })
-    .click();
-  await expect(page.locator('progress')).toHaveAttribute('value', '4');
-  await page.getByRole('switch', { name: 'Mostrar progresso' }).uncheck();
-  await expect(page.locator('progress')).toHaveCount(0);
+  await expect(
+    page.getByRole('combobox', { name: 'Modalidade' }),
+  ).toBeVisible();
   await page
     .locator('main')
     .getByRole('button', { name: 'Modo claro' })

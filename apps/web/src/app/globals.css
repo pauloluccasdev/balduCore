@@ -4394,3 +4394,65 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 .athlete-board .athlete-filters { grid-template-columns: minmax(0,1fr); margin-bottom: 0; }
 .athlete-board .athlete-filters button { justify-self: start; }
 @media(max-width: 850px) { .athlete-board { grid-template-columns: minmax(0,1fr); } }
+
+.review-queue {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.review-queue li + li {
+  border-top: 1px solid var(--border);
+}
+.review-queue a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-1);
+  min-height: 48px;
+}
+.review-queue small {
+  display: block;
+  color: var(--muted);
+}
+.review-queue a:hover strong {
+  color: var(--accent);
+}
+.chat-compose,
+.chat-suggestions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.chat-compose {
+  margin-top: var(--space-3);
+}
+.chat-compose input {
+  flex: 1;
+  min-width: 0;
+}
+.chat-suggestions {
+  flex-wrap: wrap;
+}
+.chat-history {
+  max-height: 48dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.chat-history > div {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+.coach-question {
+  justify-self: end;
+  background: var(--accent-soft);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+}
+
+.card-heading:has(.chat-suggestions) {flex-wrap:wrap}
+.chat-compose input {width:0}
+.chat-history:empty {display:none}

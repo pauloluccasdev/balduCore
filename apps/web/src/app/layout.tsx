@@ -1,9 +1,6 @@
 import localFont from 'next/font/local';
 import type { Metadata } from 'next';
 import './globals.css';
-import '../design-system/foundations.css';
-import '../design-system/materials.css';
-import '../design-system/platform.css';
 import { ToastRegion } from '../components/toast';
 const geist = localFont({
   src: './fonts/geist-latin.woff2',

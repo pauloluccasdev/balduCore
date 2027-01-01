@@ -42,23 +42,3 @@ Os novos controles são componentes de apresentação; não alteram entidades, c
 Build de produção, typecheck e lint dos componentes alterados passaram. Os dois cenários E2E de revisão passaram: controles/interações e matriz de telas em 1440/1024/390 px nos dois temas (42 capturas). Também foram verificados filtro automático, menu de ações dos cards, botão único de tema, rodapé sem nome e ausência de UTC no horário de consulta. A revisão estética final continua com o responsável. Revisão E2E isolada usa a fixture pessoal de testes e nunca a chave real: E2E_UI_REVIEW=true node --env-file=.env node_modules/@playwright/test/cli.js test --config playwright.local-auth.config.ts. Capturas de revisão ficam em /tmp/balducore-design-review, fora do repositório.
 
 A matriz cobre dashboard, alunos, atividades, análise, monitoramento, configurações e perfil em light/dark e 1440/1024/390 px, além de calendário, select e diálogo. A regressão funcional ampliada de atividades/análise/feedback, iniciada antes desta referência HTML, ainda tem falhas pendentes e não está declarada aprovada. Não executar fixtures ou alterar dados de teste no banco operacional para avaliar a aparência.
-
-## Materiais e navegação do acompanhamento
-
-A galeria autenticada em `/design-system` usa os componentes da aplicação. Em
-`apps/web/src/design-system`, foundations.css define cores, raios e movimento,
-materials.css controla os níveis clear, thin, regular, thick e solid e
-platform.css adapta as superfícies e a navegação. Aplique o atributo
-`data-glass` e uma classe `glass-regular` ou equivalente para uma nova
-superfície flutuante. Prefira os cards sólidos existentes para relatórios e
-textos longos. A iluminação vem das bordas, do fundo filtrado e da sombra
-interna. A preferência por transparência reduzida aplica fundo opaco.
-
-No celular, o dock dá acesso a Início, Alunos, Assistente e Menu. A fila de
-revisão no início abre o aluno, a semana e a atividade no assistente. A revisão
-e as notas usam os mesmos recursos autorizados da central de monitoramento.
-
-A distribuição por modalidade aceita séries com rótulo e valor, em barras ou
-rosca, acompanhadas dos valores em texto. O controle de quantidade preserva
-limites em cada extremidade. O interruptor usa semântica nativa de checkbox
-com papel de switch. A galeria usa dados de exemplo.

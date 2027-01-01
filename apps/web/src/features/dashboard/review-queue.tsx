@@ -25,7 +25,7 @@ export async function ReviewQueue() {
       }
     >
       {data?.items.length ? (
-        <ul className="glass-queue">
+        <ul className="review-queue">
           {data.items.map((item) => {
             const date = new Date(item.startedAt);
             const dia = new Intl.DateTimeFormat('sv-SE', {

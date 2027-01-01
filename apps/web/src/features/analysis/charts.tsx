@@ -192,9 +192,9 @@ function Chart({
                   <ReferenceArea
                     x1={Math.min(...range)}
                     x2={Math.max(...range)}
-                    fill="var(--chart-main)"
+                    fill="#EF3338"
                     fillOpacity={0.12}
-                    stroke="var(--chart-main)"
+                    stroke="#EF3338"
                   />
                 )}
                 {[...markers].map(([x, count]) => (
@@ -223,11 +223,11 @@ function Chart({
                   dataKey="value"
                   stroke={
                     main
-                      ? 'var(--chart-main)'
+                      ? '#EF3338'
                       : channel.channel === 'heartRate'
                         ? 'var(--warning)'
                         : channel.channel === 'cadence'
-                          ? 'var(--chart-cadence)'
+                          ? '#7C83FF'
                           : 'var(--success)'
                   }
                   strokeWidth={2}

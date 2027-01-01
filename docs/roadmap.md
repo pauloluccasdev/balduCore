@@ -426,5 +426,4 @@ Atualização de escopo: o Assistente IA abre diretamente no painel individual d
 
 ### Sprint 07 · acompanhamento do treinador (em revisão)
 
-Materiais compartilhados, galeria, navegação móvel e entrada da fila de revisão
-no painel do aluno. O piloto externo segue o escopo de dados do ADR 007.
+A fila de revisão abre o painel do aluno. A interface usa novamente o design Baldu Insights v3. O piloto externo segue o escopo de dados do ADR 007.
