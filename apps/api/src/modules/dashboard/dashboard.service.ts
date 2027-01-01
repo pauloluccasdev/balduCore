@@ -153,7 +153,7 @@ export class DashboardService {
           Prisma.sql`${scoped} SELECT sport, "isSynthetic", COUNT(*)::int AS total, COUNT("distanceMeters")::int AS known, (COUNT(*)-COUNT("distanceMeters"))::int AS missing, SUM("distanceMeters") AS "distanceMeters" FROM scoped GROUP BY sport, "isSynthetic" ORDER BY sport, "isSynthetic"`,
         );
         const recent = await tx.$queryRaw<ActivityRow[]>(
-          Prisma.sql`${scoped} SELECT a.*, s.status::text AS "analysisStatus", s.result, EXISTS(SELECT 1 FROM "SportsAnalysis" old WHERE old."activityId" = a.id) AS previous FROM scoped a LEFT JOIN "SportsAnalysis" s ON ${analysisJoin} ORDER BY a."startedAt" DESC, a.id DESC LIMIT 5`,
+          Prisma.sql`${scoped} SELECT a.*, s.status::text AS "analysisStatus", s.result, EXISTS(SELECT 1 FROM "SportsAnalysis" old WHERE old."activityId" = a.id) AS previous FROM scoped a LEFT JOIN "SportsAnalysis" s ON ${analysisJoin} ORDER BY a."startedAt" DESC, a.id ASC LIMIT 5`,
         );
         let completed = 0,
           invalid = 0,

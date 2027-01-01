@@ -13,7 +13,11 @@ export default async function Page({
   for (const key of ['period', 'sport'])
     if (typeof params[key] === 'string' && params[key])
       query.set(key, params[key]);
-  const response = await serverApi(`/dashboard?${query}`);
+  const [response, inbox] = await Promise.all([
+    serverApi(`/dashboard?${query}`),
+    serverApi('/monitoring/inbox'),
+  ]);
+  const reviews = inbox.ok ? await inbox.json() : null;
   const initial: DashboardData | null = response.ok
     ? await response.json()
     : null;
@@ -24,7 +28,7 @@ export default async function Page({
       : 'Não foi possível carregar o dashboard. Tente novamente.';
   return (
     <Dashboard
-      reviewQueue={<ReviewQueue />}
+      reviewQueue={<ReviewQueue key={initial?.generatedAt} data={reviews} />}
       key={query.toString()}
       emailInvitations={Boolean(session.emailInvitations)}
       initial={initial}

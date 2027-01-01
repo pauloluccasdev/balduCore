@@ -13,6 +13,7 @@ export function Pagination({
   pageKey,
   onLimit,
   busy = false,
+  fixedSize = false,
 }: {
   label: string;
   page: number;
@@ -25,6 +26,7 @@ export function Pagination({
   pageKey?: string;
   onLimit?: (n: number) => void;
   busy?: boolean;
+  fixedSize?: boolean;
 }) {
   const pages = Math.max(1, Math.ceil(total / limit));
   function control(target: number, text: string, disabled: boolean) {
@@ -50,16 +52,18 @@ export function Pagination({
       <span>
         Página {page} de {pages}
       </span>
-      <PageSize
-        choices={choices}
-        limit={limit}
-        limitKey={limitKey}
-        pageKey={pageKey}
-        onLimit={onLimit}
-        busy={busy}
-      />
+      {!fixedSize && (
+        <PageSize
+          choices={choices}
+          limit={limit}
+          limitKey={limitKey}
+          pageKey={pageKey}
+          onLimit={onLimit}
+          busy={busy}
+        />
+      )}
       {control(page - 1, 'Anterior', page <= 1)}
-      {control(page + 1, 'Próxima', page >= pages)}
+      {control(page + 1, fixedSize ? 'Próximo' : 'Próxima', page >= pages)}
     </nav>
   );
 }

@@ -5,6 +5,7 @@ import { Select } from '../../components/select';
 import { useState } from 'react';
 import Link from 'next/link';
 import { RotateCw } from 'lucide-react';
+import { CardPages } from './card-pages';
 import { CoachDesk } from './coach-desk';
 import { useRouter } from 'next/navigation';
 import { Card, MetricCard } from '../../components/ui';
@@ -39,6 +40,12 @@ export function Dashboard({
     from: '',
     to: '',
   };
+  const activityParams = new URLSearchParams({
+    from: filters.from,
+    to: filters.to,
+    limit: '5',
+  });
+  if (filters.sport) activityParams.set('sport', filters.sport);
   async function refresh() {
     setBusy(true);
     setError('');
@@ -85,7 +92,9 @@ export function Dashboard({
           onClick={() => void refresh()}
         >
           <RotateCw size={17} aria-hidden />
-          <span aria-hidden>{busy ? 'Atualizando…' : 'Atualizar dashboard'}</span>
+          <span aria-hidden>
+            {busy ? 'Atualizando…' : 'Atualizar dashboard'}
+          </span>
         </button>
       </div>
       <div className="app-shell">
@@ -218,31 +227,45 @@ export function Dashboard({
                   aside={<Link href="/atividades">Ver todas</Link>}
                 >
                   {data.activities.items.length ? (
-                    <ul className="review-queue">
-                      {data.activities.items.map((a) => (
-                        <li key={a.id}>
-                          <Link href={'/atividades/' + a.id}>
-                            <span>
-                              <strong>{a.athleteName}</strong>
-                              <small>
-                                {sports[a.sport]} ·{' '}
-                                {new Date(a.startedAt).toLocaleDateString(
-                                  'pt-BR',
-                                  { timeZone: 'America/Sao_Paulo' },
-                                )}
-                                {a.isSynthetic ? ' · Teste' : ''}
-                              </small>
-                            </span>
-                            <span>
-                              {a.distanceMeters === null
-                                ? ''
-                                : formatNumber(a.distanceMeters, ' km', 1000)}
-                              <small>{duration(a.durationSeconds)}</small>
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    <CardPages
+                      key={data.generatedAt}
+                      label="Atividades recentes"
+                      items={data.activities.items}
+                      total={data.activities.total}
+                      endpoint={'/api/activities?' + activityParams}
+                    >
+                      {(rows) => (
+                        <ul className="review-queue">
+                          {rows.map((a) => (
+                            <li key={a.id}>
+                              <Link href={'/atividades/' + a.id}>
+                                <span>
+                                  <strong>{a.athleteName}</strong>
+                                  <small>
+                                    {sports[a.sport]} ·{' '}
+                                    {new Date(a.startedAt).toLocaleDateString(
+                                      'pt-BR',
+                                      { timeZone: 'America/Sao_Paulo' },
+                                    )}
+                                    {a.isSynthetic ? ' · Teste' : ''}
+                                  </small>
+                                </span>
+                                <span>
+                                  {a.distanceMeters === null
+                                    ? ''
+                                    : formatNumber(
+                                        a.distanceMeters,
+                                        ' km',
+                                        1000,
+                                      )}
+                                  <small>{duration(a.durationSeconds)}</small>
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </CardPages>
                   ) : (
                     <p className="muted">Sem registros no período.</p>
                   )}
@@ -251,20 +274,33 @@ export function Dashboard({
                   title="Treinos por modalidade"
                   aside={<Link href="/analise-esportiva">Ver análises</Link>}
                 >
-                  {data.volumes.map((v) => (
-                    <div className="sport-count" key={v.sport + v.isSynthetic}>
-                      <span>
-                        {sports[v.sport]}
-                        {v.isSynthetic ? ' · Teste' : ''}
-                      </span>
-                      <strong>{v.total}</strong>
-                      <meter
-                        aria-label={sports[v.sport]}
-                        value={v.total}
-                        max={data.activities.total || 1}
-                      />
-                    </div>
-                  ))}
+                  {data.volumes.length > 0 && (
+                    <CardPages
+                      key={data.generatedAt}
+                      label="Treinos por modalidade"
+                      items={data.volumes}
+                    >
+                      {(rows) =>
+                        rows.map((v) => (
+                          <div
+                            className="sport-count"
+                            key={v.sport + v.isSynthetic}
+                          >
+                            <span>
+                              {sports[v.sport]}
+                              {v.isSynthetic ? ' · Teste' : ''}
+                            </span>
+                            <strong>{v.total}</strong>
+                            <meter
+                              aria-label={sports[v.sport]}
+                              value={v.total}
+                              max={data.activities.total || 1}
+                            />
+                          </div>
+                        ))
+                      }
+                    </CardPages>
+                  )}
                   {!data.volumes.length && (
                     <p className="muted">Sem registros no período.</p>
                   )}
