@@ -4,6 +4,7 @@ import { CreateAthlete } from '../athletes/create-athlete';
 import { Select } from '../../components/select';
 import { useState } from 'react';
 import Link from 'next/link';
+import { RotateCw } from 'lucide-react';
 import { CoachDesk } from './coach-desk';
 import { useRouter } from 'next/navigation';
 import { Card, MetricCard } from '../../components/ui';
@@ -76,20 +77,15 @@ export function Dashboard({
           </ol>
         </nav>
         <button
-          className="button"
+          className="button dashboard-refresh"
           type="button"
           disabled={busy}
+          aria-label="Atualizar dashboard"
+          aria-busy={busy}
           onClick={() => void refresh()}
-          title={
-            data
-              ? 'Última consulta em ' +
-                new Date(data.generatedAt).toLocaleString('pt-BR', {
-                  timeZone: 'America/Sao_Paulo',
-                })
-              : undefined
-          }
         >
-          {busy ? 'Atualizando…' : 'Atualizar dashboard'}
+          <RotateCw size={17} aria-hidden />
+          <span aria-hidden>{busy ? 'Atualizando…' : 'Atualizar dashboard'}</span>
         </button>
       </div>
       <div className="app-shell">

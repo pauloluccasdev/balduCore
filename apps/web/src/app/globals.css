@@ -3905,9 +3905,42 @@ td {
   justify-content: space-between;
   gap: 12px;
 }
-.dashboard-toolbar .button {
-  min-height: 34px;
-  padding: 6px 12px;
+.coach-breadcrumb.dashboard-toolbar {
+  margin-bottom: var(--space-4);
+}
+.dashboard-toolbar .dashboard-refresh {
+  position: relative;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+.dashboard-refresh span {
+  position: absolute;
+  right: calc(100% + var(--space-2));
+  white-space: nowrap;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 6px 10px;
+  font-size: 12px;
+  visibility: hidden;
+}
+.dashboard-refresh:is(:hover, :focus-visible) span {
+  visibility: visible;
+}
+@media (pointer: coarse) {
+  .dashboard-toolbar .dashboard-refresh {
+    width: 44px;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-refresh:disabled svg {
+    animation: dashboard-refresh 900ms linear infinite;
+  }
+}
+@keyframes dashboard-refresh {
+  to { transform: rotate(360deg); }
 }
 
 .status-description {
