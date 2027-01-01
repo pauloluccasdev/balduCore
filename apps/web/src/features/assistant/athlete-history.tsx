@@ -1,8 +1,23 @@
+import {
+  Activity,
+  Bike,
+  ChevronRight,
+  Footprints,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '../../components/ui';
 import { Pagination } from '../../components/pagination';
 import { serverApi } from '../../lib/server-auth';
 import { sports } from '../activities/types';
+
+const sportIcons: Record<string, LucideIcon> = {
+  running: Activity,
+  cycling: Bike,
+  walking: Footprints,
+  swimming: Waves,
+};
 
 type Entry = {
   questionCount: number;
@@ -49,7 +64,7 @@ export async function AthleteHistory({
   } = await res.json();
   return (
     <Card
-      title="Conversas por treino"
+      title="Histórico do assistente"
       aside={
         <span className="muted">
           {data.total} {data.total === 1 ? 'conversa' : 'conversas'}
@@ -60,40 +75,50 @@ export async function AthleteHistory({
         <>
           <ol className="athlete-consultations">
             {data.items.map((t) => {
-              const workout =
-                (t.activity.name || sports[t.activity.sport]) +
-                ' · ' +
-                formatDate(t.activity.startedAt);
+              const { activity } = t;
+              const Icon = sportIcons[activity.sport] ?? Activity;
+              const workout = activity.name || sports[activity.sport];
+              const date = formatDate(activity.startedAt);
               return (
-                <li key={t.activity.id}>
-                  <div>
-                    <h3>
-                      {workout}
-                      {t.activity.isSynthetic ? ' · Teste' : ''}
-                    </h3>
-                    <small>
-                      {t.questionCount}{' '}
-                      {t.questionCount === 1 ? 'pergunta' : 'perguntas'} ·
-                      Última consulta em {formatDate(t.createdAt)} ·{' '}
-                      {t.provider}
-                    </small>
-                    <dl>
-                      <dt>Pergunta</dt>
-                      <dd>{t.message}</dd>
-                      <dt>Resposta</dt>
-                      <dd>{t.answer}</dd>
-                    </dl>
-                    {t.outdated && (
-                      <small>
-                        Resposta baseada em uma versão anterior do treino.
-                      </small>
-                    )}
-                  </div>
+                <li key={activity.id}>
                   <Link
-                    href={'/analise-esportiva/' + t.activity.id + '#assistente'}
-                    aria-label={'Retomar conversa sobre ' + workout}
+                    className="conversation-row"
+                    href={'/analise-esportiva/' + activity.id + '#assistente'}
+                    aria-label={`Retomar conversa sobre ${workout} de ${date}. ${t.message}`}
                   >
-                    Retomar conversa
+                    <span className="conversation-sport">
+                      <Icon size={21} aria-hidden />
+                    </span>
+                    <div className="conversation-excerpt">
+                      <div className="conversation-workout">
+                        <span>
+                          {workout}
+                          {activity.isSynthetic ? ' · Teste' : ''}
+                        </span>
+                        <time dateTime={activity.startedAt}>{date}</time>
+                      </div>
+                      <h3>{t.message}</h3>
+                      <p>{t.answer}</p>
+                      {t.outdated && (
+                        <small>Resposta de uma versão anterior do treino</small>
+                      )}
+                    </div>
+                    <div className="conversation-meta">
+                      <span>
+                        {t.questionCount}{' '}
+                        {t.questionCount === 1 ? 'pergunta' : 'perguntas'}
+                      </span>
+                      <span
+                        title={'Última consulta em ' + formatDate(t.createdAt)}
+                      >
+                        {t.provider}
+                      </span>
+                    </div>
+                    <ChevronRight
+                      className="conversation-arrow"
+                      size={18}
+                      aria-hidden
+                    />
                   </Link>
                 </li>
               );
