@@ -4971,8 +4971,6 @@ dialog.evidence-dialog {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-.consultation-summary {
   background: var(--accent-soft);
   border-radius: var(--radius-control);
   padding: 12px 16px;
@@ -4993,106 +4991,45 @@ dialog.evidence-dialog {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--space-3);
-  padding-block: var(--space-4);
+  gap: var(--space-2) var(--space-4);
   overflow-wrap: anywhere;
 }
 .athlete-consultations > li + li {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
-.athlete-consultations > li:last-child {
-  padding-bottom: 0;
+.athlete-consultations h3 {
+  font-weight: 600;
+}
+.athlete-consultations dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
+  max-width: 80ch;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.athlete-consultations dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+.athlete-consultations dd {
+  white-space: pre-line;
 }
 .athlete-consultations a {
-  grid-area: 1 / 2;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 32px;
+  min-height: 44px;
   font-size: 13px;
+  justify-self: start;
 }
 .athlete-consultations a:hover {
   text-decoration: underline;
 }
-.consultation-preview {
-  grid-column: 1 / -1;
-  margin-top: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-}
-.consultation-preview summary,
-.consultation-reply {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  line-height: 1.5;
-}
-.consultation-preview summary {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  cursor: pointer;
-  list-style: none;
-  font-weight: 600;
-  border-radius: inherit;
-  transition: background var(--ease);
-}
-.consultation-preview summary::-webkit-details-marker {
-  display: none;
-}
-.consultation-preview summary:hover {
-  background: var(--surface-hover);
-}
-.consultation-preview summary:focus-visible {
-  outline: 2px solid var(--accent);
-}
-.consultation-preview summary svg {
-  color: var(--muted);
-}
-.consultation-preview[open] summary svg:last-child {
-  transform: rotate(180deg);
-}
-.consultation-reply {
-  border-top: 1px solid var(--border);
-}
-.consultation-reply > svg {
-  color: var(--accent);
-}
-.reply-source {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-  margin-bottom: var(--space-1);
-}
-.consultation-reply p {
-  white-space: pre-line;
-  max-width: 80ch;
-}
-.consultation-reply ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-variant-numeric: tabular-nums;
-}
-.consultation-reply li {
-  background: var(--surface);
-  border-radius: var(--radius-control);
-  padding: var(--space-1) var(--space-2);
-  font-size: 13px;
-}
 @media (max-width: 600px) {
   .athlete-consultations > li {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .athlete-consultations a {
-    grid-area: auto;
-    justify-self: start;
-    min-height: 44px;
-  }
-  .consultation-preview summary,
-  .consultation-reply {
-    padding-inline: var(--space-3);
-    gap: var(--space-2);
   }
 }
