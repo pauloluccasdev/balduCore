@@ -78,3 +78,34 @@ test('explica quando os créditos do projeto acabaram', async () => {
     /créditos disponíveis/,
   );
 });
+
+test('falhas do assistente orientam o treinador sem expor detalhes do provedor', async () => {
+  const env = {
+    AI_PROVIDER: 'openai',
+    OPENAI_MODEL: 'test',
+    OPENAI_API_KEY: 'fixture',
+  };
+  const ask = (send: typeof fetch) =>
+    askDemo({ scenario: 'laps', question: 'pace' }, env, send);
+  for (const [status, code, expected] of [
+    [429, 'rate_limit_exceeded', /Limite de consultas/],
+    [429, 'insufficient_quota', /créditos disponíveis/],
+    [404, 'model_not_found', /acesso ao modelo/],
+    [401, 'invalid_api_key', /verificar o acesso/],
+    [503, 'server_error', /Não recebemos uma resposta/],
+  ] as const) {
+    await assert.rejects(
+      ask(async () =>
+        Response.json({ error: { code, message: 'privado' } }, { status }),
+      ),
+      (error: Error) =>
+        expected.test(error.message) && !error.message.includes('privado'),
+    );
+  }
+  await assert.rejects(
+    ask(async () => {
+      throw new DOMException('timeout', 'TimeoutError');
+    }),
+    /demorou para responder/,
+  );
+});

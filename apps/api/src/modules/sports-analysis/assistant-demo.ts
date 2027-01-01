@@ -67,7 +67,7 @@ export async function askOpenAI(
 ) {
   if (env.AI_PROVIDER !== 'openai' || !env.OPENAI_API_KEY || !env.OPENAI_MODEL)
     throw new ServiceUnavailableException(
-      'Confira a configuração de IA no backend.',
+      'Peça ao administrador para configurar o acesso à OpenAI.',
     );
   try {
     const response = await send('https://api.openai.com/v1/responses', {
@@ -96,9 +96,21 @@ export async function askOpenAI(
         )
       ) {
         throw new ServiceUnavailableException(
-          'Os créditos disponíveis para consultas à OpenAI acabaram. Confira o saldo do projeto antes de tentar novamente.',
+          'Peça ao administrador para verificar os créditos disponíveis e o limite de uso da OpenAI.',
         );
       }
+      if (response.status === 429)
+        throw new ServiceUnavailableException(
+          'Limite de consultas atingido. Aguarde um pouco antes de tentar novamente.',
+        );
+      if (
+        response.status === 401 ||
+        response.status === 403 ||
+        body?.error?.code === 'model_not_found'
+      )
+        throw new ServiceUnavailableException(
+          'Peça ao administrador para verificar o acesso ao modelo da OpenAI.',
+        );
       throw new Error();
     }
     const data = await response.json();
@@ -126,7 +138,9 @@ export async function askOpenAI(
   } catch (error) {
     if (error instanceof ServiceUnavailableException) throw error;
     throw new ServiceUnavailableException(
-      'Não foi possível obter uma resposta da OpenAI. Confira o modelo e o saldo do projeto ou tente novamente.',
+      error instanceof Error && error.name === 'TimeoutError'
+        ? 'A OpenAI demorou para responder. Tente novamente em instantes.'
+        : 'Não recebemos uma resposta da OpenAI. Tente novamente em instantes.',
     );
   }
 }

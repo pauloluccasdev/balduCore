@@ -1,6 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Sparkles, ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUp,
+  Sparkles,
+  ArrowUpRight,
+  CircleAlert,
+  RotateCcw,
+} from 'lucide-react';
 import Link from 'next/link';
 import {
   identify,
@@ -125,9 +131,11 @@ export function AIReading({
           message,
           requestId,
           error:
-            err instanceof Error
-              ? err.message
-              : 'Não foi possível consultar o assistente.',
+            err instanceof TypeError
+              ? 'Verifique sua conexão e tente novamente.'
+              : err instanceof Error
+                ? err.message
+                : 'Não foi possível consultar o assistente.',
         },
       ]);
     } finally {
@@ -205,13 +213,18 @@ export function AIReading({
           <div key={t.id ?? i}>
             <p className="coach-question">{t.message}</p>
             {t.error ? (
-              <div role="alert">
-                {t.error}{' '}
+              <div className="consultation-error">
+                <CircleAlert size={18} aria-hidden />
+                <div role="alert">
+                  <strong>Consulta não concluída</strong>
+                  <p>{t.error}</p>
+                </div>
                 <button
                   className="button"
                   disabled={busy || loading}
                   onClick={() => void send(t.message, t.requestId)}
                 >
+                  <RotateCcw size={15} aria-hidden />
                   Tentar novamente
                 </button>
               </div>

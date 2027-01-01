@@ -4660,8 +4660,37 @@ html:has(.coach-panel:modal) { overflow: hidden; }
   min-height: 128px;
   max-height: 320px;
 }
-.activity-conversation .chat-history [role="alert"] {
-  color: var(--danger);
+.consultation-error {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  justify-self: start;
+  align-items: start;
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.consultation-error > svg {
+  color: var(--warning);
+  margin-top: 2px;
+}
+.consultation-error p {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.consultation-error .button {
+  grid-column: 2;
+  justify-self: start;
+  gap: var(--space-2);
+  background: var(--control-background);
+}
+.consultation-error .button:hover {
+  background: var(--surface-hover);
 }
 .activity-conversation .chat-history summary {
   cursor: pointer;
