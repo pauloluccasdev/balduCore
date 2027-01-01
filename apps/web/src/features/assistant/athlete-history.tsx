@@ -1,3 +1,9 @@
+import {
+  ArrowUpRight,
+  ChevronDown,
+  MessageSquare,
+  Sparkles,
+} from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '../../components/ui';
 import { Pagination } from '../../components/pagination';
@@ -56,8 +62,10 @@ export async function AthleteHistory({
             </div>
           </div>
           <ol className="athlete-consultations">
-            {data.items.map((t, index) => {
+            {data.items.map((t) => {
               const date = new Date(t.activity.startedAt);
+              const metrics =
+                t.provider === 'Leitura local' ? t.answer.split(' · ') : [];
               return (
                 <li key={t.activity.id}>
                   <div>
@@ -70,31 +78,48 @@ export async function AthleteHistory({
                       })}
                       {t.activity.isSynthetic ? ' · Teste' : ''}
                     </strong>
-                    <Link
-                      href={
-                        '/analise-esportiva/' + t.activity.id + '#assistente'
-                      }
-                    >
-                      Retomar conversa
-                    </Link>
+                    <small>
+                      {t.questionCount}{' '}
+                      {t.questionCount === 1 ? 'pergunta' : 'perguntas'} ·
+                      Última consulta em{' '}
+                      {new Date(t.createdAt).toLocaleString('pt-BR', {
+                        timeZone,
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })}
+                      {t.outdated ? ' · Versão anterior do treino' : ''}
+                    </small>
                   </div>
-                  <small>
-                    {t.questionCount}{' '}
-                    {t.questionCount === 1 ? 'pergunta' : 'perguntas'} · Última
-                    consulta em{' '}
-                    {new Date(t.createdAt).toLocaleString('pt-BR', {
-                      timeZone,
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
-                    {' · '}
-                    {t.provider}
-                    {t.outdated ? ' · Versão anterior do treino' : ''}
-                  </small>
-                  <details open={index === 0 && data.page === 1}>
-                    <summary>{t.message}</summary>
-                    <p>{t.answer}</p>
+                  <details className="consultation-preview" open>
+                    <summary>
+                      <MessageSquare size={16} aria-hidden />
+                      <span>
+                        <span className="sr-only">Última pergunta. </span>
+                        {t.message}
+                      </span>
+                      <ChevronDown size={16} aria-hidden />
+                    </summary>
+                    <div className="consultation-reply">
+                      <Sparkles size={16} aria-hidden />
+                      <div>
+                        <span className="reply-source">{t.provider}</span>
+                        {metrics.length > 1 ? (
+                          <ul aria-label="Métricas do treino">
+                            {metrics.map((metric, i) => (
+                              <li key={i}>{metric}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>{t.answer}</p>
+                        )}
+                      </div>
+                    </div>
                   </details>
+                  <Link
+                    href={'/analise-esportiva/' + t.activity.id + '#assistente'}
+                  >
+                    Retomar conversa <ArrowUpRight size={16} aria-hidden />
+                  </Link>
                 </li>
               );
             })}
