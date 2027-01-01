@@ -40,6 +40,7 @@ export function CoachDesk({ data }: { data: DashboardData }) {
     new URLSearchParams({ aluno: current.athleteId, dia, treino: current.id });
   return (
     <AIReading
+      athleteId={current.athleteId}
       key={current.id + '-' + current.revision}
       href={href}
       activityId={current.id}

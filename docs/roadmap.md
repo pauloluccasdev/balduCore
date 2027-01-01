@@ -420,7 +420,7 @@ Sprint 07 retomada para revisão do treinador. No ambiente de desenvolvimento, a
 No perfil do aluno, a aba Importações do ambiente local aceita uma atividade FIT ou TCX por arquivo (até 5 MiB). O worker registra origem manual e preserva a distinção entre arquivos reais e registros sintéticos históricos. O modo demo continua aceitando FIT de teste. O leitor TCX coleta métricas de sessão, voltas e amostras disponíveis e descarta coordenadas e identificadores de dispositivo. O piloto de IA continua usando exclusivamente seus exemplos fictícios.
 
 ### Sprint 07 — tela Assistente IA em revisão
-A rota do treinador reúne investigação semanal com métricas calculadas localmente e rascunho de semana-base de corrida para vários alunos. A seleção de treino abre voltas, agenda e cobertura de sono. O treinador revisa conflitos e confirma as sessões individualizadas antes do envio pela integração Garmin existente. O rascunho dura enquanto a tela está aberta. Esta etapa não envia métricas reais à OpenAI. Estresse, interpretação generativa de dados reais, importação de planilhas de grupo e histórico persistente dependem de etapas posteriores.
+A rota do treinador reúne investigação semanal com métricas calculadas localmente e rascunho de semana-base de corrida para vários alunos. A seleção de treino abre voltas, agenda e cobertura de sono. O treinador revisa conflitos e confirma as sessões individualizadas antes do envio pela integração Garmin existente. O rascunho dura enquanto a tela está aberta. Esta etapa não envia métricas reais à OpenAI. Estresse, interpretação generativa de dados reais e importação de planilhas de grupo dependem de etapas posteriores.
 
 Atualização de escopo: o Assistente IA abre diretamente no painel individual do aluno. O planejamento semanal em grupo foi retirado dessa tela.
 
@@ -432,4 +432,12 @@ O dashboard e a página Assistente IA compartilham a conversa sobre uma
 atividade. O treinador escolhe entre os cinco treinos recentes do filtro e
 abre o painel semanal para aprofundar a revisão. A leitura local consulta o
 resumo e até cem voltas da sessão. O piloto OpenAI usa os temas autorizados
-do ADR 007 em desenvolvimento. A troca de atividade reinicia a conversa.
+do ADR 007 em desenvolvimento. Ao trocar de treino, o chat recupera as consultas daquela atividade.
+
+### Sprint 07 · histórico de consultas (em revisão)
+
+O dashboard, o Assistente IA e a Análise Esportiva compartilham as perguntas
+respondidas por treino. No perfil do aluno, Histórico IA resume os temas,
+mostra a última resposta e permite retomar a conversa. A implantação exige
+a migração `20270101020000_assistant_turns`. O histórico começa com as
+consultas feitas após a atualização.

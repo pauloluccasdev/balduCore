@@ -93,3 +93,19 @@ Recorte aprovado: assistente contextual em desenvolvimento, com duas corridas fi
 Configuração local do backend: AI_PROVIDER=mock por padrão. Para teste pago autorizado, definir AI_PROVIDER=openai, OPENAI_MODEL com um modelo Responses disponível no projeto e OPENAI_API_KEY com a chave do projeto. Reiniciar o backend após a troca. Uso do fetch nativo do Node, sem instalar SDK. Em produção a rota fica indisponível. A avaliação paga, termos/consentimentos para dados reais, histórico e assistente independente seguem pendentes.
 
 A investigação no Assistente da sidebar pode solicitar uma interpretação via OpenAI Responses, com pergunta predefinida, resumo e até dez voltas da atividade sintética selecionada. O servidor verifica acesso e origem antes da chamada e acesso antes da resposta. Dados de identificação, dados de saúde diários, texto livre e arquivos brutos ficam fora da requisição. A leitura local de atividades reais e a revisão da agenda continuam independentes do provedor. Consentimento específico, cobertura de saúde ampliada e liberação do provedor em produção seguem pendentes.
+
+## Histórico por atividade · 01/01/2027
+
+O PostgreSQL guarda as consultas respondidas do treinador com pergunta, resposta,
+tema, origem, data, versão e evidências da sessão. A chave composta vincula cada
+registro ao treinador, aluno e atividade. A leitura e a gravação verificam o
+vínculo sob bloqueio. A auditoria registra o identificador da consulta sem o texto.
+A mesma solicitação gera um único registro por treino. A exclusão da atividade
+remove suas consultas. O encerramento do vínculo impede a leitura.
+
+O perfil agrega contagens por tema e apresenta cinco consultas por página.
+O chat recupera dez por vez e sinaliza respostas de versões anteriores.
+A retomada não chama o provedor e não inclui conversas anteriores no contexto
+externo. Continuam fora da chamada externa o texto livre e as métricas reais.
+Erros, perguntas sem tema reconhecido e a demonstração fictícia independente
+ficam fora do histórico.

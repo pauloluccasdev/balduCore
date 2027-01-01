@@ -353,6 +353,11 @@ test('análise: retirada durante cálculo cancela resultado tardio e bloqueia to
     const record = await db.sportsAnalysis.findUniqueOrThrow({
       where: { id: analysis.id },
     });
+    for (const url of [
+      '/athletes/' + activity.athleteId + '/assistant-history',
+      '/activities/' + activity.id + '/analysis/assistant-history',
+    ])
+      assert.equal((await flow.get(url, flow.coach.cookie)).status, 404);
     assert.equal(record.status, 'cancelled');
     assert.equal(record.result, null);
     assert.equal(
@@ -422,6 +427,102 @@ test('análise: intenção e job são atômicos quando o enfileiramento falha', 
     );
     assert.equal((await queue.boss.fetch(queue.name)).length, 0);
     queue.sendAnalysis = send;
+  } finally {
+    await app.close();
+  }
+});
+
+test('consultas do treinador persistem por treino, com isolamento, revisão e repetição segura', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const flow = await enrolledAthlete(app);
+    const activity = await persist(app, flow);
+    const second = await persist(app, flow);
+    const base = '/activities/' + activity.id + '/analysis/assistant-';
+    const history = base + 'history';
+    const profile = '/athletes/' + activity.athleteId + '/assistant-history';
+    const body = {
+      requestId: randomUUID(),
+      topic: 'pace',
+      message: 'Como variou o ritmo?',
+      local: true,
+    };
+    const send = () =>
+      flow.post(base + 'review', body, flow.coach.cookie, flow.coach.csrf);
+    assert.equal(
+      (await flow.post(base + 'review', body, flow.coach.cookie, 'invalid'))
+        .status,
+      403,
+    );
+    assert.equal(
+      (
+        await flow.post(
+          base + 'review',
+          body,
+          flow.other.cookie,
+          flow.other.csrf,
+        )
+      ).status,
+      404,
+    );
+    const replies = await Promise.all([send(), send()]);
+    assert.deepEqual(
+      replies.map((r) => r.status),
+      [200, 200],
+    );
+    const [a, b] = await Promise.all(replies.map((r) => r.json()));
+    assert.equal(a.id, b.id);
+    assert.equal(a.snapshot.laps.length, 2);
+    for (const url of [profile, history])
+      assert.equal((await flow.get(url, flow.other.cookie)).status, 404);
+    const read = async (url: string) =>
+      (await flow.get(url, flow.coach.cookie)).json();
+    assert.equal(
+      (await read('/activities/' + second.id + '/analysis/assistant-history'))
+        .items.length,
+      0,
+    );
+    const saved = await read(history);
+    assert.equal(saved.items.length, 1);
+    assert.equal(saved.items[0].outdated, false);
+    assert.equal(saved.items[0].answer, a.answer);
+    assert.equal(saved.items[0].message, body.message);
+    assert.deepEqual(saved.topics, [{ topic: 'pace', _count: 1 }]);
+    await app.database.client.activity.update({
+      where: { id: activity.id },
+      data: { revision: { increment: 1 } },
+    });
+    const list = await read(profile);
+    assert.equal(list.total, 1);
+    assert.equal(list.items[0].outdated, true);
+    assert.equal((await read(history)).items[0].outdated, true);
+    for (let i = 0; i < 10; i++) {
+      const next = await flow.post(
+        base + 'review',
+        {
+          ...body,
+          requestId: randomUUID(),
+          topic: 'summary',
+          message: 'Resuma o treino',
+        },
+        flow.coach.cookie,
+        flow.coach.csrf,
+      );
+      assert.equal(next.status, 200);
+    }
+    const recent = await read(history);
+    assert.equal(recent.hasMore, true);
+    assert.equal(recent.items.length, 10);
+    const earlier = await read(history + '?before=' + recent.items[0].id);
+    assert.equal(earlier.hasMore, false);
+    assert.deepEqual(
+      earlier.items.map((item: { id: string }) => item.id),
+      [a.id],
+    );
+    assert.equal((await read(profile)).items.length, 5);
+    assert.equal((await read(profile + '?page=3')).items[0].id, a.id);
+    await app.database.client.activity.delete({ where: { id: activity.id } });
+    assert.equal((await read(profile)).total, 0);
   } finally {
     await app.close();
   }

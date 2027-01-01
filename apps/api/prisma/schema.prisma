@@ -340,6 +340,7 @@ model Activity {
   splits ActivitySplit[]
   fitImport FitImport?
   analyses SportsAnalysis[]
+  assistantTurns AssistantTurn[]
   feedback CoachFeedback?
   monitoring MonitoringEvent[]
   reviewedAt DateTime?
@@ -548,4 +549,25 @@ model WellnessSummary {
   sleepScore Int?
   receivedAt DateTime
   @@id([coachId, athleteId, generation, day, kind])
+}
+
+model AssistantTurn {
+  id String @id @default(uuid())
+  coachId String
+  athleteId String
+  activityId String
+  activity Activity @relation(fields: [coachId, athleteId, activityId], references: [coachId, athleteId, id], onDelete: Cascade)
+  requestId String
+  revision Int
+  dataHash String
+  topic String
+  message String
+  provider String
+  answer String
+  snapshot Json
+  note String?
+  createdAt DateTime @default(now())
+  @@unique([activityId, requestId])
+  @@index([coachId, athleteId, createdAt, id])
+  @@index([activityId, createdAt, id])
 }

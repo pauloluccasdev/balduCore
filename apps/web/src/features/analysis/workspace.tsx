@@ -4,6 +4,7 @@ import {
   notifyLoading,
   notifySuccess,
 } from '../../components/toast';
+import { AIReading } from '../assistant/ai-reading';
 import { AssistantDemo } from './assistant-demo';
 import { ChevronDown } from 'lucide-react';
 import { duration } from '../activities/types';
@@ -438,8 +439,27 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </MetricCard>
           )}
         </section>
+        <AIReading
+          key={activity.id + '-' + activity.revision}
+          activityId={activity.id}
+          athleteId={activity.athleteId}
+          activityLabel={
+            activity.athleteName +
+            ' · ' +
+            (activity.name || sports[activity.sport])
+          }
+          eligible={
+            process.env.NODE_ENV === 'development' &&
+            activity.isSynthetic &&
+            ['manual_fit', 'garmin_mock'].includes(activity.source)
+          }
+          href={'/atividades/' + activity.id}
+        />
         {process.env.NODE_ENV === 'development' && (
-          <AssistantDemo key={activity.id} activityId={activity.id} />
+          <details>
+            <summary>Testar com corrida fictícia (sem histórico)</summary>
+            <AssistantDemo key={activity.id} activityId={activity.id} />
+          </details>
         )}
         <Card
           title="Dados para análise"

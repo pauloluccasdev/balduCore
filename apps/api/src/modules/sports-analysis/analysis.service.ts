@@ -37,6 +37,16 @@ const comparisonSchema = z
     segments: z.array(segmentSchema).length(2),
   })
   .strict();
+const turnFields = {
+  id: true,
+  topic: true,
+  message: true,
+  answer: true,
+  provider: true,
+  snapshot: true,
+  note: true,
+  createdAt: true,
+} as const;
 export class AnalysisService {
   constructor(
     readonly db: PrismaClient,
@@ -48,38 +58,236 @@ export class AnalysisService {
     id: string,
     action: (tx: Prisma.TransactionClient, input: Input) => Promise<T>,
   ) {
-    if (!z.uuid().safeParse(id).success)
-      throw new NotFoundException('Atividade não encontrada.');
+    return this.withActivity(coachId, id, async (tx) => {
+      const input = await tx.activity.findUniqueOrThrow({
+        where: { id },
+        include: {
+          samples: { orderBy: { ordinal: 'asc' } },
+          splits: { orderBy: { ordinal: 'asc' } },
+        },
+      });
+      return action(tx, input);
+    });
+  }
+  private async withActivity<T>(
+    coachId: string,
+    id: string,
+    action: (
+      tx: Prisma.TransactionClient,
+      activity: { athleteId: string; revision: number; dataHash: string },
+    ) => Promise<T>,
+  ) {
+    if (!z.uuid().safeParse(id).success) throw new NotFoundException();
     return this.db.$transaction(
       async (tx) => {
+        const where = { id, coachId };
         const seed = await tx.activity.findFirst({
-          where: { id, coachId },
-          select: { coachId: true, athleteId: true },
+          where,
+          select: { athleteId: true, coachId: true },
         });
-        if (!seed) throw new NotFoundException('Atividade não encontrada.');
+        if (!seed) throw new NotFoundException();
         await lockRelationship(tx, seed);
-        if (!(await eligible(tx, seed)))
-          throw new NotFoundException('Atividade não encontrada.');
-        const input = await tx.activity.findUniqueOrThrow({
-          where: { id },
-          include: {
-            samples: { orderBy: { ordinal: 'asc' } },
-            splits: { orderBy: { ordinal: 'asc' } },
-          },
+        if (!(await eligible(tx, seed))) throw new NotFoundException();
+        const activity = await tx.activity.findFirst({
+          where: { ...where, athleteId: seed.athleteId },
+          select: { athleteId: true, revision: true, dataHash: true },
         });
-        return action(tx, input);
+        if (!activity) throw new NotFoundException();
+        return action(tx, activity);
       },
       { timeout: 15000 },
     );
   }
   async checkAssistantAccess(coachId: string, id: string) {
-    if (!z.uuid().safeParse(id).success) throw new NotFoundException();
-    await this.db.$transaction(async (tx) => {
-      const scope = await tx.activity.findFirst({
-        where: { id, coachId },
-        select: { athleteId: true, coachId: true },
+    return this.withActivity(coachId, id, async () => true);
+  }
+  async history(coachId: string, id: string, before?: string) {
+    if (before !== undefined && !z.uuid().safeParse(before).success)
+      throw new BadRequestException();
+    return this.withActivity(coachId, id, async (tx, activity) => {
+      const where = { coachId, athleteId: activity.athleteId, activityId: id };
+      if (
+        before &&
+        !(await tx.assistantTurn.findFirst({
+          where: { ...where, id: before },
+          select: { id: true },
+        }))
+      )
+        throw new NotFoundException();
+      const items = await tx.assistantTurn.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 11,
+        ...(before ? { cursor: { id: before }, skip: 1 } : {}),
+        select: {
+          id: true,
+          topic: true,
+          message: true,
+          answer: true,
+          provider: true,
+          snapshot: true,
+          note: true,
+          createdAt: true,
+          revision: true,
+          dataHash: true,
+        },
       });
-      if (!scope || !(await eligible(tx, scope))) throw new NotFoundException();
+      const topics = await tx.assistantTurn.groupBy({
+        by: ['topic'],
+        where,
+        _count: true,
+      });
+      return {
+        topics,
+        hasMore: items.length > 10,
+        items: items
+          .slice(0, 10)
+          .reverse()
+          .map(({ revision, dataHash, ...turn }) => ({
+            ...turn,
+            outdated:
+              revision !== activity.revision || dataHash !== activity.dataHash,
+          })),
+      };
+    });
+  }
+  async athleteHistory(coachId: string, athleteId: string, raw: unknown) {
+    const page = z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100000)
+      .default(1)
+      .safeParse(raw);
+    if (!page.success || !z.uuid().safeParse(athleteId).success)
+      throw new BadRequestException();
+    const scope = { coachId, athleteId };
+    return this.db.$transaction(async (tx) => {
+      await lockRelationship(tx, scope);
+      if (!(await eligible(tx, scope))) throw new NotFoundException();
+      const topics = await tx.assistantTurn.groupBy({
+        by: ['topic'],
+        where: scope,
+        _count: true,
+      });
+      const total = topics.reduce((sum, t) => sum + t._count, 0);
+      const current = Math.min(page.data, Math.max(1, Math.ceil(total / 5)));
+      const items = await tx.assistantTurn.findMany({
+        where: scope,
+        take: 5,
+        skip: (current - 1) * 5,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          message: true,
+          answer: true,
+          provider: true,
+          createdAt: true,
+          revision: true,
+          dataHash: true,
+          activity: {
+            select: {
+              id: true,
+              name: true,
+              sport: true,
+              startedAt: true,
+              revision: true,
+              dataHash: true,
+              isSynthetic: true,
+            },
+          },
+        },
+      });
+      return {
+        topics,
+        total,
+        page: current,
+        items: items.map(
+          ({
+            revision,
+            dataHash,
+            activity: {
+              revision: currentRevision,
+              dataHash: currentHash,
+              ...activity
+            },
+            ...turn
+          }) => ({
+            ...turn,
+            activity,
+            outdated: revision !== currentRevision || dataHash !== currentHash,
+          }),
+        ),
+      };
+    });
+  }
+  async previousTurn(
+    coachId: string,
+    id: string,
+    requestId: string,
+    message: string,
+    topic: string,
+  ) {
+    return this.withActivity(coachId, id, async (tx, a) => {
+      const previous = await tx.assistantTurn.findFirst({
+        where: { activityId: id, athleteId: a.athleteId, coachId, requestId },
+        select: { ...turnFields, revision: true, dataHash: true },
+      });
+      if (
+        previous &&
+        (previous.message !== message || previous.topic !== topic)
+      )
+        throw new ConflictException();
+      if (!previous) return null;
+      const { revision, dataHash, ...saved } = previous;
+      return {
+        ...saved,
+        outdated: revision !== a.revision || dataHash !== a.dataHash,
+      };
+    });
+  }
+  async saveTurn(
+    coachId: string,
+    id: string,
+    turn: {
+      requestId: string;
+      message: string;
+      topic: string;
+      revision: number;
+      dataHash: string;
+      provider: string;
+      answer: string;
+      snapshot: Prisma.InputJsonObject;
+      note?: string;
+    },
+  ) {
+    return this.withActivity(coachId, id, async (tx, a) => {
+      if (a.revision !== turn.revision || a.dataHash !== turn.dataHash)
+        throw new ConflictException(
+          'O treino mudou. Reabra a atividade antes de consultar.',
+        );
+      const scope = { coachId, athleteId: a.athleteId, activityId: id };
+      const previous = await tx.assistantTurn.findFirst({
+        where: { ...scope, requestId: turn.requestId },
+        select: turnFields,
+      });
+      if (previous) {
+        if (previous.message !== turn.message || previous.topic !== turn.topic)
+          throw new ConflictException();
+        return previous;
+      }
+      const saved = await tx.assistantTurn.create({
+        data: { ...scope, ...turn },
+        select: turnFields,
+      });
+      await tx.auditLog.create({
+        data: {
+          coachId,
+          resourceId: saved.id,
+          action: 'assistant.turn.created',
+        },
+      });
+      return saved;
     });
   }
   async get(coachId: string, id: string, raw: unknown) {

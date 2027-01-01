@@ -1,3 +1,4 @@
+import { AthleteHistory } from '../../../../features/assistant/athlete-history';
 import { WellnessHistory } from '../../../../features/garmin/wellness-history';
 import { TrainingForm } from '../../../../features/garmin/training-form';
 import { SendEmailInvite } from '../../../../features/invitations/send-email-invite';
@@ -73,6 +74,9 @@ export default async function Profile({
       (session.mode === 'local' && process.env.NODE_ENV === 'development'));
   const sections = {
     atividades: 'Atividades',
+    ...(athlete.relationship?.status === 'active'
+      ? { pesquisas: 'Histórico IA' }
+      : {}),
     ...(canImportFit ? { importacoes: 'Importações' } : {}),
     comparacao: 'Comparar sessões',
     ...(garmin.wellnessAvailable ? { saude: 'Sono e passos' } : {}),
@@ -154,6 +158,9 @@ export default async function Profile({
           ))}
       </nav>
       <div className="profile-stack">
+        {section === 'pesquisas' && (
+          <AthleteHistory athleteId={id} page={Math.floor(page)} />
+        )}
         {section === 'prescricao' && garmin.trainingAvailable && (
           <TrainingForm athleteName={athlete.name} athleteId={id} />
         )}

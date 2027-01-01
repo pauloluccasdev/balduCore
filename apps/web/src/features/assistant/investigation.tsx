@@ -93,6 +93,7 @@ export async function Investigation({
   return (
     <div className="athlete-board">
       <AIReading
+        athleteId={athlete.id}
         key={active.id + '-' + ws?.activity.revision}
         href={'/atividades/' + active.id}
         activityId={active.id}

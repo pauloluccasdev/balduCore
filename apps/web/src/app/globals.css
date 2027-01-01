@@ -4935,3 +4935,42 @@ dialog.evidence-dialog {
     flex-wrap: wrap;
   }
 }
+
+.consultation-summary,
+.athlete-consultations li > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.consultation-summary {
+  background: var(--accent-soft);
+  border-radius: var(--radius-control);
+  padding: 12px 16px;
+  font-size: 13px;
+}
+.consultation-summary p,
+.athlete-consultations small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.consultation-summary a,
+.athlete-consultations a {
+  color: var(--accent);
+  font-weight: 500;
+}
+.athlete-consultations li {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.athlete-consultations summary {
+  cursor: pointer;
+  padding-top: 12px;
+}
+.athlete-consultations details p {
+  margin-top: 8px;
+  white-space: pre-line;
+}
