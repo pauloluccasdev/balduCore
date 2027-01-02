@@ -1,22 +1,33 @@
 import type { ActivityList } from '../../../features/activities/types';
 import { requireCoach, serverApi } from '../../../lib/server-auth';
 import { Card } from '../../../components/ui';
-import { Select } from '../../../components/select';
+import Link from 'next/link';
+import { ActivityHistory } from '../../../features/activities/activity-history';
+import { AthleteComparison } from '../../../features/activities/athlete-comparison';
+import { AthleteHistory } from '../../../features/assistant/athlete-history';
+import { AthleteSelector } from '../../../features/assistant/athlete-selector';
+import { AssistantButton } from '../../../features/assistant/global-assistant';
 import { DateInput } from '../../../components/date-input';
 import { Investigation } from '../../../features/assistant/investigation';
 import type { Athlete } from '../../../features/athletes/types';
 
+const tabs = {
+  geral: 'Visão geral',
+  treinos: 'Treinos',
+  comparar: 'Comparar',
+  conversas: 'Conversas',
+};
+
 export default async function Assistant({
   searchParams,
 }: {
-  searchParams: Promise<{
-    aluno?: string;
-    dia?: string;
-    treino?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireCoach();
-  const params = await searchParams;
+  const params: Record<string, string> = Object.create(null);
+  for (const [key, value] of Object.entries(await searchParams))
+    if (typeof value === 'string') params[key] = value;
+  const tab = Object.hasOwn(tabs, params.aba) ? params.aba : 'geral';
   const athletes: Pick<Athlete, 'id' | 'name'>[] = [];
   for (let page = 1; ; page++) {
     const response = await serverApi(
@@ -28,14 +39,19 @@ export default async function Assistant({
     if (!data.items.length || athletes.length >= data.total) break;
   }
   let latest: ActivityList['items'][number] | undefined;
-  if (athletes.length && !params.aluno && !params.dia) {
+  if (
+    tab === 'geral' &&
+    athletes.length &&
+    params.aluno === undefined &&
+    !params.dia
+  ) {
     const response = await serverApi('/activities?limit=1');
     if (response.ok)
       latest = ((await response.json()) as ActivityList).items[0];
   }
   const athlete =
     athletes.find((a) => a.id === (params.aluno ?? latest?.athleteId)) ??
-    (!params.aluno ? athletes[0] : undefined);
+    (tab === 'geral' && params.aluno === undefined ? athletes[0] : undefined);
   const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'America/Sao_Paulo',
   }).format(new Date());
@@ -50,55 +66,112 @@ export default async function Assistant({
             timeZone: 'America/Sao_Paulo',
           }).format(new Date(latest.startedAt))
         : today;
+  const context = {
+    aba: tab,
+    aluno: athlete?.id ?? '',
+    dia: day,
+    ...(params.treino && athlete ? { treino: params.treino } : {}),
+  };
+  const filters = {
+    sport: params.sport,
+    from: params.from,
+    to: params.to,
+    page: params.page,
+    limit: params.limit,
+  };
+  const filterKey = JSON.stringify([context.aluno, filters, params.q]);
   return (
     <main className="main-content assistant-home" id="dashboard" tabIndex={-1}>
       <header className="page-header">
-        <div>
-          <h1>Assistente IA</h1>
-        </div>
+        <h1>Assistente IA</h1>
       </header>
+      <nav
+        className="athlete-sections assistant-tabs"
+        aria-label="Seções do assistente"
+      >
+        {Object.entries(tabs).map(([aba, title]) => (
+          <Link
+            key={aba}
+            scroll={false}
+            aria-current={tab === aba ? 'page' : undefined}
+            href={'/assistente?' + new URLSearchParams({ ...context, aba })}
+          >
+            {title}
+          </Link>
+        ))}
+      </nav>
       <div className="assistant-stack" data-assistant-athlete={athlete?.id}>
-        {!athletes.length ? (
+        {!athletes.length && tab !== 'treinos' ? (
           <Card title="Alunos ativos">
             <p>Os alunos com vínculo ativo aparecerão aqui.</p>
           </Card>
         ) : (
           <>
-            <div className="agent-filter">
-              <form
-                className="athlete-filters assistant-query"
-                action="/assistente"
-              >
-                <label>
-                  Aluno
-                  <Select
-                    name="aluno"
-                    required
-                    defaultValue={athlete?.id ?? ''}
-                  >
-                    <option value="">Selecione o aluno</option>
-                    {athletes.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label>
-                  Data de referência
-                  <DateInput
-                    name="dia"
-                    aria-label="Dia da semana analisada"
-                    defaultValue={day}
-                    required
-                  />
-                </label>
-                <button className="button primary-button">
-                  Atualizar painel
-                </button>
-              </form>
-            </div>
-            {athlete && (
+            <form
+              className="athlete-filters assistant-query"
+              action="/assistente"
+              key={tab + day + context.aluno}
+            >
+              <AthleteSelector
+                athletes={athletes}
+                context={{ aba: tab, aluno: context.aluno, dia: day }}
+              />
+              {tab === 'geral' && (
+                <>
+                  <input type="hidden" name="aluno" value={context.aluno} />
+                  <label>
+                    Data de referência
+                    <DateInput
+                      name="dia"
+                      aria-label="Dia da semana analisada"
+                      defaultValue={day}
+                      required
+                    />
+                  </label>
+                  <button className="button primary-button" disabled={!athlete}>
+                    Atualizar painel
+                  </button>
+                </>
+              )}
+              {athlete && tab === 'comparar' && (
+                <AssistantButton athleteId={athlete.id}>
+                  Conversar sobre {athlete.name}
+                </AssistantButton>
+              )}
+            </form>
+            {params.aluno && !athlete ? (
+              <p role="alert">Aluno indisponível. Selecione outro aluno.</p>
+            ) : tab === 'treinos' ? (
+              <ActivityHistory
+                key={filterKey}
+                context={context}
+                params={{
+                  ...filters,
+                  q: athlete ? undefined : params.q,
+                  athleteId: athlete?.id,
+                }}
+              />
+            ) : !athlete ? (
+              <Card title={tabs[tab as keyof typeof tabs]}>
+                <p>Selecione um aluno para continuar.</p>
+              </Card>
+            ) : tab === 'comparar' ? (
+              <AthleteComparison
+                key={filterKey}
+                athleteId={athlete.id}
+                context={context}
+                filters={filters}
+              />
+            ) : tab === 'conversas' ? (
+              <AthleteHistory
+                athleteId={athlete.id}
+                page={Math.max(
+                  1,
+                  Math.min(10000, Math.floor(Number(params.page) || 1)),
+                )}
+                context={context}
+              />
+            ) : (
               <Investigation
                 athlete={athlete}
                 day={day}

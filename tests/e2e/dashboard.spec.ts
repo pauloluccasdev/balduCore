@@ -167,8 +167,8 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
     await expect(page.getByTestId('dashboard-activities')).toHaveText(
       String(swimming.activities.total),
     );
-    await page.getByRole('link', { name: 'Ver análises', exact: true }).click();
-    await expect(page).toHaveURL(/\/analise-esportiva\?/);
+    await page.getByRole('link', { name: 'Ver treinos', exact: true }).click();
+    await expect(page).toHaveURL(/\/assistente\?aba=treinos/);
     expect(new URL(page.url()).searchParams.get('sport')).toBe('swimming');
     expect(new URL(page.url()).searchParams.get('from')).toBe(
       swimming.filters.from,
@@ -177,7 +177,7 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
       swimming.filters.to,
     );
     await expect(page.locator('tbody tr')).toHaveCount(
-      Math.min(swimming.activities.total, 20),
+      Math.min(swimming.activities.total, 5),
     );
     await page.goto('/?period=7&sport=running');
     const running = await (

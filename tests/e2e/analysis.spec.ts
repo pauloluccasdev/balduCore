@@ -108,17 +108,30 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
         return data.analysis?.status;
       })
       .toBe('completed');
+    await page.goto('/assistente?aba=treinos&aluno=' + athlete.id);
+    const tabs = page.getByRole('navigation', { name: 'Seções do assistente' });
+    await expect(page.locator('.training-history')).toContainText(name);
     await page
-      .getByRole('link', { name: 'Análises do aluno', exact: true })
+      .getByRole('button', { name: 'Gráficos', exact: true })
+      .first()
       .click();
-    await expect(
-      page.getByRole('heading', { name: 'Análise esportiva', exact: true }),
-    ).toBeVisible();
+    const modal = page.getByRole('dialog', { name: 'Gráficos e evidências' });
+    await expect(modal.locator('.recharts-surface').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    for (const label of ['Comparar', 'Conversas', 'Treinos']) {
+      await tabs.getByRole('link', { name: label, exact: true }).click();
+      await expect(tabs.locator('[aria-current]')).toHaveText(label);
+      expect(new URL(page.url()).searchParams.get('aluno')).toBe(athlete.id);
+    }
+    await page
+      .getByRole('button', { name: /Ações:/ })
+      .first()
+      .click();
     await page
       .getByRole('link', { name: 'Analisar atividade', exact: true })
       .click();
     await expect(
-      page.getByRole('heading', { name: 'Contexto da análise', exact: true }),
+      page.getByRole('heading', { name: 'Dados para análise', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('3 eventos', { exact: true })).toBeVisible();
     for (const chart of [

@@ -4,10 +4,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Activity,
   Bell,
   CalendarDays,
-  ChartNoAxesCombined,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
@@ -19,15 +17,9 @@ import {
 } from 'lucide-react';
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard, sprint: null },
+  { label: 'Assistente IA', icon: Sparkles, sprint: null },
   { label: 'Alunos', icon: Users, sprint: null },
   { label: 'Planejamento', icon: CalendarDays, sprint: 'MVP 2' },
-  { label: 'Atividades', icon: Activity, sprint: null },
-  {
-    label: 'Análise Esportiva',
-    icon: ChartNoAxesCombined,
-    sprint: null,
-  },
-  { label: 'Assistente IA', icon: Sparkles, sprint: null },
   { label: 'Notificações', icon: Bell, sprint: null },
 ];
 function SidebarContent({
@@ -62,17 +54,17 @@ function SidebarContent({
             const href =
               label === 'Dashboard'
                 ? '/'
-                : label === 'Atividades'
-                  ? '/atividades'
-                  : label === 'Notificações'
-                    ? '/monitoramento'
-                    : label === 'Análise Esportiva'
-                      ? '/analise-esportiva'
-                      : label === 'Assistente IA'
-                        ? '/assistente'
-                        : '/alunos';
+                : label === 'Notificações'
+                  ? '/monitoramento'
+                  : label === 'Assistente IA'
+                    ? '/assistente'
+                    : '/alunos';
             const active =
-              href === '/' ? pathname === '/' : pathname.startsWith(href);
+              href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(href) ||
+                  (href === '/assistente' &&
+                    /^\/(atividades|analise-esportiva)(\/|$)/.test(pathname));
             return (
               <li key={label}>
                 {sprint ? (

@@ -15,8 +15,10 @@ import {
 export async function AthleteComparison({
   athleteId,
   filters,
+  context,
 }: {
   athleteId: string;
+  context?: Record<string, string>;
   filters: {
     sport?: string;
     from?: string;
@@ -33,11 +35,16 @@ export async function AthleteComparison({
   const result: ActivityList | null = response.ok
     ? await response.json()
     : null;
-  const profile = '/alunos/' + encodeURIComponent(athleteId);
+  const profile = context
+    ? '/assistente'
+    : '/alunos/' + encodeURIComponent(athleteId);
+  const scope = context ?? { secao: 'comparacao' };
   return (
     <Card title="Comparar sessões">
       <form className="activity-filters" method="get">
-        <input type="hidden" name="secao" value="comparacao" />
+        {Object.entries(scope).map(([key, value]) => (
+          <input key={key} type="hidden" name={key} value={value} />
+        ))}
         <label>
           Modalidade
           <Select name="sport" defaultValue={filters.sport ?? ''}>
@@ -66,7 +73,10 @@ export async function AthleteComparison({
           />
         </label>
         <button className="button primary-button">Filtrar</button>
-        <Link className="button" href={profile + '?secao=comparacao'}>
+        <Link
+          className="button"
+          href={profile + '?' + new URLSearchParams(scope)}
+        >
           Limpar
         </Link>
       </form>
@@ -135,7 +145,8 @@ export async function AthleteComparison({
             href={(page) => {
               const next = new URLSearchParams(query);
               next.delete('athleteId');
-              next.set('secao', 'comparacao');
+              for (const [key, value] of Object.entries(scope))
+                next.set(key, value);
               next.set('page', String(page));
               return profile + '?' + next;
             }}

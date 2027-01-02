@@ -327,7 +327,9 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
           params.get('aluno') ||
           document.querySelector<HTMLElement>('[data-assistant-athlete]')
             ?.dataset.assistantAthlete,
-        activityId: params.get('treino') || undefined,
+        activityId: document.querySelector<HTMLElement>(
+          '[data-assistant-activity]',
+        )?.dataset.assistantActivity,
       });
     return open({});
   }
@@ -563,8 +565,11 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
                 if (!dialog.current?.open) setUnread(true);
                 if (
                   activity &&
-                  path === '/alunos/' + athlete.id &&
-                  params.get('secao') === 'pesquisas'
+                  ((path === '/alunos/' + athlete.id &&
+                    params.get('secao') === 'pesquisas') ||
+                    (path === '/assistente' &&
+                      params.get('aba') === 'conversas' &&
+                      params.get('aluno') === athlete.id))
                 )
                   router.refresh();
               }}

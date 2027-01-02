@@ -140,7 +140,9 @@ export default async function Profile({
           </Badge>
         </div>
         {athlete.relationship?.status === 'active' && (
-          <AssistantButton athleteId={athlete.id}>Acompanhar com IA</AssistantButton>
+          <AssistantButton athleteId={athlete.id}>
+            Acompanhar com IA
+          </AssistantButton>
         )}
         <Link className="button athlete-edit" href={`?secao=cadastro`}>
           <Pencil size={14} /> Editar cadastro
@@ -152,7 +154,14 @@ export default async function Profile({
           .map(([key, label]) => (
             <Link
               key={key}
-              href={`/alunos/${athlete.id}?secao=${key}`}
+              href={
+                key === 'pesquisas'
+                  ? `/assistente?aba=conversas&aluno=${athlete.id}`
+                  : key === 'comparacao' &&
+                      athlete.relationship?.status === 'active'
+                    ? `/assistente?aba=comparar&aluno=${athlete.id}`
+                    : `/alunos/${athlete.id}?secao=${key}`
+              }
               scroll={false}
               aria-current={section === key ? 'page' : undefined}
             >
@@ -186,11 +195,17 @@ export default async function Profile({
                 items={[
                   {
                     label: 'Histórico completo',
-                    href: `/atividades?athleteId=${athlete.id}`,
+                    href:
+                      athlete.relationship?.status === 'active'
+                        ? `/assistente?aba=treinos&aluno=${athlete.id}`
+                        : `/atividades?athleteId=${athlete.id}`,
                   },
                   {
                     label: 'Análises do aluno',
-                    href: `/analise-esportiva?athleteId=${athlete.id}`,
+                    href:
+                      athlete.relationship?.status === 'active'
+                        ? `/assistente?aluno=${athlete.id}`
+                        : `/analise-esportiva?athleteId=${athlete.id}`,
                   },
                 ]}
               />

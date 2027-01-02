@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ChartNoAxesCombined, X } from 'lucide-react';
 import type { Workspace } from './types';
 
@@ -66,11 +66,14 @@ export function AnalysisDialog({
   activityId,
   athleteId,
   subtitle,
+  trigger,
 }: {
   activityId: string;
   athleteId: string;
   subtitle: string;
+  trigger?: string;
 }) {
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -85,19 +88,19 @@ export function AnalysisDialog({
         }}
       >
         <ChartNoAxesCombined size={16} aria-hidden />
-        Abrir gráficos e evidências
+        {trigger ?? 'Abrir gráficos e evidências'}
       </button>
       <dialog
         ref={dialog}
         className="app-dialog analysis-dialog"
-        aria-labelledby="analysis-dialog-title"
+        aria-labelledby={titleId}
         onClose={(e) => {
           if (e.target === e.currentTarget) setOpen(false);
         }}
       >
         <header className="dialog-header">
           <div>
-            <h2 id="analysis-dialog-title">Gráficos e evidências</h2>
+            <h2 id={titleId}>Gráficos e evidências</h2>
             <p>{subtitle}</p>
           </div>
           <button

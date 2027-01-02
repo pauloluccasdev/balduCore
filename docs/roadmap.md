@@ -469,3 +469,7 @@ O botão **Recentes** abre um menu sobre a conversa com até três perguntas res
 A opção **Rever** localiza a resposta original com sua data, sem chamar a OpenAI. Clicar na pergunta preenche um rascunho editável. Enviar novamente solicita uma nova resposta e pode consumir tokens. Perguntas sem resposta e revisões desatualizadas ficam fora das sugestões. Nos gráficos a seleção precisa coincidir com o canal, eixo, limites e versão da atividade.
 
 No chat do gráfico, o ponto ou trecho aparece como citação acima do campo e junto à pergunta salva. O treinador pode remover e recolocar a referência sem perder o rascunho. A seleção permanece ativa para perguntas seguintes até ser removida ou o chat ser fechado.
+
+### Sprint 07 — Navegação do Assistente IA
+
+A navegação principal concentra o acompanhamento em **Visão geral**, **Treinos**, **Comparar** e **Conversas**. Em Treinos, o treinador consulta todos os alunos ou filtra por aluno, modalidade e período. Cada sessão oferece acesso ao chat, aos gráficos e aos detalhes técnicos. Comparar reaproveita a tabela de sessões por aluno. Conversas permite retomar o histórico de cada treino e a conversa geral. As URLs antigas de atividades, análises e seções do perfil continuam disponíveis. A mudança de navegação não amplia os dados enviados à OpenAI.

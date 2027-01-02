@@ -132,7 +132,10 @@ export async function Investigation({
   ] as const;
   return (
     <div className="athlete-board">
-      <div className="assistant-entry board-wide">
+      <div
+        className="assistant-entry board-wide"
+        data-assistant-activity={active.id}
+      >
         <AssistantButton athleteId={athlete.id}>
           Conversar sobre {athlete.name}
         </AssistantButton>

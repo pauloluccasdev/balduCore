@@ -224,7 +224,7 @@ export function Dashboard({
                 {reviewQueue}
                 <Card
                   title="Atividades recentes"
-                  aside={<Link href="/atividades">Ver todas</Link>}
+                  aside={<Link href="/assistente?aba=treinos">Ver todas</Link>}
                 >
                   {data.activities.items.length ? (
                     <CardPages
@@ -272,7 +272,11 @@ export function Dashboard({
                 </Card>
                 <Card
                   title="Treinos por modalidade"
-                  aside={<Link href="/analise-esportiva">Ver análises</Link>}
+                  aside={
+                    <Link href={'/assistente?aba=treinos&' + activityParams}>
+                      Ver treinos
+                    </Link>
+                  }
                 >
                   {data.volumes.length > 0 && (
                     <CardPages

@@ -7,9 +7,11 @@ import { ConversationList, type Entry } from './conversation-list';
 export async function AthleteHistory({
   athleteId,
   page,
+  context,
 }: {
   athleteId: string;
   page: number;
+  context?: Record<string, string>;
 }) {
   const res = await serverApi(
     '/athletes/' + athleteId + '/assistant-history?page=' + page,
@@ -46,7 +48,13 @@ export async function AthleteHistory({
               page={data.page}
               total={data.total}
               limit={5}
-              href={(n) => '?secao=pesquisas&page=' + n}
+              href={(n) =>
+                '?' +
+                new URLSearchParams({
+                  ...(context ?? { secao: 'pesquisas' }),
+                  page: String(n),
+                })
+              }
             />
           )}
         </>
