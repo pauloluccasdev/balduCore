@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ChevronRight,
+  Clock3,
   MessageCircle,
   Minus,
   Search,
@@ -55,7 +56,7 @@ function Picker({
   athlete,
   choose,
 }: {
-  recent: Athlete[];
+  recent: string[];
   athlete?: Athlete;
   choose: (selection: Selected) => void;
 }) {
@@ -67,10 +68,12 @@ function Picker({
   }>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const prioritize = !athlete && !search.trim() && recent.length > 0;
   const query = new URLSearchParams({
     limit: '10',
     page: String(page),
     q: search,
+    ...(prioritize ? { recent: recent.join(',') } : {}),
     ...(athlete ? { athleteId: athlete.id } : { status: 'active' }),
   });
   const url = (athlete ? 'activities?' : 'athletes?') + query;
@@ -97,7 +100,7 @@ function Picker({
     setResult(undefined);
   }
   return (
-    <div className="assistant-picker">
+    <div className="assistant-picker assistant-selection">
       <h3>
         {athlete ? 'Sobre qual treino?' : 'Sobre qual aluno vamos conversar?'}
       </h3>
@@ -121,73 +124,69 @@ function Picker({
           />
         </label>
       )}
-      {!athlete && !search && page === 1 && recent.length > 0 && (
-        <div className="assistant-recent">
-          <small>Recentes nesta sessão</small>
-          {recent.map((student) => (
+      <div className="assistant-results" key={url}>
+        {failed ? (
+          <p role="alert">
+            Não foi possível carregar a lista.{' '}
             <button
-              key={student.id}
               className="button"
-              onClick={() => choose({ athlete: student })}
+              onClick={() => {
+                reset();
+                setRetry((v) => v + 1);
+              }}
             >
-              {student.name}
+              Tentar novamente
             </button>
-          ))}
-          <small>Alunos ativos</small>
-        </div>
-      )}
-      {failed ? (
-        <p role="alert">
-          Não foi possível carregar a lista.{' '}
-          <button
-            className="button"
-            onClick={() => {
-              reset();
-              setRetry((v) => v + 1);
-            }}
-          >
-            Tentar novamente
-          </button>
-        </p>
-      ) : !result ? (
-        <p role="status">Buscando…</p>
-      ) : !result.items.length ? (
-        <p>
-          {athlete
-            ? 'Nenhum treino disponível.'
-            : 'Nenhum aluno ativo encontrado.'}
-        </p>
-      ) : (
-        result.items.map((item) => (
-          <button
-            className="assistant-option"
-            key={item.id}
-            onClick={() =>
-              choose(
-                'athleteId' in item
-                  ? {
-                      athlete: { id: item.athleteId, name: item.athleteName },
-                      activity: item,
-                    }
-                  : { athlete: { id: item.id, name: item.name } },
-              )
-            }
-          >
-            {'athleteId' in item ? (
-              workout(item)
-            ) : (
-              <span>
-                {item.name}
-                {item.relationship?.garminConnection?.status ===
-                  'connected' && <small>Garmin conectada</small>}
-              </span>
-            )}
-            <ChevronRight size={16} aria-hidden />
-          </button>
-        ))
-      )}
+          </p>
+        ) : !result ? (
+          <p role="status">Buscando…</p>
+        ) : !result.items.length ? (
+          <p>
+            {athlete
+              ? 'Nenhum treino disponível.'
+              : 'Nenhum aluno ativo encontrado.'}
+          </p>
+        ) : (
+          result.items.map((item) => (
+            <button
+              className="assistant-option"
+              key={item.id}
+              onClick={() =>
+                choose(
+                  'athleteId' in item
+                    ? {
+                        athlete: { id: item.athleteId, name: item.athleteName },
+                        activity: item,
+                      }
+                    : { athlete: { id: item.id, name: item.name } },
+                )
+              }
+            >
+              {'athleteId' in item ? (
+                workout(item)
+              ) : (
+                <span title={item.name}>
+                  {item.name}
+                  {item.relationship?.garminConnection?.status ===
+                    'connected' && <small>Garmin conectada</small>}
+                </span>
+              )}
+              {prioritize && recent.includes(item.id) && (
+                <span className="assistant-recent" title="Recente nesta sessão">
+                  <Clock3 size={14} aria-hidden />
+                  Recente
+                </span>
+              )}
+              <ChevronRight size={16} aria-hidden />
+            </button>
+          ))
+        )}
+      </div>
       {result && result.total > 10 && (
         <div className="assistant-pages">
+          <small role="status">
+            {page} de {Math.ceil(result.total / 10)}
+          </small>
           {[-1, 1].map((n) => (
             <button
               key={n}
@@ -215,7 +214,7 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
   const launcher = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const pending = useRef<AbortController | null>(null);
-  const [recent, setRecent] = useState<Athlete[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
   const [suggestion, setSuggestion] = useState<string>();
   const [selected, setSelected] = useState<Selected>();
   const [mode, setMode] = useState<
@@ -231,10 +230,10 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
   }
   function choose(value: Selected) {
     setRecent((old) =>
-      [
-        value.athlete,
-        ...old.filter((item) => item.id !== value.athlete.id),
-      ].slice(0, 3),
+      [value.athlete.id, ...old.filter((id) => id !== value.athlete.id)].slice(
+        0,
+        3,
+      ),
     );
     setSelected({ ...value, draft: value.draft ?? suggestion });
     setSuggestion(undefined);
@@ -388,7 +387,7 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
             <h2>
               <Sparkles size={18} aria-hidden /> Assistente IA
             </h2>
-            {athlete && <p>{athlete.name}</p>}
+            {mode !== 'athletes' && athlete && <p>{athlete.name}</p>}
           </div>
           <button
             className="icon-button"

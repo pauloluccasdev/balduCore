@@ -5251,7 +5251,30 @@ dialog.evidence-dialog {
   background: transparent;
   color: var(--text);
 }
-.assistant-picker > p, .assistant-pages { margin-block: var(--space-4); }
+.assistant-selection {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.assistant-results {
+  flex: 1;
+  min-height: 64px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.assistant-results > p { margin-block: var(--space-4); }
+.assistant-pages {
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.assistant-pages small { color: var(--muted); }
+.assistant-pages button:first-of-type { order: -1; }
+.assistant-option > span:first-child { min-width: 0; }
+.assistant-option:focus-visible { outline-offset: -3px; }
+.assistant-option:last-child { border-bottom: none; }
 .assistant-option, .assistant-context button, .assistant-specific {
   min-height: 44px;
   text-align: left;
@@ -5320,16 +5343,15 @@ dialog.evidence-dialog {
   .assistant-launch:is(:active, :hover) { transform: none; }
 }
 .assistant-recent {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 12px;
 }
-.assistant-recent .button {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.assistant-option small, .assistant-recent small {
+.assistant-option small {
   display: block;
   width: 100%;
   color: var(--muted);

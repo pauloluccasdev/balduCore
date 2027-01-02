@@ -25,6 +25,12 @@ const listSchema = z
   .object({
     q: z.string().trim().max(120).default(''),
     status: z.enum(['pending', 'active', 'ended']).optional(),
+    recent: z
+      .string()
+      .max(110)
+      .transform((value) => value.split(','))
+      .pipe(z.array(z.uuid()).max(3))
+      .optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(5),
   })
@@ -94,7 +100,7 @@ export class AthletesService {
     );
   }
   async list(coachId: string, query: unknown) {
-    const { q, status, page, limit } = input(listSchema, query);
+    const { q, status, page, limit, recent = [] } = input(listSchema, query);
     const where = {
       coachId,
       ...(status ? { relationship: { is: { status } } } : {}),
@@ -107,23 +113,39 @@ export class AthletesService {
           }
         : {}),
     };
-    const [total, items] = await this.db.$transaction([
-      this.db.athlete.count({ where }),
-      this.db.athlete.findMany({
-        where,
+    const include = {
+      relationship: {
         include: {
-          relationship: {
-            include: {
-              garminConnection: { select: { status: true, isSynthetic: true } },
-            },
-          },
+          garminConnection: { select: { status: true, isSynthetic: true } },
         },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-    ]);
-    return { items, total, page, limit };
+      },
+    } as const;
+    const offset = (page - 1) * limit;
+    return this.db.$transaction(async (tx) => {
+      const total = await tx.athlete.count({ where });
+      // Ordene antes de paginar. Só os recentes ainda visíveis ocupam vagas.
+      const first = recent.length
+        ? await tx.athlete.findMany({
+            where: { ...where, id: { in: recent } },
+            include,
+          })
+        : [];
+      first.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
+      const items = first.slice(offset, offset + limit);
+      if (items.length < limit) {
+        const remaining = await tx.athlete.findMany({
+          where: first.length
+            ? { ...where, id: { notIn: first.map((item) => item.id) } }
+            : where,
+          include,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          skip: Math.max(0, offset - first.length),
+          take: limit - items.length,
+        });
+        items.push(...remaining);
+      }
+      return { items, total, page, limit };
+    });
   }
   async get(coachId: string, id: string) {
     const athlete = await this.db.athlete.findUnique({
