@@ -1,6 +1,7 @@
 import localFont from 'next/font/local';
 import type { Metadata } from 'next';
 import './globals.css';
+import { ConfirmationProvider } from '../components/confirmation';
 import { ToastRegion } from '../components/toast';
 const geist = localFont({
   src: './fonts/geist-latin.woff2',
@@ -35,7 +36,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        {children}
+        <ConfirmationProvider>{children}</ConfirmationProvider>
         <ToastRegion />
       </body>
     </html>

@@ -1,4 +1,5 @@
 'use client';
+import { useConfirmation } from '../../components/confirmation';
 import { TrainingWeek, type Entry, agendaToday } from './training-week';
 import { useRef, useState } from 'react';
 import type { RunStep, SwimSeries } from './workout-image-draft';
@@ -19,6 +20,7 @@ export function TrainingForm({
   athleteId: string;
   athleteName: string;
 }) {
+  const confirm = useConfirmation();
   const [anchor, setAnchor] = useState(agendaToday);
   const [revision, setRevision] = useState(0);
   const [copyVersion, setCopyVersion] = useState(0);
@@ -46,13 +48,16 @@ export function TrainingForm({
         revision={revision}
         locked={busy || importPending}
         draftDate={draft?.date}
-        onCreate={(date, copy) => {
+        onCreate={async (date, copy) => {
           if (
             copy &&
             draft &&
-            !window.confirm(
-              'Substituir o rascunho atual por uma cópia deste treino?',
-            )
+            !(await confirm({
+              title: 'Substituir rascunho?',
+              description:
+                'A cópia do treino vai substituir o rascunho atual. As alterações não salvas serão perdidas.',
+              action: 'Substituir',
+            }))
           )
             return;
           if (copy) setCopyVersion((v) => v + 1);
@@ -80,8 +85,15 @@ export function TrainingForm({
             setImportPending={setImportPending}
             requestId={requestId}
             setRequestId={setRequestId}
-            onCancel={() => {
-              if (window.confirm('Descartar este rascunho de treino?'))
+            onCancel={async () => {
+              if (
+                await confirm({
+                  title: 'Descartar rascunho?',
+                  description:
+                    'Você perderá as alterações feitas neste treino. A agenda da Garmin permanecerá como está.',
+                  action: 'Descartar rascunho',
+                })
+              )
                 closeDraft();
             }}
             onScheduled={(day) => {
