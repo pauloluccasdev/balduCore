@@ -1,4 +1,7 @@
 import {
+  CalendarDays,
+  Moon,
+  Activity,
   Route,
   Timer,
   HeartPulse,
@@ -9,7 +12,7 @@ import {
 import { ReviewAction } from './review-action';
 import Link from 'next/link';
 import { AssistantButton } from './global-assistant';
-import { Card } from '../../components/ui';
+import { Badge, Card } from '../../components/ui';
 import { serverApi } from '../../lib/server-auth';
 import {
   duration,
@@ -338,6 +341,14 @@ export async function Investigation({
   );
 }
 
+function sleepDuration(seconds: number | null) {
+  if (seconds === null) return '—';
+  if (seconds < 60) return duration(seconds);
+  return duration(seconds)
+    .replace(/ 0 s$/, '')
+    .replace(/ 0 min$/, '');
+}
+
 async function Recovery({
   athleteId,
   start,
@@ -373,11 +384,51 @@ async function Recovery({
     )
       break;
   }
+  const sleep = days.flatMap((d) =>
+    d.sleepSeconds === null ? [] : [d.sleepSeconds],
+  );
+  const week = Array.from({ length: 7 }, (_, index) => shiftDay(start, index));
   return (
-    <Card title="Recuperação na semana">
-      <p>
-        {days.filter((d) => d.sleepSeconds !== null).length} de 7 dias com
-        duração de sono registrada. Estresse indisponível nesta leitura.
+    <Card
+      title="Recuperação na semana"
+      className="weekly-context weekly-recovery"
+    >
+      <div className="sleep-summary">
+        <Moon size={18} aria-hidden />
+        <div>
+          <strong>
+            {sleep.length
+              ? 'Sono médio de ' +
+                sleepDuration(
+                  Math.round(
+                    sleep.reduce((sum, t) => sum + t, 0) / sleep.length,
+                  ),
+                )
+              : 'Sem registro de sono'}
+          </strong>
+          <p>{sleep.length} de 7 dias com duração de sono registrada</p>
+        </div>
+      </div>
+      <ol className="sleep-coverage" aria-label="Dias com registro de sono">
+        {week.map((date, i) => {
+          const seconds =
+            days.find((d) => d.day === date)?.sleepSeconds ?? null;
+          const label =
+            date.split('-').reverse().join('/') +
+            ' · ' +
+            (seconds === null ? 'Sem registro' : sleepDuration(seconds));
+          return (
+            <li key={date} data-recorded={seconds !== null} title={label}>
+              <time dateTime={date} aria-label={label}>
+                {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'][i]}
+              </time>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="stress-status">
+        <Activity size={16} aria-hidden />
+        Estresse indisponível nesta leitura.
       </p>
       {days.length > 0 && (
         <div className="table-scroll">
@@ -394,9 +445,9 @@ async function Recovery({
               {days.map((d) => (
                 <tr key={d.day}>
                   <td>{d.day.split('-').reverse().join('/')}</td>
-                  <td>{duration(d.sleepSeconds)}</td>
-                  <td>{d.sleepScore ?? '—'}</td>
-                  <td>{formatNumber(d.steps)}</td>
+                  <td data-label="Sono">{sleepDuration(d.sleepSeconds)}</td>
+                  <td data-label="Pontuação Garmin">{d.sleepScore ?? '—'}</td>
+                  <td data-label="Passos">{formatNumber(d.steps)}</td>
                 </tr>
               ))}
             </tbody>
@@ -424,25 +475,59 @@ async function CalendarContext({
     : null;
 
   return (
-    <Card title="Agenda da semana">
-      {sessions ? (
-        <>
-          <p>{sessions.length} sessões na agenda Garmin da semana.</p>
-          {sessions.length ? (
-            <ul>
-              {sessions.map((s, i) => (
-                <li key={i} aria-current={s.date === day ? 'date' : undefined}>
-                  {s.name || 'Treino Garmin'} ·{' '}
-                  {s.date.split('-').reverse().join('/')}
+    <Card
+      title="Agenda da semana"
+      className="weekly-context"
+      aside={
+        sessions && (
+          <Badge>
+            {sessions.length} {sessions.length === 1 ? 'sessão' : 'sessões'} ·
+            Garmin
+          </Badge>
+        )
+      }
+    >
+      {sessions?.length ? (
+        <ul className="weekly-sessions">
+          {sessions
+            .toSorted((a, b) => a.date.localeCompare(b.date))
+            .map((session, i) => {
+              const date = new Date(session.date + 'T12:00:00Z');
+              return (
+                <li
+                  key={i}
+                  aria-current={session.date === day ? 'date' : undefined}
+                >
+                  <time dateTime={session.date}>
+                    <span>
+                      {date
+                        .toLocaleDateString('pt-BR', {
+                          weekday: 'short',
+                          timeZone: 'UTC',
+                        })
+                        .replace('.', '')}
+                    </span>
+                    <strong>{session.date.slice(-2)}</strong>
+                  </time>
+                  <div>
+                    <strong>{session.name || 'Treino Garmin'}</strong>
+                    <p>
+                      {session.date.split('-').reverse().join('/')}
+                      {session.date === day &&
+                        ' · Dia da atividade selecionada'}
+                    </p>
+                  </div>
                 </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nenhuma sessão agendada nesta semana.</p>
-          )}
-        </>
+              );
+            })}
+        </ul>
       ) : (
-        <p>Agenda Garmin indisponível para este aluno.</p>
+        <p className="agenda-status">
+          <CalendarDays size={18} aria-hidden />
+          {sessions
+            ? 'Nenhuma sessão agendada nesta semana.'
+            : 'Agenda Garmin indisponível para este aluno.'}
+        </p>
       )}
     </Card>
   );

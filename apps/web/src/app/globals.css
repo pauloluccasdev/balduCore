@@ -5494,3 +5494,78 @@ dialog.evidence-dialog {
 @container (min-width: 560px) {
   .lap-extremes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.assistant-home .assistant-stack { padding-bottom: var(--space-8); }
+.weekly-context .card-heading { flex-wrap: wrap; gap: var(--space-2); }
+.weekly-sessions li, .weekly-context .sleep-summary,
+.weekly-context .agenda-status, .weekly-context .stress-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.weekly-sessions li { padding-block: var(--space-3); }
+.weekly-sessions li:first-child { padding-top: 0; }
+.weekly-sessions li:last-child { padding-bottom: 0; }
+.weekly-sessions li + li { border-top: 1px solid var(--border); }
+.weekly-sessions time {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-sessions time span { text-transform: capitalize; font-size: 12px; }
+.weekly-sessions time strong { font-size: 18px; }
+.weekly-sessions [aria-current] time { background: var(--accent-soft); color: var(--accent); }
+.weekly-context p, .sleep-coverage { color: var(--muted); font-size: 13px; }
+.weekly-context p { margin: var(--space-1) 0 0; }
+.weekly-context svg { color: var(--accent); flex-shrink: 0; }
+.sleep-coverage {
+  margin-block: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  text-align: center;
+  font-size: 12px;
+}
+.sleep-coverage li::before {
+  display: block;
+  content: '';
+  height: 6px;
+  border-radius: var(--radius-control);
+  background: var(--border);
+  margin-bottom: var(--space-1);
+}
+.sleep-coverage [data-recorded=true]::before { background: var(--accent); }
+.sleep-coverage [data-recorded=true] { font-weight: 600; color: var(--text); }
+.weekly-recovery table { white-space: normal; font-size: 12px; }
+.weekly-recovery :is(th, td) { padding-inline: var(--space-1); }
+.weekly-recovery .table-scroll { margin-top: var(--space-3); }
+.weekly-recovery { container-type: inline-size; }
+@container (max-width: 360px) {
+  .weekly-recovery thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .weekly-recovery tbody, .weekly-recovery tr { display: block; }
+  .weekly-recovery tr {
+    border-top: 1px solid var(--border);
+    padding-block: var(--space-2);
+  }
+  .weekly-recovery td {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+  .weekly-recovery td:first-child { font-weight: 600; }
+  .weekly-recovery td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+}
