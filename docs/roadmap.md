@@ -476,6 +476,6 @@ A navegação principal concentra o acompanhamento em **Visão geral**, **Treino
 
 A listagem de Alunos compartilha o cabeçalho do Dashboard e do Assistente IA. O nome abre o perfil e o atalho **Acompanhar com IA** leva ao painel do aluno ativo. Em telas pequenas, a lista reorganiza contato, vínculo, conexão Garmin e ações sem rolagem horizontal.
 
-O perfil do aluno ativo mostra um resumo de até três treinos, importações quando disponíveis, conexão Garmin e notas. O Assistente IA concentra histórico de treinos, comparações e conversas. Em Recuperação na semana, o treinador pode abrir o histórico diário de sono e passos. A comparação anterior segue acessível no perfil sem vínculo ativo.
+O perfil do aluno abre em Dados cadastrais, com edição direta de nome e e-mail. O antigo Resumo também abre essa aba. Importações quando disponíveis, conexão Garmin e notas permanecem no perfil. O Assistente IA concentra histórico de treinos, comparações e conversas. Em Recuperação na semana, o treinador pode abrir o histórico diário de sono e passos. A comparação anterior segue acessível no perfil sem vínculo ativo.
 
 O menu Planejamento reúne a agenda e a prescrição individual existentes. A seleção de alunos ativos e a permissão Garmin para envio de treinos continuam obrigatórias para prescrever. A navegação a partir do perfil ou do Assistente leva o aluno selecionado. Links antigos para as seções transferidas redirecionam ao destino correspondente.

@@ -3512,6 +3512,19 @@ td {
   min-height: 42px;
 }
 @media (max-width: 540px) {
+  .athlete-profile .athlete-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+  }
+  .athlete-profile .athlete-sections a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+  }
+  .athlete-profile .athlete-sections:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .athlete-sections a {
     padding: 9px 6px;
     font-size: 12px;
@@ -3523,8 +3536,6 @@ td {
 .athlete-profile .athlete-cover { justify-content: flex-start; }
 .athlete-cover .athlete-actions { margin-inline-start: auto; }
 .athlete-profile .profile-stack { padding-bottom: var(--space-8); }
-.profile-recent .card-heading { flex-wrap: wrap; gap: var(--space-2); }
-.profile-recent .card-heading a { color: var(--accent); }
 .athlete-monogram {
   display: grid;
   place-items: center;
@@ -3541,43 +3552,9 @@ td {
 .athlete-cover .subtitle {
   margin-top: 3px;
 }
-.athlete-no-activities {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 24px 12px;
-  background: var(--surface-raised);
-  border-radius: 9px;
-}
-.athlete-no-activities > svg,
-.athlete-recent svg {
-  color: var(--accent);
-}
-.athlete-recent {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.athlete-recent a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-1);
-  border-top: 1px solid var(--border);
-  overflow-wrap: anywhere;
-}
-.athlete-recent a:hover strong { color: var(--accent); }
-.athlete-recent small { display: block; margin-top: var(--space-1); color: var(--muted); }
-.athlete-recent span:last-of-type { text-align: right; font-variant-numeric: tabular-nums; }
-.athlete-recent li:last-child a { padding-bottom: var(--space-1); }
 @media (max-width: 960px) {
   .athlete-cover .athlete-actions, .athlete-cover .athlete-statuses { margin: 0; width: 100%; }
   .athlete-profile .athlete-cover { align-items: flex-start; gap: var(--space-3); }
-}
-@media (max-width: 540px) {
-  .athlete-recent a { gap: var(--space-2); grid-template-columns: minmax(0, 1fr) auto auto; }
-  .athlete-recent svg:first-child { display: none; }
 }
 .garmin-summary .card-heading {
   align-items: center;

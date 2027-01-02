@@ -1,19 +1,6 @@
 import { SendEmailInvite } from '../../../../features/invitations/send-email-invite';
 import { AthleteComparison } from '../../../../features/activities/athlete-comparison';
-import { sportIcon } from '../../../../features/assistant/sport-icon';
-import {
-  Activity as ActivityIcon,
-  Pencil,
-  Sparkles,
-  ChevronRight,
-} from 'lucide-react';
-import {
-  type Activity,
-  sports,
-  formatNumber,
-  duration,
-} from '../../../../features/activities/types';
-
+import { Sparkles } from 'lucide-react';
 import {
   PersonalConnection,
   type PersonalStatus,
@@ -102,31 +89,20 @@ export default async function Profile({
     redirect('/assistente?' + legacy);
   }
   const sections = {
-    resumo: 'Resumo',
+    cadastro: 'Dados cadastrais',
     ...(canImportFit ? { importacoes: 'Importações' } : {}),
     ...(!active ? { comparacao: 'Comparar sessões' } : {}),
     conexao: 'Conexão Garmin',
     diario: 'Notas',
-    cadastro: 'Cadastro',
   };
   const section =
-    requested && Object.hasOwn(sections, requested) ? requested : 'resumo';
-  const activityResponse =
-    section === 'resumo'
-      ? await serverApi(
-          '/activities?athleteId=' + encodeURIComponent(id) + '&limit=3',
-        )
-      : null;
-  const result: { items: Activity[] } | null = activityResponse?.ok
-    ? await activityResponse.json()
-    : null;
+    requested && Object.hasOwn(sections, requested) ? requested : 'cadastro';
   const imports =
     section === 'importacoes'
       ? await serverApi(
           `/athletes/${encodeURIComponent(id)}/fit-imports`,
         ).catch(() => null)
       : null;
-  const recent = result?.items ?? null;
   return (
     <main className="main-content athlete-profile" id="dashboard" tabIndex={-1}>
       <header className="page-header athlete-cover">
@@ -160,8 +136,8 @@ export default async function Profile({
             Garmin · {connectionLabel(garmin.status, garmin.isSynthetic)}
           </Badge>
         </div>
-        <div className="athlete-actions">
-          {active && (
+        {active && (
+          <div className="athlete-actions">
             <Link
               className="button primary-button"
               href={'/assistente?aluno=' + athlete.id}
@@ -169,92 +145,24 @@ export default async function Profile({
               <Sparkles size={16} aria-hidden />
               Acompanhar com IA
             </Link>
-          )}
-          <Link className="button athlete-edit" href="?secao=cadastro">
-            <Pencil size={14} aria-hidden />
-            Editar cadastro
-          </Link>
-        </div>
+          </div>
+        )}
       </header>
       <nav className="athlete-sections" aria-label="Seções do perfil">
-        {Object.entries(sections)
-          .filter(([key]) => key !== 'cadastro')
-          .map(([key, label]) => (
-            <Link
-              key={key}
-              href={'/alunos/' + athlete.id + '?secao=' + key}
-              scroll={false}
-              aria-current={section === key ? 'page' : undefined}
-            >
-              {label}
-            </Link>
-          ))}
+        {Object.entries(sections).map(([key, label]) => (
+          <Link
+            key={key}
+            href={'/alunos/' + athlete.id + '?secao=' + key}
+            scroll={false}
+            aria-current={section === key ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
       <div className="profile-stack">
         {section === 'comparacao' && (
           <AthleteComparison athleteId={id} filters={filters} />
-        )}
-        {section === 'resumo' && (
-          <Card
-            title="Treinos recentes"
-            className="profile-recent"
-            aside={<Link href={history}>Ver todos</Link>}
-          >
-            {recent === null ? (
-              <p role="status">Não foi possível carregar as atividades.</p>
-            ) : recent.length ? (
-              <ul className="athlete-recent">
-                {recent.map((item) => {
-                  const Icon = sportIcon(item.sport);
-                  const sport = sports[item.sport] ?? item.sport;
-                  const title = item.name?.trim() || sport;
-                  return (
-                    <li key={item.id}>
-                      <Link href={'/atividades/' + item.id}>
-                        <Icon size={19} aria-hidden />
-                        <span>
-                          <strong>{title}</strong>
-                          <small>
-                            {title !== sport && sport + ' · '}
-                            {new Date(item.startedAt).toLocaleString('pt-BR', {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                              timeZone: 'America/Sao_Paulo',
-                            })}
-                            {item.isSynthetic && ' · Teste'}
-                          </small>
-                        </span>
-                        <span>
-                          <strong>
-                            {formatNumber(item.distanceMeters, ' km', 1000)}
-                          </strong>
-                          <small>{duration(item.durationSeconds)}</small>
-                        </span>
-                        <ChevronRight size={16} aria-hidden />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="athlete-no-activities">
-                <ActivityIcon size={24} aria-hidden="true" />
-                <h3>
-                  {garmin.provider === 'garmin_business' &&
-                  garmin.status === 'connected'
-                    ? 'Aguardando a primeira atividade'
-                    : 'Nenhuma atividade disponível'}
-                </h3>
-                {garmin.provider === 'garmin_business' &&
-                  garmin.status === 'connected' && (
-                    <p>
-                      O treino aparecerá aqui quando o aluno sincronizar o
-                      dispositivo com o Garmin Connect.
-                    </p>
-                  )}
-              </div>
-            )}
-          </Card>
         )}
         {section === 'importacoes' && canImportFit && (
           <Card title="Importações">
@@ -341,7 +249,7 @@ export default async function Profile({
           </Card>
         )}
         {section === 'cadastro' && (
-          <Card title="Editar cadastro">
+          <Card title="Dados de contato">
             <AthleteForm key={athlete.version} athlete={athlete} />
           </Card>
         )}

@@ -20,12 +20,11 @@ export function SessionBar({ name }: { name: string }) {
     configuracoes: 'Configurações',
   };
   const tabs: Record<string, string> = {
-    resumo: 'Resumo',
     importacoes: 'Importações',
     comparacao: 'Comparar sessões',
     conexao: 'Conexão Garmin',
     diario: 'Notas',
-    cadastro: 'Editar cadastro',
+    cadastro: 'Dados cadastrais',
   };
   const trail = [{ label: 'Dashboard', href: '/' }];
   if (areas[area]) trail.push({ label: areas[area], href: `/${area}` });
@@ -44,7 +43,7 @@ export function SessionBar({ name }: { name: string }) {
       });
     else if (area === 'alunos')
       trail.push({
-        label: tabs[search.get('secao') ?? 'resumo'] ?? 'Resumo',
+        label: tabs[search.get('secao') ?? 'cadastro'] ?? tabs.cadastro,
         href: pathname,
       });
   }

@@ -76,6 +76,14 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
+    const sections = page.getByRole('navigation', { name: 'Seções do perfil' });
+    await expect(sections.locator('[aria-current]')).toHaveText(
+      'Dados cadastrais',
+    );
+    await expect(sections).not.toContainText('Resumo');
+    await expect(page.getByLabel('Nome completo', { exact: true })).toHaveValue(
+      name,
+    );
     await page.getByRole('link', { name: 'Importações', exact: true }).click();
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
