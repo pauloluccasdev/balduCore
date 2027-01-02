@@ -17,6 +17,13 @@ import { notifyError, notifySuccess } from '../../components/toast';
 
 import { shiftDay, monday } from '../assistant/week-dates';
 export { monday } from '../assistant/week-dates';
+const agendaDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/Sao_Paulo',
+});
+export function agendaToday() {
+  return agendaDate.format(new Date());
+}
+
 const sports = {
   RUNNING: 'Corrida',
   CYCLING: 'Ciclismo',
@@ -67,6 +74,12 @@ export function TrainingWeek({
   onWeek: (date: string) => void;
   revision: number;
 }) {
+  const [today, setToday] = useState(agendaToday);
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(agendaToday()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const [dragging, setDragging] = useState<Entry | null>(null);
   const [hoverDay, setHoverDay] = useState('');
   const [moving, setMoving] = useState(false);
@@ -202,6 +215,7 @@ export function TrainingWeek({
               return (
                 <li
                   key={day}
+                  aria-current={day === today ? 'date' : undefined}
                   className={
                     hoverDay === day ? 'agenda-drop-target' : undefined
                   }
@@ -228,6 +242,9 @@ export function TrainingWeek({
                   <time dateTime={day}>
                     <span>{dateLabel(day, { weekday: 'short' })}</span>
                     <b>{day.slice(-2)}</b>
+                    {day === today && (
+                      <span className="agenda-today">Hoje</span>
+                    )}
                   </time>
                   {entries === undefined ? (
                     <div className="agenda-placeholder" />

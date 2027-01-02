@@ -4222,6 +4222,22 @@ td {
 .garmin-week-days > li { border:1px solid var(--border); min-height:112px; }
 .garmin-week-days time { display:flex; align-items:baseline; gap:6px; }
 .garmin-week-days time b { font-size:19px; }
+.garmin-week-days > li[aria-current='date'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.garmin-week-days [aria-current='date'] time {
+  flex-wrap: wrap;
+}
+.garmin-week-days .agenda-today {
+  margin-inline-start: auto;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-action);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
 .agenda-entry { text-align:start; display:grid; gap:4px; padding:8px; color:var(--text); background:var(--accent-soft); border-inline-start:3px solid var(--accent); border-radius:5px; cursor:pointer; }
 .agenda-entry:hover, .agenda-entry[aria-expanded=true] { outline:1px solid var(--accent); }
 .agenda-entry small, .agenda-detail p, .agenda-status p { color:var(--muted); }

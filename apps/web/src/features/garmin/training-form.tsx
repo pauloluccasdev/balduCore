@@ -1,5 +1,5 @@
 'use client';
-import { TrainingWeek, monday } from './training-week';
+import { TrainingWeek, monday, agendaToday } from './training-week';
 import { useState } from 'react';
 import type { RunStep, SwimSeries } from './workout-image-draft';
 import { SwimSeriesDialog } from './swim-series-dialog';
@@ -19,13 +19,7 @@ export function TrainingForm({
   athleteId: string;
   athleteName: string;
 }) {
-  const [week, setWeek] = useState(() =>
-    monday(
-      new Intl.DateTimeFormat('sv-SE', {
-        timeZone: 'America/Sao_Paulo',
-      }).format(new Date()),
-    ),
-  );
+  const [week, setWeek] = useState(() => monday(agendaToday()));
   const [revision, setRevision] = useState(0);
   return (
     <>
