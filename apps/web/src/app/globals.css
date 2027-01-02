@@ -2052,13 +2052,70 @@ a svg {
   min-width: 200px;
 }
 .students-index {
+  min-width: 0;
+  padding-bottom: var(--space-8);
+  container-type: inline-size;
+}
+.students-home > .page-header { flex-direction: row; align-items: center; }
+.students-home .page-header > .header-actions { width: auto; }
+.students-index .table-pagination { padding-inline-end: var(--space-8); }
+.students-index .athlete-filters { margin-bottom: var(--space-4); }
+.students-index .athlete-filters > .button { justify-self: stretch; }
+.student-list table { white-space: normal; }
+.student-list :is(th, td):last-child { text-align: right; padding-right: 0; }
+.student-list td { padding-block: var(--space-4); }
+.student-list th { font-size: 12px; }
+.student-list tr:last-child td { padding-bottom: 0; }
+.student-identity, .student-device, .student-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.student-identity {
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.student-identity:hover strong, .student-actions .button svg.lucide-sparkles { color: var(--accent); }
+.student-identity small {
   display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 12px;
 }
-.students-index .card {
-  min-height: 360px;
+.student-identity .athlete-monogram {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  text-transform: uppercase;
 }
-.students-index .card-heading {
-  margin-bottom: 24px;
+.student-actions { justify-content: flex-end; white-space: nowrap; }
+.student-device svg { flex: none; color: var(--muted); }
+.student-device-label { display: none; }
+@container (max-width: 780px) {
+  .students-index .athlete-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .students-index .athlete-filters > label { grid-column: auto; min-width: 0; }
+  .student-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .student-list :is(table, tbody) { display: block; }
+  .student-list tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+  .student-list tr:last-child { border: 0; padding-bottom: 0; }
+  .student-list td { padding: 0; border: 0; }
+  .student-list td:first-child, .student-list td:last-child { grid-column: 1/-1; }
+  .student-device-label { display: inline; }
+  .student-device { font-size: 12px; }
+  .student-actions > a { flex: 1; }
+}
+@container (max-width: 480px) {
+  .students-index .athlete-filters > label { grid-column: 1/-1; }
+  .students-index .table-pagination { padding-inline-end: 0; }
+  .students-index .card-heading { flex-wrap: wrap; }
 }
 .students-index .empty-state {
   display: flex;
@@ -4491,12 +4548,14 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 
 /* Acompanhamento do treinador */
 .coach-home,
+.students-home,
 .assistant-home {
   position: relative;
   isolation: isolate;
   --agent-light: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .coach-home::before,
+.students-home::before,
 .assistant-home::before {
   content: "";
   position: absolute;
@@ -4514,14 +4573,14 @@ html:has(.coach-panel:modal) { overflow: hidden; }
     );
   mask-image: radial-gradient(ellipse 60% 85% at 50% 22%, #0009, transparent);
 }
-#dashboard:is(.coach-home, .assistant-home) > .page-header {
+#dashboard:is(.coach-home, .assistant-home, .students-home) > .page-header {
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
   flex-wrap: wrap;
 }
-#dashboard:is(.coach-home, .assistant-home) h1 {
+#dashboard:is(.coach-home, .assistant-home, .students-home) h1 {
   font-size: clamp(26px, 2.5vw, 38px);
   font-weight: 450;
   letter-spacing: -0.045em;

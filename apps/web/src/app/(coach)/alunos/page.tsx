@@ -1,3 +1,4 @@
+import { Search, Sparkles, Watch } from 'lucide-react';
 import { AthleteActions } from '../../../features/athletes/athlete-actions';
 import { Pagination } from '../../../components/pagination';
 import { Select } from '../../../components/select';
@@ -39,61 +40,64 @@ export default async function Athletes({
     return `/alunos?${next}`;
   }
   return (
-    <main className="main-content" id="dashboard" tabIndex={-1}>
+    <main className="main-content students-home" id="dashboard" tabIndex={-1}>
       <header className="page-header">
-        <div>
-          <h1>Alunos</h1>
-          <p className="subtitle">
-            Gerencie seus alunos e acompanhe o estado do vínculo.
-          </p>
-        </div>
+        <h1>Alunos</h1>
         <div className="header-actions">
           <CreateAthlete invite={Boolean(session.emailInvitations)} />
         </div>
       </header>
       <div className="students-index">
+        <form
+          key={params.toString()}
+          className="athlete-filters"
+          action="/alunos"
+        >
+          <label>
+            Buscar aluno
+            <input
+              name="q"
+              maxLength={120}
+              defaultValue={query.q}
+              placeholder="Nome ou e-mail"
+            />
+          </label>
+          <label>
+            Vínculo
+            <Select
+              aria-label="Vínculo"
+              name="status"
+              defaultValue={query.status ?? ''}
+            >
+              <option value="">Todos os vínculos</option>
+              <option value="pending">Pendente</option>
+              <option value="active">Ativo</option>
+              <option value="ended">Encerrado</option>
+            </Select>
+          </label>
+          <button className="button primary-button">
+            <Search size={16} aria-hidden />
+            Buscar
+          </button>
+          <Link className="button button-quiet" href="/alunos">
+            Limpar filtros
+          </Link>
+        </form>
         <Card
-          title="Seus alunos"
+          title={
+            query.q || query.status ? 'Resultados da busca' : 'Lista de alunos'
+          }
           aside={
             <Badge>
               {data.total} {data.total === 1 ? 'aluno' : 'alunos'}
             </Badge>
           }
         >
-          <form className="athlete-filters" action="/alunos">
-            <label>
-              Buscar aluno
-              <input
-                name="q"
-                maxLength={120}
-                defaultValue={query.q}
-                placeholder="Nome ou e-mail"
-              />
-            </label>
-            <label>
-              Vínculo
-              <Select
-                aria-label="Vínculo"
-                name="status"
-                defaultValue={query.status ?? ''}
-              >
-                <option value="">Todos os vínculos</option>
-                <option value="pending">Pendente</option>
-                <option value="active">Ativo</option>
-                <option value="ended">Encerrado</option>
-              </Select>
-            </label>
-            <button className="button">Buscar</button>
-            <Link className="button button-quiet" href="/alunos">
-              Limpar filtros
-            </Link>
-          </form>
-          {invalid && (
+          {invalid ? (
             <p role="alert" className="form-error">
               Filtros inválidos. Limpe os filtros e tente novamente.
             </p>
-          )}
-          {!data.items.length ? (
+          ) : !data.items.length ? (
             <div className="empty-state">
               <h3>
                 {query.q || query.status
@@ -108,8 +112,7 @@ export default async function Athletes({
             </div>
           ) : (
             <div
-              className="table-scroll"
-              tabIndex={0}
+              className="student-list"
               role="region"
               aria-label="Lista de alunos"
             >
@@ -117,46 +120,101 @@ export default async function Athletes({
                 <thead>
                   <tr>
                     <th scope="col">Aluno</th>
-                    <th scope="col">E-mail</th>
                     <th scope="col">Vínculo</th>
                     <th scope="col">Garmin</th>
                     <th scope="col">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items.map((athlete) => (
-                    <tr key={athlete.id}>
-                      <td>
-                        <strong>{athlete.name}</strong>
-                      </td>
-                      <td>{athlete.email}</td>
-                      <td>
-                        {statusLabel[athlete.relationship?.status ?? 'pending']}
-                      </td>
-                      <td>
-                        {connectionLabel(
-                          athlete.relationship?.garminConnection?.status ??
-                            'not_connected',
-                          athlete.relationship?.garminConnection?.isSynthetic ??
-                            true,
-                        )}
-                      </td>
-                      <td>
-                        <AthleteActions id={athlete.id} name={athlete.name} />
-                      </td>
-                    </tr>
-                  ))}
+                  {data.items.map((athlete) => {
+                    const status = athlete.relationship?.status ?? 'pending';
+                    const garmin = athlete.relationship?.garminConnection;
+                    const initials = athlete.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((word) => word[0])
+                      .join('');
+                    return (
+                      <tr key={athlete.id}>
+                        <td>
+                          <Link
+                            className="student-identity"
+                            href={'/alunos/' + athlete.id}
+                          >
+                            <span className="athlete-monogram" aria-hidden>
+                              {initials}
+                            </span>
+                            <span>
+                              <strong>{athlete.name}</strong>
+                              <small>{athlete.email}</small>
+                            </span>
+                          </Link>
+                        </td>
+                        <td>
+                          <Badge
+                            tone={
+                              status === 'active'
+                                ? 'success'
+                                : status === 'pending'
+                                  ? 'warning'
+                                  : 'neutral'
+                            }
+                          >
+                            {statusLabel[status]}
+                          </Badge>
+                        </td>
+                        <td>
+                          <span className="student-device">
+                            <Watch size={16} aria-hidden />
+                            <span>
+                              <span className="student-device-label">
+                                Garmin ·{' '}
+                              </span>
+                              {connectionLabel(
+                                garmin?.status ?? 'not_connected',
+                                garmin?.isSynthetic ?? true,
+                              )}
+                            </span>
+                          </span>
+                        </td>
+                        <td>
+                          <div className="student-actions">
+                            {status === 'active' && (
+                              <Link
+                                className="button"
+                                href={'/assistente?aluno=' + athlete.id}
+                              >
+                                <Sparkles size={16} aria-hidden />
+                                Acompanhar com IA
+                                <span className="sr-only">
+                                  {' '}
+                                  · {athlete.name}
+                                </span>
+                              </Link>
+                            )}
+                            <AthleteActions
+                              id={athlete.id}
+                              name={athlete.name}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
-          <Pagination
-            label="Paginação"
-            page={data.page}
-            total={data.total}
-            limit={data.limit}
-            href={pageHref}
-          />
+          {data.total > 0 && (
+            <Pagination
+              label="Paginação"
+              page={data.page}
+              total={data.total}
+              limit={data.limit}
+              href={pageHref}
+            />
+          )}
         </Card>
       </div>
     </main>
