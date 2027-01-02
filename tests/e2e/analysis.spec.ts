@@ -81,9 +81,15 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       'Dados cadastrais',
     );
     await expect(sections).not.toContainText('Resumo');
-    await expect(page.getByLabel('Nome completo', { exact: true })).toHaveValue(
-      name,
-    );
+    const fullName = page.getByLabel('Nome completo', { exact: true });
+    const saveContact = page.getByRole('button', { name: 'Salvar alterações' });
+    await expect(fullName).toHaveValue(name);
+    await expect(saveContact).toBeDisabled();
+    await fullName.fill('Nome provisório');
+    await expect(saveContact).toBeEnabled();
+    await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+    await expect(fullName).toHaveValue(name);
+    await expect(saveContact).toBeDisabled();
     await page.getByRole('link', { name: 'Importações', exact: true }).click();
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })

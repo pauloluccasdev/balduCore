@@ -235,7 +235,10 @@ export default async function Profile({
         )}
         {section === 'cadastro' && (
           <Card title="Dados de contato">
-            <AthleteForm key={athlete.version} athlete={athlete} />
+            <AthleteForm
+              key={`${athlete.id}:${athlete.version}`}
+              athlete={athlete}
+            />
           </Card>
         )}
       </div>
