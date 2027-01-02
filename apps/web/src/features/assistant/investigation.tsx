@@ -1,3 +1,4 @@
+import { AnalysisDialog } from '../analysis/analysis-dialog';
 import { sportIcon } from './sport-icon';
 import {
   CalendarDays,
@@ -10,7 +11,6 @@ import {
   HeartPulse,
   Footprints,
   Gauge,
-  ChartNoAxesCombined,
 } from 'lucide-react';
 import { ReviewAction } from './review-action';
 import Link from 'next/link';
@@ -364,10 +364,19 @@ export async function Investigation({
             Consulte as demais em gráficos e evidências.
           </p>
         )}
-        <Link className="button" href={'/analise-esportiva/' + active.id}>
-          <ChartNoAxesCombined size={16} aria-hidden />
-          Abrir gráficos e evidências
-        </Link>
+        <AnalysisDialog
+          key={active.id}
+          activityId={active.id}
+          athleteId={athlete.id}
+          subtitle={[
+            athlete.name,
+            active.name || sports[active.sport],
+            sessionDate.format(new Date(active.startedAt)),
+            active.isSynthetic && 'Dados sintéticos',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
       </Card>
       <CalendarContext
         athleteId={athlete.id}

@@ -123,7 +123,13 @@ function SegmentCard({
     </div>
   );
 }
-export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
+export function AnalysisWorkspace({
+  initial,
+  embedded = false,
+}: {
+  initial: Workspace;
+  embedded?: boolean;
+}) {
   const [workspace, setWorkspace] = useState(initial),
     [a, setA] = useState<Selection>({ kind: 'time', from: 0, to: 300 }),
     [b, setB] = useState<Selection>({ kind: 'time', from: 300, to: 600 });
@@ -355,45 +361,81 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
     distance && distance > 0 && activity.durationSeconds
       ? activity.durationSeconds / (distance / 1000)
       : null;
+  const charts = hasCharts && (
+    <div id="activity-charts" tabIndex={-1}>
+      <div className="analysis-toolbar chart-axis">
+        <label>
+          Eixo dos gráficos
+          <Select
+            aria-label="Eixo dos gráficos"
+            value={workspace.series.axis}
+            disabled={busy}
+            onChange={(event) => {
+              const axis = event.target.value as 'time' | 'distance';
+              setAnchor(null);
+              void action(() => reload(axis));
+            }}
+          >
+            <option value="time">Tempo decorrido</option>
+            <option
+              value="distance"
+              disabled={!workspace.series.distanceAxisAvailable}
+            >
+              Distância acumulada
+            </option>
+          </Select>
+        </label>
+      </div>
+      <Charts workspace={workspace} range={range} onPoint={point} />
+    </div>
+  );
+  const Container = embedded ? 'div' : 'main';
   return (
-    <main id="dashboard" className="main-content analysis-page" tabIndex={-1}>
-      <header className="page-header activity-overview">
-        <div>
-          <Link
-            className="activity-owner"
-            href={`/alunos/${activity.athleteId}`}
-          >
-            {activity.athleteName}
-          </Link>
-          <h1>
-            {activity.name ||
-              (activity.sport === 'other'
-                ? 'Outra modalidade'
-                : sports[activity.sport])}
-          </h1>
-          <p className="subtitle">
-            {new Date(activity.startedAt).toLocaleString('pt-BR', {
-              timeZone: 'America/Sao_Paulo',
-            })}{' '}
-            · {sources[activity.source]}
-          </p>
-        </div>
-        <div className="activity-detail-actions">
-          {activity.isSynthetic && (
-            <Badge tone="warning">Dados sintéticos</Badge>
-          )}
-          <Link className="button" href={`/atividades/${activity.id}`}>
-            Detalhes da atividade
-          </Link>
-          <Link
-            className="button primary-button"
-            href={`/atividades/${activity.id}/feedback`}
-          >
-            Notas do treinador
-          </Link>
-        </div>
-      </header>
+    <Container
+      id={embedded ? undefined : 'dashboard'}
+      className={embedded ? 'analysis-page' : 'main-content analysis-page'}
+      tabIndex={-1}
+    >
+      {!embedded && (
+        <header className="page-header activity-overview">
+          <div>
+            <Link
+              className="activity-owner"
+              href={`/alunos/${activity.athleteId}`}
+            >
+              {activity.athleteName}
+            </Link>
+            <h1>
+              {activity.name ||
+                (activity.sport === 'other'
+                  ? 'Outra modalidade'
+                  : sports[activity.sport])}
+            </h1>
+            <p className="subtitle">
+              {new Date(activity.startedAt).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })}{' '}
+              · {sources[activity.source]}
+            </p>
+          </div>
+          <div className="activity-detail-actions">
+            {activity.isSynthetic && (
+              <Badge tone="warning">Dados sintéticos</Badge>
+            )}
+            <Link className="button" href={`/atividades/${activity.id}`}>
+              Detalhes da atividade
+            </Link>
+            <Link
+              className="button primary-button"
+              href={`/atividades/${activity.id}/feedback`}
+            >
+              Notas do treinador
+            </Link>
+          </div>
+        </header>
+      )}
       <div className="analysis-main">
+        {embedded && charts}
         <section
           aria-label="Resumo do treino"
           className="detail-metric-row performance-stats"
@@ -439,15 +481,17 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </MetricCard>
           )}
         </section>
-        <div className="assistant-entry" id="assistente">
-          <AssistantButton
-            athleteId={activity.athleteId}
-            activityId={activity.id}
-          >
-            Investigar com IA
-          </AssistantButton>
-        </div>
-        {process.env.NODE_ENV === 'development' && (
+        {!embedded && (
+          <div className="assistant-entry" id="assistente">
+            <AssistantButton
+              athleteId={activity.athleteId}
+              activityId={activity.id}
+            >
+              Investigar com IA
+            </AssistantButton>
+          </div>
+        )}
+        {!embedded && process.env.NODE_ENV === 'development' && (
           <details>
             <summary>Testar com corrida fictícia (sem histórico)</summary>
             <AssistantDemo key={activity.id} activityId={activity.id} />
@@ -521,34 +565,7 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </p>
           )}
         </Card>
-        {hasCharts && (
-          <div id="activity-charts" tabIndex={-1}>
-            <div className="analysis-toolbar chart-axis">
-              <label>
-                Eixo dos gráficos
-                <Select
-                  aria-label="Eixo dos gráficos"
-                  value={workspace.series.axis}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const axis = event.target.value as 'time' | 'distance';
-                    setAnchor(null);
-                    void action(() => reload(axis));
-                  }}
-                >
-                  <option value="time">Tempo decorrido</option>
-                  <option
-                    value="distance"
-                    disabled={!workspace.series.distanceAxisAvailable}
-                  >
-                    Distância acumulada
-                  </option>
-                </Select>
-              </label>
-            </div>
-            <Charts workspace={workspace} range={range} onPoint={point} />
-          </div>
-        )}
+        {!embedded && charts}
         {hasSegments && (
           <Card title="Comparação por segmentos">
             <p className="muted small">
@@ -900,6 +917,6 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
           </Card>
         )}
       </div>
-    </main>
+    </Container>
   );
 }
