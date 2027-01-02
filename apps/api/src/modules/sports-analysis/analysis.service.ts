@@ -192,6 +192,7 @@ export class AnalysisService {
           revision: true,
           dataHash: true,
           isSynthetic: true,
+          source: true,
           assistantTurns: {
             take: 1,
             orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

@@ -438,6 +438,6 @@ do ADR 007 em desenvolvimento. Ao trocar de treino, o chat recupera as consultas
 
 O dashboard, o Assistente IA e a Análise Esportiva compartilham as perguntas
 respondidas por treino. No perfil do aluno, Histórico IA resume os temas,
-mostra a última resposta e o número de perguntas em uma única conversa por treino. O treinador pode retomar a conversa completa. A implantação exige
+mostra a última resposta e o número de perguntas em uma única conversa por treino. O treinador pode retomar a conversa no painel lateral da aba Histórico IA. Minimizar mantém o rascunho enquanto a conversa segue montada. Fechar descarta o texto não enviado e preserva as consultas salvas. A implantação exige
 a migração `20270101020000_assistant_turns`. O histórico começa com as
 consultas feitas após a atualização.

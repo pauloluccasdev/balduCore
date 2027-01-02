@@ -33,13 +33,17 @@ export function AIReading({
   eligible,
   activityLabel,
   href,
+  panel,
+  onSaved,
 }: {
   activityId: string;
   athleteId: string;
   eligible: boolean;
-  activityLabel: React.ReactNode;
-  href: string;
-}) {
+  onSaved?: () => void;
+} & (
+  | { panel: true; activityLabel?: never; href?: never }
+  | { panel?: false; activityLabel: React.ReactNode; href: string }
+)) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const history = useRef<HTMLDivElement>(null);
   const [topics, setTopics] = useState<TopicCount[]>([]);
@@ -117,6 +121,7 @@ export function AIReading({
         { topic, message, requestId, local: !external },
       );
       setTurns((t) => [...t.slice(0, -1), reply]);
+      onSaved?.();
       setTopics((previous) => [
         ...previous.filter((t) => t.topic !== topic),
         {
@@ -144,26 +149,30 @@ export function AIReading({
   }
   return (
     <section id="assistente" className="card activity-conversation">
-      <header className="agent-head">
-        <h2>
-          <Sparkles size={20} aria-hidden />
-          Assistente do treinador
-        </h2>
-        <Link href={href}>
-          Ver detalhes <ArrowUpRight size={15} aria-hidden />
-        </Link>
-      </header>
-      <div className="agent-context">{activityLabel}</div>
-      {topics.length > 0 && (
-        <div className="consultation-summary">
-          <div>
-            <strong>Pesquisas deste treino</strong>
-            <p>{topicSummary(topics)}</p>
-          </div>
-          <Link href={'/alunos/' + athleteId + '?secao=pesquisas'}>
-            Histórico do aluno
-          </Link>
-        </div>
+      {!panel && (
+        <>
+          <header className="agent-head">
+            <h2>
+              <Sparkles size={20} aria-hidden />
+              Assistente do treinador
+            </h2>
+            <Link href={href}>
+              Ver detalhes <ArrowUpRight size={15} aria-hidden />
+            </Link>
+          </header>
+          <div className="agent-context">{activityLabel}</div>
+          {topics.length > 0 && (
+            <div className="consultation-summary">
+              <div>
+                <strong>Pesquisas deste treino</strong>
+                <p>{topicSummary(topics)}</p>
+              </div>
+              <Link href={'/alunos/' + athleteId + '?secao=pesquisas'}>
+                Histórico do aluno
+              </Link>
+            </div>
+          )}
+        </>
       )}
       {loading && <p role="status">Carregando histórico…</p>}
       {loadError && (
@@ -256,18 +265,20 @@ export function AIReading({
           </div>
         ))}
       </div>
-      <div className="chat-suggestions">
-        {Object.values(questions).map((q) => (
-          <button
-            className="button"
-            disabled={busy || loading}
-            key={q}
-            onClick={() => void send(q)}
-          >
-            {q}
-          </button>
-        ))}
-      </div>
+      {!panel && (
+        <div className="chat-suggestions">
+          {Object.values(questions).map((q) => (
+            <button
+              className="button"
+              disabled={busy || loading}
+              key={q}
+              onClick={() => void send(q)}
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="chat-compose"
         onSubmit={(e) => {
