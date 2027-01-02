@@ -9,7 +9,8 @@ import { AthleteSelector } from '../../../features/assistant/athlete-selector';
 import { AssistantButton } from '../../../features/assistant/global-assistant';
 import { DateInput } from '../../../components/date-input';
 import { Investigation } from '../../../features/assistant/investigation';
-import type { Athlete } from '../../../features/athletes/types';
+import { activeAthletes } from '../../../features/athletes/active-athletes';
+import { WellnessHistory } from '../../../features/garmin/wellness-history';
 
 const tabs = {
   geral: 'Visão geral',
@@ -28,16 +29,7 @@ export default async function Assistant({
   for (const [key, value] of Object.entries(await searchParams))
     if (typeof value === 'string') params[key] = value;
   const tab = Object.hasOwn(tabs, params.aba) ? params.aba : 'geral';
-  const athletes: Pick<Athlete, 'id' | 'name'>[] = [];
-  for (let page = 1; ; page++) {
-    const response = await serverApi(
-      '/athletes?limit=100&status=active&page=' + page,
-    );
-    if (!response.ok) throw new Error('Falha ao carregar alunos ativos.');
-    const data: { items: Athlete[]; total: number } = await response.json();
-    athletes.push(...data.items.map(({ id, name }) => ({ id, name })));
-    if (!data.items.length || athletes.length >= data.total) break;
-  }
+  const athletes = await activeAthletes();
   let latest: ActivityList['items'][number] | undefined;
   if (
     tab === 'geral' &&
@@ -66,6 +58,7 @@ export default async function Assistant({
             timeZone: 'America/Sao_Paulo',
           }).format(new Date(latest.startedAt))
         : today;
+  const wellness = tab === 'geral' && params.historico === 'saude';
   const context = {
     aba: tab,
     aluno: athlete?.id ?? '',
@@ -114,9 +107,22 @@ export default async function Assistant({
             >
               <AthleteSelector
                 athletes={athletes}
-                context={{ aba: tab, aluno: context.aluno, dia: day }}
+                context={{
+                  aba: tab,
+                  aluno: context.aluno,
+                  dia: day,
+                  ...(wellness ? { historico: 'saude' } : {}),
+                }}
               />
-              {tab === 'geral' && (
+              {wellness && (
+                <Link
+                  className="button"
+                  href={'/assistente?' + new URLSearchParams(context)}
+                >
+                  Voltar à semana
+                </Link>
+              )}
+              {tab === 'geral' && !wellness && (
                 <>
                   <input type="hidden" name="aluno" value={context.aluno} />
                   <label>
@@ -155,6 +161,20 @@ export default async function Assistant({
               <Card title={tabs[tab as keyof typeof tabs]}>
                 <p>Selecione um aluno para continuar.</p>
               </Card>
+            ) : wellness ? (
+              <WellnessHistory
+                athleteId={athlete.id}
+                context={{ ...context, historico: 'saude' }}
+                page={Math.max(
+                  1,
+                  Math.min(10000, Math.floor(Number(params.page) || 1)),
+                )}
+                limit={
+                  [5, 10, 20, 50, 100].includes(Number(params.limit))
+                    ? Number(params.limit)
+                    : 5
+                }
+              />
             ) : tab === 'comparar' ? (
               <AthleteComparison
                 key={filterKey}

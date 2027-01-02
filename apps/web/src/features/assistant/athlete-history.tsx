@@ -11,7 +11,7 @@ export async function AthleteHistory({
 }: {
   athleteId: string;
   page: number;
-  context?: Record<string, string>;
+  context: Record<string, string>;
 }) {
   const res = await serverApi(
     '/athletes/' + athleteId + '/assistant-history?page=' + page,
@@ -51,7 +51,7 @@ export async function AthleteHistory({
               href={(n) =>
                 '?' +
                 new URLSearchParams({
-                  ...(context ?? { secao: 'pesquisas' }),
+                  ...context,
                   page: String(n),
                 })
               }

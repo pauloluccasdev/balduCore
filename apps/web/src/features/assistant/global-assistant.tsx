@@ -321,12 +321,20 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
       );
     if (['atividades', 'analise-esportiva'].includes(area) && id)
       return open({ activityId: id });
+    if (area === 'planejamento')
+      return open({
+        athleteId: document.querySelector<HTMLElement>(
+          '[data-planning-athlete]',
+        )?.dataset.planningAthlete,
+        section: 'prescricao',
+      });
     if (area === 'assistente')
       return open({
         athleteId:
           params.get('aluno') ||
           document.querySelector<HTMLElement>('[data-assistant-athlete]')
             ?.dataset.assistantAthlete,
+        section: params.get('historico') === 'saude' ? 'saude' : undefined,
         activityId: document.querySelector<HTMLElement>(
           '[data-assistant-activity]',
         )?.dataset.assistantActivity,
@@ -565,11 +573,9 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
                 if (!dialog.current?.open) setUnread(true);
                 if (
                   activity &&
-                  ((path === '/alunos/' + athlete.id &&
-                    params.get('secao') === 'pesquisas') ||
-                    (path === '/assistente' &&
-                      params.get('aba') === 'conversas' &&
-                      params.get('aluno') === athlete.id))
+                  path === '/assistente' &&
+                  params.get('aba') === 'conversas' &&
+                  params.get('aluno') === athlete.id
                 )
                   router.refresh();
               }}

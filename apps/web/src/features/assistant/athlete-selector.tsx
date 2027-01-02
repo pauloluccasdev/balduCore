@@ -5,9 +5,11 @@ import { Select } from '../../components/select';
 export function AthleteSelector({
   athletes,
   context,
+  path = '/assistente',
 }: {
   athletes: { id: string; name: string }[];
   context: Record<string, string>;
+  path?: '/assistente' | '/planejamento';
 }) {
   const router = useRouter();
   const all = context.aba === 'treinos';
@@ -19,7 +21,7 @@ export function AthleteSelector({
         value={context.aluno}
         onChange={({ target }) => {
           const next = new URLSearchParams({ ...context, aluno: target.value });
-          router.push('/assistente?' + next, { scroll: false });
+          router.push(path + '?' + next, { scroll: false });
         }}
       >
         <option value="" disabled={!all}>

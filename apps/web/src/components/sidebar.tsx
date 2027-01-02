@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   Bell,
   CalendarDays,
@@ -16,11 +16,11 @@ import {
   X,
 } from 'lucide-react';
 const navigation = [
-  { label: 'Dashboard', icon: LayoutDashboard, sprint: null },
-  { label: 'Assistente IA', icon: Sparkles, sprint: null },
-  { label: 'Alunos', icon: Users, sprint: null },
-  { label: 'Planejamento', icon: CalendarDays, sprint: 'MVP 2' },
-  { label: 'Notificações', icon: Bell, sprint: null },
+  { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
+  { label: 'Assistente IA', icon: Sparkles, href: '/assistente' },
+  { label: 'Alunos', icon: Users, href: '/alunos' },
+  { label: 'Planejamento', icon: CalendarDays, href: '/planejamento' },
+  { label: 'Notificações', icon: Bell, href: '/monitoramento' },
 ];
 function SidebarContent({
   onNavigate,
@@ -30,6 +30,11 @@ function SidebarContent({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
+  const search = useSearchParams();
+  const profileId =
+    pathname === '/assistente'
+      ? search.get('aluno')
+      : pathname.match(/^\/alunos\/([^/]+)/)?.[1];
   return (
     <>
       <Link
@@ -50,15 +55,7 @@ function SidebarContent({
       </Link>
       <nav className="sidebar-navigation" aria-label="Navegação principal">
         <ul className="nav-list">
-          {navigation.map(({ label, icon: Icon, sprint }) => {
-            const href =
-              label === 'Dashboard'
-                ? '/'
-                : label === 'Notificações'
-                  ? '/monitoramento'
-                  : label === 'Assistente IA'
-                    ? '/assistente'
-                    : '/alunos';
+          {navigation.map(({ label, icon: Icon, href }) => {
             const active =
               href === '/'
                 ? pathname === '/'
@@ -67,32 +64,21 @@ function SidebarContent({
                     /^\/(atividades|analise-esportiva)(\/|$)/.test(pathname));
             return (
               <li key={label}>
-                {sprint ? (
-                  <div
-                    className="nav-item future"
-                    aria-label={
-                      collapsed ? label + ' em desenvolvimento' : undefined
-                    }
-                    aria-disabled="true"
-                    title={`${label} em desenvolvimento`}
-                  >
-                    <Icon size={19} aria-hidden="true" />
-                    <span>{label}</span>
-                    <small>{sprint === 'MVP 2' ? 'MVP 2' : 'Em breve'}</small>
-                  </div>
-                ) : (
-                  <Link
-                    className={`nav-item ${active ? 'active' : ''}`}
-                    title={collapsed ? label : undefined}
-                    aria-label={collapsed ? label : undefined}
-                    href={href}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={onNavigate}
-                  >
-                    <Icon size={19} aria-hidden="true" />
-                    <span>{label}</span>
-                  </Link>
-                )}
+                <Link
+                  className={`nav-item ${active ? 'active' : ''}`}
+                  title={collapsed ? label : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  href={
+                    href === '/planejamento' && profileId
+                      ? '/planejamento?aluno=' + encodeURIComponent(profileId)
+                      : href
+                  }
+                  aria-current={active ? 'page' : undefined}
+                  onClick={onNavigate}
+                >
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
               </li>
             );
           })}

@@ -83,7 +83,7 @@ export async function Investigation({
           </AssistantButton>
         </Card>
         <CalendarContext athleteId={athlete.id} start={start} />
-        <Recovery athleteId={athlete.id} start={start} end={end} />
+        <Recovery athleteId={athlete.id} start={start} end={end} day={day} />
       </div>
     );
   const response = await serverApi(
@@ -388,7 +388,13 @@ export async function Investigation({
           timeZone: 'America/Sao_Paulo',
         }).format(new Date(active.startedAt))}
       />
-      <Recovery athleteId={athlete.id} start={start} end={end} />
+      <Recovery
+        athleteId={athlete.id}
+        start={start}
+        end={end}
+        day={day}
+        activityId={active.id}
+      />
     </div>
   );
 }
@@ -402,6 +408,8 @@ function sleepDuration(seconds: number | null) {
 }
 
 async function Recovery({
+  day,
+  activityId,
   athleteId,
   start,
   end,
@@ -409,6 +417,8 @@ async function Recovery({
   athleteId: string;
   start: string;
   end: string;
+  day: string;
+  activityId?: string;
 }) {
   type Day = {
     day: string;
@@ -444,6 +454,22 @@ async function Recovery({
     <Card
       title="Recuperação na semana"
       className="weekly-context weekly-recovery"
+      aside={
+        <Link
+          className="small"
+          href={
+            '/assistente?' +
+            new URLSearchParams({
+              aluno: athleteId,
+              dia: day,
+              ...(activityId ? { treino: activityId } : {}),
+              historico: 'saude',
+            })
+          }
+        >
+          Histórico de sono e passos
+        </Link>
+      }
     >
       <div className="sleep-summary">
         <Moon size={18} aria-hidden />

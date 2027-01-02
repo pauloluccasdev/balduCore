@@ -1,17 +1,19 @@
-import { AssistantButton } from '../../../../features/assistant/global-assistant';
-import { AthleteHistory } from '../../../../features/assistant/athlete-history';
-import { WellnessHistory } from '../../../../features/garmin/wellness-history';
-import { TrainingForm } from '../../../../features/garmin/training-form';
 import { SendEmailInvite } from '../../../../features/invitations/send-email-invite';
 import { AthleteComparison } from '../../../../features/activities/athlete-comparison';
-import { Pagination } from '../../../../components/pagination';
-import { Activity as ActivityIcon, Pencil } from 'lucide-react';
+import { sportIcon } from '../../../../features/assistant/sport-icon';
+import {
+  Activity as ActivityIcon,
+  Pencil,
+  Sparkles,
+  ChevronRight,
+} from 'lucide-react';
 import {
   type Activity,
   sports,
   formatNumber,
+  duration,
 } from '../../../../features/activities/types';
-import { CardActions } from '../../../../components/card-actions';
+
 import {
   PersonalConnection,
   type PersonalStatus,
@@ -25,7 +27,7 @@ import {
 } from '../../../../features/garmin/types';
 import Link from 'next/link';
 import { InvitationPanel } from '../../../../features/invitations/invitation-panel';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { requireCoach, serverApi } from '../../../../lib/server-auth';
 import { Card, Badge } from '../../../../components/ui';
 import { AthleteForm } from '../../../../features/athletes/athlete-form';
@@ -73,42 +75,51 @@ export default async function Profile({
     athlete.relationship?.status === 'active' &&
     (session.mode === 'demo' ||
       (session.mode === 'local' && process.env.NODE_ENV === 'development'));
+  const active = athlete.relationship?.status === 'active';
+  const filters = await searchParams;
+  const { secao: requested } = filters;
+  const history = active
+    ? '/assistente?aba=treinos&aluno=' + athlete.id
+    : '/atividades?athleteId=' + athlete.id;
+  const legacy = new URLSearchParams();
+  for (const key of ['page', 'limit', 'from', 'to', 'sport'] as const) {
+    const value = filters[key];
+    if (typeof value === 'string' && value) legacy.set(key, value);
+  }
+  if (requested === 'prescricao') redirect('/planejamento?aluno=' + athlete.id);
+  if (requested === 'atividades')
+    redirect(history + (legacy.size ? '&' + legacy : ''));
+  if (
+    active &&
+    (requested === 'pesquisas' ||
+      requested === 'comparacao' ||
+      requested === 'saude')
+  ) {
+    legacy.set('aluno', athlete.id);
+    if (requested === 'saude') legacy.set('historico', 'saude');
+    else
+      legacy.set('aba', requested === 'pesquisas' ? 'conversas' : 'comparar');
+    redirect('/assistente?' + legacy);
+  }
   const sections = {
-    atividades: 'Atividades',
-    ...(athlete.relationship?.status === 'active'
-      ? { pesquisas: 'Histórico IA' }
-      : {}),
+    resumo: 'Resumo',
     ...(canImportFit ? { importacoes: 'Importações' } : {}),
-    comparacao: 'Comparar sessões',
-    ...(garmin.wellnessAvailable ? { saude: 'Sono e passos' } : {}),
-    ...(garmin.trainingAvailable ? { prescricao: 'Prescrever treino' } : {}),
+    ...(!active ? { comparacao: 'Comparar sessões' } : {}),
     conexao: 'Conexão Garmin',
     diario: 'Notas',
     cadastro: 'Cadastro',
-  } as const;
-  const {
-    secao: requested,
-    limit: rawLimit,
-    page: rawPage,
-  } = await searchParams;
-  const page = Math.min(10000, Math.max(1, Number(rawPage) || 1));
-  const pageSize = [5, 10, 20, 50, 100].includes(Number(rawLimit))
-    ? Number(rawLimit)
-    : 5;
+  };
   const section =
-    requested && Object.hasOwn(sections, requested) ? requested : 'atividades';
+    requested && Object.hasOwn(sections, requested) ? requested : 'resumo';
   const activityResponse =
-    section === 'atividades'
+    section === 'resumo'
       ? await serverApi(
-          `/activities?athleteId=${encodeURIComponent(id)}&page=${Math.floor(page)}&limit=${pageSize}`,
+          '/activities?athleteId=' + encodeURIComponent(id) + '&limit=3',
         )
       : null;
-  const result: {
-    items: Activity[];
-    total: number;
-    page: number;
-    limit: number;
-  } | null = activityResponse?.ok ? await activityResponse.json() : null;
+  const result: { items: Activity[] } | null = activityResponse?.ok
+    ? await activityResponse.json()
+    : null;
   const imports =
     section === 'importacoes'
       ? await serverApi(
@@ -118,35 +129,52 @@ export default async function Profile({
   const recent = result?.items ?? null;
   return (
     <main className="main-content athlete-profile" id="dashboard" tabIndex={-1}>
-      <header className="athlete-heading athlete-cover">
-        <span aria-hidden="true" className="athlete-monogram">
-          {athlete.name
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((word) => word[0])
-            .join('')}
-        </span>
-        <div>
-          <h1>{athlete.name}</h1>
-          <p className="subtitle">{athlete.email}</p>
+      <header className="page-header athlete-cover">
+        <div className="profile-name">
+          <span aria-hidden="true" className="athlete-monogram">
+            {athlete.name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((word) => word[0])
+              .join('')}
+          </span>
+          <div>
+            <h1>{athlete.name}</h1>
+            <p className="subtitle">{athlete.email}</p>
+          </div>
         </div>
         <div className="athlete-statuses">
-          <Badge>
+          <Badge
+            tone={
+              active
+                ? 'success'
+                : athlete.relationship?.status === 'ended'
+                  ? 'neutral'
+                  : 'warning'
+            }
+          >
             Vínculo · {statusLabel[athlete.relationship?.status ?? 'pending']}
           </Badge>
           <Badge>
             Garmin · {connectionLabel(garmin.status, garmin.isSynthetic)}
           </Badge>
         </div>
-        {athlete.relationship?.status === 'active' && (
-          <AssistantButton athleteId={athlete.id}>
-            Acompanhar com IA
-          </AssistantButton>
-        )}
-        <Link className="button athlete-edit" href={`?secao=cadastro`}>
-          <Pencil size={14} /> Editar cadastro
-        </Link>
+        <div className="athlete-actions">
+          {active && (
+            <Link
+              className="button primary-button"
+              href={'/assistente?aluno=' + athlete.id}
+            >
+              <Sparkles size={16} aria-hidden />
+              Acompanhar com IA
+            </Link>
+          )}
+          <Link className="button athlete-edit" href="?secao=cadastro">
+            <Pencil size={14} aria-hidden />
+            Editar cadastro
+          </Link>
+        </div>
       </header>
       <nav className="athlete-sections" aria-label="Seções do perfil">
         {Object.entries(sections)
@@ -154,14 +182,7 @@ export default async function Profile({
           .map(([key, label]) => (
             <Link
               key={key}
-              href={
-                key === 'pesquisas'
-                  ? `/assistente?aba=conversas&aluno=${athlete.id}`
-                  : key === 'comparacao' &&
-                      athlete.relationship?.status === 'active'
-                    ? `/assistente?aba=comparar&aluno=${athlete.id}`
-                    : `/alunos/${athlete.id}?secao=${key}`
-              }
+              href={'/alunos/' + athlete.id + '?secao=' + key}
               scroll={false}
               aria-current={section === key ? 'page' : undefined}
             >
@@ -170,80 +191,50 @@ export default async function Profile({
           ))}
       </nav>
       <div className="profile-stack">
-        {section === 'pesquisas' && (
-          <AthleteHistory athleteId={id} page={Math.floor(page)} />
-        )}
-        {section === 'prescricao' && garmin.trainingAvailable && (
-          <TrainingForm athleteName={athlete.name} athleteId={id} />
-        )}
-        {section === 'saude' && garmin.wellnessAvailable && (
-          <WellnessHistory
-            athleteId={id}
-            page={Math.floor(page)}
-            limit={pageSize}
-          />
-        )}
         {section === 'comparacao' && (
-          <AthleteComparison athleteId={id} filters={await searchParams} />
+          <AthleteComparison athleteId={id} filters={filters} />
         )}
-        {section === 'atividades' && (
+        {section === 'resumo' && (
           <Card
-            title="Últimas atividades"
-            aside={
-              <CardActions
-                title="Últimas atividades"
-                items={[
-                  {
-                    label: 'Histórico completo',
-                    href:
-                      athlete.relationship?.status === 'active'
-                        ? `/assistente?aba=treinos&aluno=${athlete.id}`
-                        : `/atividades?athleteId=${athlete.id}`,
-                  },
-                  {
-                    label: 'Análises do aluno',
-                    href:
-                      athlete.relationship?.status === 'active'
-                        ? `/assistente?aluno=${athlete.id}`
-                        : `/analise-esportiva?athleteId=${athlete.id}`,
-                  },
-                ]}
-              />
-            }
+            title="Treinos recentes"
+            className="profile-recent"
+            aside={<Link href={history}>Ver todos</Link>}
           >
             {recent === null ? (
               <p role="status">Não foi possível carregar as atividades.</p>
             ) : recent.length ? (
               <ul className="athlete-recent">
-                {recent.map((item) => (
-                  <li key={item.id}>
-                    <Link href={`/atividades/${item.id}`}>
-                      <span className="activity-hover-hint" aria-hidden="true">
-                        Visualizar atividade
-                      </span>
-                      <ActivityIcon size={18} />
-                      <strong>
-                        {item.name &&
-                        item.name.localeCompare(
-                          sports[item.sport] ?? item.sport,
-                          'pt-BR',
-                          { sensitivity: 'base' },
-                        ) !== 0
-                          ? `${item.name} · `
-                          : ''}
-                        {sports[item.sport] ?? item.sport}
-                      </strong>
-                      <span>
-                        {new Date(item.startedAt).toLocaleDateString('pt-BR', {
-                          timeZone: 'America/Sao_Paulo',
-                        })}
-                      </span>
-                      <span>
-                        {formatNumber(item.distanceMeters, ' km', 1000)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                {recent.map((item) => {
+                  const Icon = sportIcon(item.sport);
+                  const sport = sports[item.sport] ?? item.sport;
+                  const title = item.name?.trim() || sport;
+                  return (
+                    <li key={item.id}>
+                      <Link href={'/atividades/' + item.id}>
+                        <Icon size={19} aria-hidden />
+                        <span>
+                          <strong>{title}</strong>
+                          <small>
+                            {title !== sport && sport + ' · '}
+                            {new Date(item.startedAt).toLocaleString('pt-BR', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                              timeZone: 'America/Sao_Paulo',
+                            })}
+                            {item.isSynthetic && ' · Teste'}
+                          </small>
+                        </span>
+                        <span>
+                          <strong>
+                            {formatNumber(item.distanceMeters, ' km', 1000)}
+                          </strong>
+                          <small>{duration(item.durationSeconds)}</small>
+                        </span>
+                        <ChevronRight size={16} aria-hidden />
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <div className="athlete-no-activities">
@@ -262,15 +253,6 @@ export default async function Profile({
                     </p>
                   )}
               </div>
-            )}
-            {result && result.total > 0 && (
-              <Pagination
-                label="Paginação das atividades do aluno"
-                page={result.page}
-                total={result.total}
-                limit={result.limit}
-                href={(n) => `?secao=atividades&page=${n}&limit=${pageSize}`}
-              />
             )}
           </Card>
         )}
@@ -346,8 +328,15 @@ export default async function Profile({
           <Card title="Notas do treinador">
             <AthleteFeedbackHistory
               athleteId={athlete.id}
-              page={Math.floor(page)}
-              limit={pageSize}
+              page={Math.max(
+                1,
+                Math.min(10000, Math.floor(Number(filters.page) || 1)),
+              )}
+              limit={
+                [5, 10, 20, 50, 100].includes(Number(filters.limit))
+                  ? Number(filters.limit)
+                  : 5
+              }
             />
           </Card>
         )}

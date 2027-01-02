@@ -13,13 +13,16 @@ export function SessionBar({ name }: { name: string }) {
   const areas: Record<string, string> = {
     alunos: 'Alunos',
     assistente: 'Assistente IA',
+    planejamento: 'Planejamento',
     atividades: 'Atividades',
     'analise-esportiva': 'Análise esportiva',
     monitoramento: 'Central de monitoramento',
     configuracoes: 'Configurações',
   };
   const tabs: Record<string, string> = {
-    atividades: 'Atividades',
+    resumo: 'Resumo',
+    importacoes: 'Importações',
+    comparacao: 'Comparar sessões',
     conexao: 'Conexão Garmin',
     diario: 'Notas',
     cadastro: 'Editar cadastro',
@@ -41,7 +44,7 @@ export function SessionBar({ name }: { name: string }) {
       });
     else if (area === 'alunos')
       trail.push({
-        label: tabs[search.get('secao') ?? 'atividades'] ?? 'Atividades',
+        label: tabs[search.get('secao') ?? 'resumo'] ?? 'Resumo',
         href: pathname,
       });
   }

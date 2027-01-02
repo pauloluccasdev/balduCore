@@ -3471,7 +3471,7 @@ td {
   }
 }
 
-.athlete-heading,
+.profile-name,
 .athlete-statuses,
 .athlete-actions,
 .athlete-sections {
@@ -3480,11 +3480,9 @@ td {
   gap: 10px;
   flex-wrap: wrap;
 }
-.athlete-heading {
-  justify-content: space-between;
-  padding: 16px 0 20px;
-}
-.athlete-heading .subtitle {
+.profile-name { flex-wrap: nowrap; }
+.profile-name > div { min-width: 0; overflow-wrap: anywhere; }
+.profile-name .subtitle {
   overflow-wrap: anywhere;
 }
 .athlete-sections {
@@ -3522,14 +3520,11 @@ td {
     flex: 1 1 140px;
   }
 }
-.athlete-cover {
-  margin: 12px 0 18px;
-  padding: 20px 22px;
-  justify-content: flex-start;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
+.athlete-profile .athlete-cover { justify-content: flex-start; }
+.athlete-cover .athlete-actions { margin-inline-start: auto; }
+.athlete-profile .profile-stack { padding-bottom: var(--space-8); }
+.profile-recent .card-heading { flex-wrap: wrap; gap: var(--space-2); }
+.profile-recent .card-heading a { color: var(--accent); }
 .athlete-monogram {
   display: grid;
   place-items: center;
@@ -3564,24 +3559,25 @@ td {
   padding: 0;
 }
 .athlete-recent a {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 4px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-1);
   border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
 }
-.athlete-recent strong {
-  margin-right: auto;
+.athlete-recent a:hover strong { color: var(--accent); }
+.athlete-recent small { display: block; margin-top: var(--space-1); color: var(--muted); }
+.athlete-recent span:last-of-type { text-align: right; font-variant-numeric: tabular-nums; }
+.athlete-recent li:last-child a { padding-bottom: var(--space-1); }
+@media (max-width: 960px) {
+  .athlete-cover .athlete-actions, .athlete-cover .athlete-statuses { margin: 0; width: 100%; }
+  .athlete-profile .athlete-cover { align-items: flex-start; gap: var(--space-3); }
 }
-@media (max-width: 700px) {
-  .athlete-cover .athlete-statuses {
-    margin: 0;
-    width: 100%;
-  }
-  .athlete-cover {
-    padding: 16px;
-  }
+@media (max-width: 540px) {
+  .athlete-recent a { gap: var(--space-2); grid-template-columns: minmax(0, 1fr) auto auto; }
+  .athlete-recent svg:first-child { display: none; }
 }
 .garmin-summary .card-heading {
   align-items: center;
@@ -3636,26 +3632,6 @@ td {
 }
 .platform-toast[data-tone='error'] span { color: var(--danger, #e55353); }
 .platform-toast button { pointer-events: auto; cursor: pointer; color: var(--muted); background: transparent; border: 0; padding: 4px 8px; font-size: 1.2rem; }
-.athlete-recent a {
-  position: relative;
-}
-.activity-hover-hint {
-  position: absolute;
-  right: 8px;
-  bottom: calc(100% - 6px);
-  z-index: 1;
-  background: var(--surface-raised);
-  color: var(--text);
-  border: 1px solid var(--border);
-  padding: 4px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  pointer-events: none;
-  visibility: hidden;
-}
-.athlete-recent a:is(:hover, :focus-visible) .activity-hover-hint {
-  visibility: visible;
-}
 .table-pagination {
   display: flex;
   align-items: center;
@@ -4100,7 +4076,7 @@ td {
   margin-top: 12px;
 }
 
-.athlete-profile .garmin-training-form {
+.planning-home .garmin-training-form {
   width: 100%;
   max-width: none;
   container-type: inline-size;
@@ -4549,6 +4525,8 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 /* Acompanhamento do treinador */
 .coach-home,
 .students-home,
+.athlete-profile,
+.planning-home,
 .assistant-home {
   position: relative;
   isolation: isolate;
@@ -4556,6 +4534,8 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 }
 .coach-home::before,
 .students-home::before,
+.athlete-profile::before,
+.planning-home::before,
 .assistant-home::before {
   content: "";
   position: absolute;
@@ -4573,14 +4553,14 @@ html:has(.coach-panel:modal) { overflow: hidden; }
     );
   mask-image: radial-gradient(ellipse 60% 85% at 50% 22%, #0009, transparent);
 }
-#dashboard:is(.coach-home, .assistant-home, .students-home) > .page-header {
+#dashboard:is(.coach-home, .assistant-home, .students-home, .athlete-profile, .planning-home) > .page-header {
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
   flex-wrap: wrap;
 }
-#dashboard:is(.coach-home, .assistant-home, .students-home) h1 {
+#dashboard:is(.coach-home, .assistant-home, .students-home, .athlete-profile, .planning-home) h1 {
   font-size: clamp(26px, 2.5vw, 38px);
   font-weight: 450;
   letter-spacing: -0.045em;
@@ -5580,7 +5560,7 @@ dialog.evidence-dialog {
   .lap-extremes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.assistant-home .assistant-stack { padding-bottom: var(--space-8); }
+.planning-home .assistant-stack, .assistant-home .assistant-stack { padding-bottom: var(--space-8); }
 .weekly-context .card-heading { flex-wrap: wrap; gap: var(--space-2); }
 .weekly-sessions li, .weekly-context .sleep-summary,
 .weekly-context .agenda-status, .weekly-context .stress-status {
@@ -5998,7 +5978,7 @@ dialog.analysis-dialog {
   border-radius: var(--radius-control);
 }
 
-.assistant-home .assistant-stack { grid-template-columns: minmax(0, 1fr); }
+.planning-home .assistant-stack, .assistant-home .assistant-stack { grid-template-columns: minmax(0, 1fr); }
 .assistant-tabs { margin-bottom: var(--space-4); }
 .assistant-home .activity-filters { margin: 0; }
 #dashboard.assistant-home .history-metrics {
