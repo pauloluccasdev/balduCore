@@ -1,4 +1,6 @@
 'use client';
+import { Sparkles } from 'lucide-react';
+import { AIWeek } from './ai-week';
 import { useConfirmation } from '../../components/confirmation';
 import { WorkoutLibrary, type Model } from './workout-library';
 import type { Entry } from './workout-preview';
@@ -8,12 +10,14 @@ import { WorkoutEditor } from './workout-editor';
 import { TrainingGroups } from './training-groups';
 import { AthleteSelector } from '../assistant/athlete-selector';
 export function TrainingForm({
+  initialAI,
   athleteId,
   athleteName,
   athletes,
   selectedId,
   children,
 }: {
+  initialAI: boolean;
   children: React.ReactNode;
   athletes: { id: string; name: string }[];
   selectedId?: string;
@@ -21,7 +25,10 @@ export function TrainingForm({
   athleteName: string;
 }) {
   const confirm = useConfirmation();
-  const [tab, setTab] = useState<'calendar' | 'library' | 'groups'>('calendar');
+  const [tab, setTab] = useState<'calendar' | 'library' | 'groups' | 'ai'>(
+    initialAI ? 'ai' : 'calendar',
+  );
+  const [aiLocked, setAILocked] = useState(false);
   const library = tab === 'library';
   const [groupLocked, setGroupLocked] = useState(false);
   const [editing, setEditing] = useState<{ model?: Model } | null>(null);
@@ -73,7 +80,7 @@ export function TrainingForm({
         <button
           type="button"
           aria-pressed={tab === 'calendar'}
-          disabled={!!editing || groupLocked}
+          disabled={aiLocked || !!editing || groupLocked}
           onClick={() => setTab('calendar')}
         >
           Calendário
@@ -81,7 +88,7 @@ export function TrainingForm({
         <button
           type="button"
           aria-pressed={library}
-          disabled={busy || importPending || groupLocked}
+          disabled={aiLocked || busy || importPending || groupLocked}
           onClick={() => setTab('library')}
         >
           Biblioteca
@@ -89,10 +96,18 @@ export function TrainingForm({
         <button
           type="button"
           aria-pressed={tab === 'groups'}
-          disabled={busy || importPending || !!editing}
+          disabled={aiLocked || busy || importPending || !!editing}
           onClick={() => setTab('groups')}
         >
           Grupos
+        </button>
+        <button
+          type="button"
+          aria-pressed={tab === 'ai'}
+          disabled={busy || importPending || !!editing || groupLocked}
+          onClick={() => setTab('ai')}
+        >
+          <Sparkles size={16} aria-hidden /> Planejar com IA
         </button>
       </nav>
       {tab === 'groups' && (
@@ -102,15 +117,34 @@ export function TrainingForm({
           onSent={() => setRevision((v) => v + 1)}
         />
       )}
-      {!editing && tab !== 'groups' && !!athletes.length && (
+      {!editing && !aiLocked && tab !== 'groups' && !!athletes.length && (
         <div className="athlete-filters assistant-query">
           <AthleteSelector
             athletes={athletes}
-            context={{ aluno: selectedId ?? '' }}
+            context={{
+              aluno: selectedId ?? '',
+              ...(tab === 'ai' ? { aba: 'ia' } : {}),
+            }}
             path="/planejamento"
           />
         </div>
       )}
+      <div hidden={tab !== 'ai'}>
+        {selectedId ? (
+          <AIWeek
+            id={selectedId}
+            name={athleteName}
+            garmin={!!athleteId}
+            onLock={setAILocked}
+            onSent={(day) => {
+              setAnchor(day);
+              setRevision((v) => v + 1);
+            }}
+          />
+        ) : (
+          <p className="muted">Selecione um aluno para preparar a semana.</p>
+        )}
+      </div>
       <div hidden={tab !== 'calendar'}>
         {athleteId ? (
           <TrainingWeek

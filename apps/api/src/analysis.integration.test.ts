@@ -1009,3 +1009,155 @@ test('OpenAI contextual exige consentimento, separa conversas e descarta respost
     await app.close();
   }
 });
+
+test('planejamento valida dias, duração e etapas da semana inteira', async () => {
+  const { parseDraft } = await import('./modules/planning/draft-week.js');
+  const options = {
+    start: '2099-01-05',
+    days: [0, 2],
+    minutes: 60,
+    sport: 'RUNNING' as const,
+    goal: 'Ritmo' as const,
+  };
+  const session = (day: number, minutes: number) => ({
+    day,
+    name: 'Base',
+    steps: [{ intensity: 'ACTIVE', minutes }],
+  });
+  const reply = (...sessions: unknown[]) =>
+    JSON.stringify({ summary: 'Simulação', sessions });
+  assert.deepEqual(
+    parseDraft(reply(session(2, 20), session(0, 10)), options).sessions.map(
+      (s) => s.date,
+    ),
+    ['2099-01-05', '2099-01-07'],
+  );
+  for (const result of [
+    '{}',
+    reply(session(1, 30)),
+    reply(session(0, 10), session(0, 15)),
+    reply({
+      ...session(0, 31),
+      steps: [...session(0, 31).steps, ...session(0, 30).steps],
+    }),
+    reply({ ...session(0, 10), id: 'extra' }),
+  ])
+    assert.throws(() => parseDraft(result, options), /limites/);
+  assert.throws(
+    () =>
+      parseDraft(reply(session(0, 60)), { ...options, sport: 'LAP_SWIMMING' }),
+    /limites/,
+  );
+});
+
+test('planejamento OpenAI exige vínculo e autorização vigente e exclui identificadores', async () => {
+  const { draftWeek } = await import('./modules/planning/draft-week.js');
+  const { aiVersion } = await import('./modules/consents/ai-consent.js');
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const flow = await enrolledAthlete(app);
+    const a = await persist(app, flow);
+    const db = app.database.client;
+    const service = new AnalysisService(db, app.config);
+    const scope = { coachId: flow.coach.id, athleteId: a.athleteId };
+    const invite = await db.invitation.create({
+      data: {
+        ...scope,
+        purpose: 'email-accompaniment-v1',
+        recipientEmail: flow.athlete.email,
+        tokenHash: digest(randomUUID()),
+        consumedAt: new Date(),
+        expiresAt: new Date(),
+      },
+    });
+    let calls = 0;
+    const send: typeof fetch = async (_, opts) => {
+      const body = JSON.parse(String(opts?.body));
+      assert.equal(body.store, false);
+      assert.equal(body.text.format.strict, true);
+      for (const field of [
+        a.id,
+        scope.coachId,
+        a.athleteId,
+        flow.athlete.email,
+        'Participante',
+      ])
+        assert.ok(!body.input.includes(field));
+      if (++calls === 2)
+        await db.invitation.update({
+          where: { id: invite.id },
+          data: { aiGrant: null },
+        });
+      return Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            role: 'assistant',
+            content: [
+              {
+                type: 'output_text',
+                text: JSON.stringify({
+                  summary: 'Simulação',
+                  sessions: [
+                    {
+                      day: 0,
+                      name: 'Corrida',
+                      steps: [{ minutes: 20, intensity: 'ACTIVE' }],
+                    },
+                  ],
+                }),
+              },
+            ],
+          },
+        ],
+      });
+    };
+    const ask = (coachId = scope.coachId) =>
+      draftWeek(
+        service,
+        { ...scope, coachId },
+        {
+          start: '2099-01-05',
+          days: [0],
+          minutes: 30,
+          sport: 'RUNNING',
+          goal: 'Ritmo',
+        },
+        async () => {},
+        {
+          BALDUCORE_AI_ENABLED: 'true',
+          AI_PROVIDER: 'openai',
+          OPENAI_API_KEY: 'fixture',
+          OPENAI_MODEL: 'test',
+        },
+        send,
+      );
+    await assert.rejects(ask(), /autorizar/);
+    await db.invitation.update({
+      where: { id: invite.id },
+      data: { aiGrant: aiVersion + ':' + randomUUID() },
+    });
+    await assert.rejects(ask(randomUUID()));
+    await assert.rejects(ask(), /atividades reais/);
+    await db.activity.update({
+      where: { id: a.id },
+      data: {
+        source: 'manual_tcx',
+        isSynthetic: false,
+        startedAt: new Date(Date.now() - 60000),
+      },
+    });
+    assert.equal(calls, 0);
+    assert.equal((await ask()).sessions[0].date, '2099-01-05');
+    await assert.rejects(ask(), /autorizar/);
+    assert.equal(
+      await db.auditLog.count({
+        where: { resourceId: a.athleteId, action: 'planning.draft_generated' },
+      }),
+      1,
+    );
+  } finally {
+    await app.close();
+  }
+});

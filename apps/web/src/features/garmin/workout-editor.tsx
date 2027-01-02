@@ -13,6 +13,9 @@ import { Card } from '../../components/ui';
 import { notifySuccess, notifyError } from '../../components/toast';
 import { mutate } from '../../lib/client-api';
 
+export type DraftSession = Pick<Entry, 'date' | 'name'> & {
+  details: NonNullable<Entry['details']>;
+};
 export function WorkoutEditor({
   recipient,
   templateMode = false,
@@ -28,11 +31,13 @@ export function WorkoutEditor({
   setRequestId,
   onCancel,
   onScheduled,
+  onDraft,
 }: {
   recipient?: string;
   templateMode?: boolean;
   athleteId?: string;
-  copy?: Entry | Model;
+  copy?: Entry | Model | Pick<Entry, 'name' | 'details'>;
+  onDraft?: (value: DraftSession, sent: boolean) => void;
   date: string;
   setDate: (date: string) => void;
   busy: boolean;
@@ -111,14 +116,28 @@ export function WorkoutEditor({
             ...(runSteps.length && { runSteps }),
             ...(series.length ? { series } : {}),
           };
+          const current = (): DraftSession => ({
+            date,
+            name: name.trim(),
+            details: {
+              sport: sport as DraftSession['details']['sport'],
+              poolLength: workout.poolLength,
+              steps: workout.steps as DraftSession['details']['steps'],
+              runSteps: workout.runSteps,
+              series,
+            },
+          });
+          const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+            'value',
+          );
+          if (onDraft && action === 'draft') {
+            if (!name.trim()) return notifyError('Informe o nome do treino.');
+            onDraft(current(), false);
+            return;
+          }
           setBusy(true);
           try {
-            if (
-              templateMode ||
-              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                'value',
-              ) === 'template'
-            ) {
+            if (templateMode || action === 'template') {
               setSavingModel(true);
               const existing =
                 templateMode && copy && 'version' in copy ? copy : null;
@@ -146,6 +165,7 @@ export function WorkoutEditor({
             );
             setSent(true);
             notifySuccess('Treino agendado na Garmin.');
+            onDraft?.(current(), true);
             onScheduled(date);
           } catch (err) {
             notifyError(
@@ -563,6 +583,16 @@ export function WorkoutEditor({
             </section>
           )}
           <footer className="garmin-plan-footer">
+            {onDraft && (
+              <button
+                className="button"
+                type="submit"
+                value="draft"
+                disabled={!sport || busy || importPending}
+              >
+                Manter no rascunho
+              </button>
+            )}
             {!templateMode && (
               <button
                 className="button"
@@ -576,7 +606,13 @@ export function WorkoutEditor({
             )}
             <button
               className="button primary-button"
-              disabled={!sport || sent || busy || importPending}
+              disabled={
+                (!templateMode && !athleteId) ||
+                !sport ||
+                sent ||
+                busy ||
+                importPending
+              }
             >
               {templateMode
                 ? busy

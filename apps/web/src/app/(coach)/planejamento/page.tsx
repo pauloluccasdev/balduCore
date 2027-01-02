@@ -8,10 +8,10 @@ import { requireCoach, serverApi } from '../../../lib/server-auth';
 export default async function Planning({
   searchParams,
 }: {
-  searchParams: Promise<{ aluno?: string }>;
+  searchParams: Promise<{ aluno?: string; aba?: string }>;
 }) {
   await requireCoach();
-  const { aluno } = await searchParams;
+  const { aluno, aba } = await searchParams;
   const athletes = await activeAthletes();
   const athlete = athletes.find((a) => a.id === aluno);
   const response = athlete
@@ -32,6 +32,7 @@ export default async function Planning({
       </header>
       <div className="assistant-stack">
         <TrainingForm
+          initialAI={aba === 'ia'}
           athletes={athletes}
           selectedId={athlete?.id}
           key={athlete?.id ?? 'none'}

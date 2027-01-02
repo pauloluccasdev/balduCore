@@ -1,3 +1,4 @@
+import { draftWeek } from '../planning/draft-week.js';
 import { contextualReview } from './contextual-review.js';
 import { chartSchema } from './chart-reading.js';
 import {
@@ -358,6 +359,24 @@ class AthleteHistoryController {
       );
     return askAthlete(this.analysis, { coachId, athleteId }, body, () =>
       this.auth.rateLimit(req, 'assistant-demo:' + coachId, 3, true),
+    );
+  }
+  @Post('planning/draft')
+  @HttpCode(200)
+  async draft(
+    @Req() req: Request,
+    @Param('id') athleteId: string,
+    @Body() body: unknown,
+  ) {
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    await this.auth.rateLimit(req, 'assistant-write:' + user.coachId, 60);
+    return draftWeek(
+      this.analysis,
+      { coachId: user.coachId, athleteId },
+      body,
+      () =>
+        this.auth.rateLimit(req, 'assistant-openai:' + user.coachId, 10, true),
     );
   }
   @Get('assistant-history')

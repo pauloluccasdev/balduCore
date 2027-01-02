@@ -501,3 +501,9 @@ A migração 20270102080000_workout_templates é necessária antes de publicar a
 ### Planejamento — grupos com revisão individual
 
 Em Planejamento → Grupos, o treinador mantém grupos privados de alunos ativos. Preparar treino abre a escolha de um modelo e de uma data comum. Cada participante tem revisão e confirmação próprias. O progresso fica na tela durante a revisão e as publicações seguem o fluxo individual Garmin. A alteração ou exclusão do grupo não altera os agendamentos nem exclui alunos. Ver [ADR-018](decisions/adr-018-training-groups.md). Aplicar a migração 20270102090000_training_groups antes de publicar a API.
+
+### Planejamento — semana com IA
+
+Em Planejamento → Planejar com IA, o treinador seleciona aluno, semana, modalidade, objetivo, dias disponíveis e limite de 5 a 180 minutos por sessão. A sugestão da OpenAI exige autorização individual e histórico real. O treinador confere os indicadores e revisa cada sessão no editor existente. Pode manter alterações na tela, salvar um modelo ou confirmar um envio individual à Garmin. Trocar de aluno, recarregar ou sair descarta a semana. Sem migração adicional. Ver [ADR-019](decisions/adr-019-planning-ai.md).
+
+Validação local com PostgreSQL de teste, OpenAI e envio Garmin simulados. Pendente validar com o modelo configurado e conferir conflitos de agenda manualmente.
