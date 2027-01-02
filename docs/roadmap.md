@@ -453,3 +453,11 @@ Aplicar a migração `20270101230000_athlete_turns` antes da API. Permanecem pen
 ### Sprint 07 — Perguntas nos gráficos
 
 No modal de gráficos do Assistente IA, o treinador pode marcar um ponto ou delimitar um trecho por tempo ou distância, inclusive pelo teclado em **Marcar pelo eixo**. A ação **Perguntar à assistente** abre a conversa do treino. A consulta registra a métrica e os limites no histórico. Ao fechar a conversa, a marcação permanece até ser limpa ou substituída. A leitura local identifica as métricas mencionadas e resume as amostras. A validação do piloto externo com dados sintéticos continua pendente.
+
+### Sprint 07 — OpenAI com autorização por aluno, em revisão
+
+Aplicar `20270102040000_ai_grant` antes da API. No backend, usar `BALDUCORE_AI_ENABLED=true`, `AI_PROVIDER=openai`, `OPENAI_MODEL` e `OPENAI_API_KEY` próprios da operação. Reiniciar a API após alterações. Para interromper o tráfego contextual, definir `BALDUCORE_AI_ENABLED=false` e reiniciar. O piloto sintético em desenvolvimento segue a configuração de AI_PROVIDER.
+
+O aluno reabre o convite aceito por e-mail e seleciona **Autorizar análise com OpenAI**. Pode revogar no mesmo link. O treinador reabre a conversa geral, o treino ou a seleção de gráfico para consultar em linguagem livre. Vínculos sem esse consentimento continuam com leitura local para dados reais.
+
+Testes locais cobrem consentimento, revogação durante a consulta, isolamento e histórico com provedor simulado. Pendências para produção incluem validar créditos e respostas reais, revisar retenção e termos, avaliar custo, concorrência e qualidade das interpretações e definir a origem autorizada das métricas de estresse.

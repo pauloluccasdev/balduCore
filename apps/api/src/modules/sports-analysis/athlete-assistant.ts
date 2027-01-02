@@ -1,3 +1,4 @@
+import { grantFor, realProvider } from '../consents/ai-consent.js';
 import {
   BadRequestException,
   ConflictException,
@@ -52,7 +53,11 @@ const volume = (distance: number | null, seconds: number | null) =>
     .filter(Boolean)
     .join(' · ') || 'Sem distância ou duração';
 
-async function access(tx: Prisma.TransactionClient, scope: Scope, key: string) {
+export async function access(
+  tx: Prisma.TransactionClient,
+  scope: Scope,
+  key: string,
+) {
   if (!z.uuid().safeParse(scope.athleteId).success)
     throw new NotFoundException();
   await lockRelationship(tx, scope);
@@ -74,7 +79,7 @@ async function access(tx: Prisma.TransactionClient, scope: Scope, key: string) {
     : null;
 }
 
-async function context(
+export async function context(
   tx: Prisma.TransactionClient,
   scope: Scope,
   now: Date,
@@ -197,7 +202,7 @@ async function context(
 }
 
 // Ritmo ponderado pela distância das corridas com distância e tempo ativo válidos.
-async function runningTrend(
+export async function runningTrend(
   tx: Prisma.TransactionClient,
   scope: Scope,
   synthetic: boolean,
@@ -287,6 +292,10 @@ export async function athleteChat(
       items: rows.slice(0, 10).reverse(),
       hasMore: rows.length > 10,
 
+      contextual:
+        !!realProvider(process.env) &&
+        !ctx.synthetic &&
+        !!(await grantFor(tx, scope)),
       summary: ctx.summary,
       synthetic: ctx.synthetic,
       canAsk:
@@ -326,10 +335,11 @@ export async function askAthlete(
     const generation = await access(tx, scope, service.config.GARMIN_TOKEN_KEY);
     const previous = await tx.athleteTurn.findUnique({
       where: { coachId_athleteId_requestId: { ...scope, requestId } },
-      select: { ...fields, healthGeneration: true },
+      select: { ...fields, healthGeneration: true, aiGrant: true },
     });
     if (previous) {
       if (
+        previous.aiGrant ||
         previous.message !== message ||
         (previous.healthGeneration !== null &&
           previous.healthGeneration !== generation)

@@ -1,3 +1,4 @@
+import { grantFor, realProvider } from '../consents/ai-consent.js';
 import { chartReading, chartSchema } from './chart-reading.js';
 import {
   BadRequestException,
@@ -76,7 +77,12 @@ export class AnalysisService {
     id: string,
     action: (
       tx: Prisma.TransactionClient,
-      activity: { athleteId: string; revision: number; dataHash: string },
+      activity: {
+        athleteId: string;
+        revision: number;
+        dataHash: string;
+        isSynthetic: boolean;
+      },
     ) => Promise<T>,
   ) {
     if (!z.uuid().safeParse(id).success) throw new NotFoundException();
@@ -92,7 +98,12 @@ export class AnalysisService {
         if (!(await eligible(tx, seed))) throw new NotFoundException();
         const activity = await tx.activity.findFirst({
           where: { ...where, athleteId: seed.athleteId },
-          select: { athleteId: true, revision: true, dataHash: true },
+          select: {
+            athleteId: true,
+            revision: true,
+            dataHash: true,
+            isSynthetic: true,
+          },
         });
         if (!activity) throw new NotFoundException();
         return action(tx, activity);
@@ -107,7 +118,11 @@ export class AnalysisService {
     if (before !== undefined && !z.uuid().safeParse(before).success)
       throw new BadRequestException();
     return this.withActivity(coachId, id, async (tx, activity) => {
-      const where = { coachId, athleteId: activity.athleteId, activityId: id };
+      const scope = { coachId, athleteId: activity.athleteId };
+      const where = {
+        ...(await visibleAthleteTurns(tx, scope, this.config.GARMIN_TOKEN_KEY)),
+        activityId: id,
+      };
       if (
         before &&
         !(await tx.assistantTurn.findFirst({
@@ -140,6 +155,10 @@ export class AnalysisService {
         _count: true,
       });
       return {
+        contextual:
+          !!realProvider(process.env) &&
+          !activity.isSynthetic &&
+          !!(await grantFor(tx, scope)),
         topics,
         hasMore: items.length > 10,
         items: items
@@ -172,16 +191,16 @@ export class AnalysisService {
       );
       const topics = await tx.assistantTurn.groupBy({
         by: ['topic'],
-        where: scope,
+        where: visible,
         _count: true,
       });
       const total = await tx.activity.count({
-        where: { ...scope, assistantTurns: { some: {} } },
+        where: { ...scope, assistantTurns: { some: visible } },
       });
       const current = Math.min(page.data, Math.max(1, Math.ceil(total / 5)));
       const conversations = await tx.assistantTurn.groupBy({
         by: ['activityId'],
-        where: scope,
+        where: visible,
         _count: true,
         orderBy: [{ _max: { createdAt: 'desc' } }, { activityId: 'desc' }],
         take: 5,
@@ -199,6 +218,7 @@ export class AnalysisService {
           isSynthetic: true,
           source: true,
           assistantTurns: {
+            where: visible,
             take: 1,
             orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
             select: {
@@ -264,11 +284,17 @@ export class AnalysisService {
     return this.withActivity(coachId, id, async (tx, a) => {
       const previous = await tx.assistantTurn.findFirst({
         where: { activityId: id, athleteId: a.athleteId, coachId, requestId },
-        select: { ...turnFields, revision: true, dataHash: true },
+        select: {
+          ...turnFields,
+          aiGrant: true,
+          revision: true,
+          dataHash: true,
+        },
       });
       if (
         previous &&
-        (previous.message !== message ||
+        (previous.aiGrant ||
+          previous.message !== message ||
           previous.topic !== topic ||
           (previous.snapshot as { chartKey?: string }).chartKey !== chartKey)
       )
@@ -304,10 +330,11 @@ export class AnalysisService {
       const scope = { coachId, athleteId: a.athleteId, activityId: id };
       const previous = await tx.assistantTurn.findFirst({
         where: { ...scope, requestId: turn.requestId },
-        select: turnFields,
+        select: { ...turnFields, aiGrant: true },
       });
       if (previous) {
         if (
+          previous.aiGrant ||
           previous.message !== turn.message ||
           previous.topic !== turn.topic ||
           (previous.snapshot as { chartKey?: string }).chartKey !==

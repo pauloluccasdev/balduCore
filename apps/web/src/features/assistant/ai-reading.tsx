@@ -36,6 +36,7 @@ export function AIReading({
 }) {
   const general = !activityId;
   const [overview, setOverview] = useState<Overview>();
+  const [contextual, setContextual] = useState(false);
   const [useAI, setUseAI] = useState(true);
   const [turns, setTurns] = useState<Turn[]>([]);
   const history = useRef<HTMLDivElement>(null);
@@ -53,9 +54,13 @@ export function AIReading({
     try {
       const response = await fetch(url, { cache: 'no-store', signal });
       if (!response.ok) throw new Error();
-      const data: { items: Turn[]; hasMore: boolean } & Partial<Overview> =
-        await response.json();
+      const data: {
+        items: Turn[];
+        hasMore: boolean;
+        contextual?: boolean;
+      } & Partial<Overview> = await response.json();
       if (signal?.aborted) return;
+      setContextual(!!data.contextual);
       if (!signal && history.current)
         anchor.current =
           history.current.scrollHeight - history.current.scrollTop;
@@ -105,7 +110,7 @@ export function AIReading({
             : 'summary'
         : undefined);
     setDraft('');
-    if (!general && !topic) {
+    if (!general && !topic && !(contextual && useAI)) {
       setTurns((t) => [
         ...t,
         {
@@ -128,9 +133,11 @@ export function AIReading({
           ? generalPath
           : '/activities/' + activityId + '/analysis/assistant-review',
         'POST',
-        general
-          ? { message, requestId, openAI: !!overview?.canAsk && useAI }
-          : { topic, message, requestId, local: !external, chart },
+        contextual && useAI
+          ? { contextual: true, message, requestId, topic, chart }
+          : general
+            ? { message, requestId, openAI: !!overview?.canAsk && useAI }
+            : { topic, message, requestId, local: !external, chart },
       );
       setTurns((t) => [...t.slice(0, -1), reply]);
       onSaved?.();
@@ -158,7 +165,7 @@ export function AIReading({
         <div className="assistant-week">
           <strong>Últimos 7 dias{overview.synthetic ? ' · Teste' : ''}</strong>
           <span>{overview.summary}</span>
-          {overview.canAsk ? (
+          {contextual ? null : overview.canAsk ? (
             <label>
               <input
                 type="checkbox"
@@ -208,9 +215,11 @@ export function AIReading({
                 ? 'Pergunte sobre ritmo, frequência cardíaca, cadência ou elevação.'
                 : general
                   ? 'Escolha um tema ou escreva sua pergunta.'
-                  : eligible
-                    ? 'OpenAI · Atividade de teste. O resumo usa os registros locais.'
-                    : 'Leitura local · Somente os registros deste treino.'}
+                  : contextual && useAI
+                    ? 'Pergunte sobre o treino e o histórico recente do aluno.'
+                    : eligible
+                      ? 'OpenAI · Atividade de teste. O resumo usa os registros locais.'
+                      : 'Leitura local · Somente os registros deste treino.'}
             </p>
             <div className="chat-suggestions">
               {(chart
@@ -305,6 +314,29 @@ export function AIReading({
           </div>
         ))}
       </div>
+      {contextual && (
+        <div className="assistant-week assistant-sharing">
+          <label>
+            <input
+              type="checkbox"
+              checked={useAI}
+              disabled={busy}
+              onChange={(e) => setUseAI(e.target.checked)}
+            />{' '}
+            Usar OpenAI
+          </label>
+          <small>
+            {useAI
+              ? 'Pergunta, métricas e até três interações recentes serão enviadas. Evite dados pessoais.'
+              : 'Leitura local · Perguntas por tema'}
+          </small>
+        </div>
+      )}
+      {!contextual && !general && !eligible && !loading && (
+        <small className="muted">
+          Leitura local · OpenAI requer configuração e autorização do aluno.
+        </small>
+      )}
       {chart && eligible && (
         <label className="assistant-context">
           <input

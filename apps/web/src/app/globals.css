@@ -5350,7 +5350,7 @@ dialog.evidence-dialog {
 .assistant-session .chat-suggestions { margin-top: var(--space-3); }
 .assistant-session .chat-suggestions .button { min-height: 40px; }
 @media (max-height: 540px) {
-  .assistant-week strong, .assistant-week span, .assistant-week small { display: none; }
+  .assistant-week strong, .assistant-week span, .assistant-week:not(.assistant-sharing) small { display: none; }
   .assistant-week { padding-block: 0; }
   .history-panel > header { padding-block: var(--space-1); }
 }

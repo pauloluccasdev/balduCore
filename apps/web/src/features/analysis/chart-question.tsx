@@ -180,7 +180,9 @@ export function ChartQuestion({
             </h2>
             <p className="small muted">
               {activity.athleteName} ·{' '}
-              {eligible ? 'Atividade de teste' : 'Leitura local'}
+              {activity.isSynthetic
+                ? 'Atividade de teste'
+                : 'Seleção do gráfico'}
             </p>
           </div>
           <button

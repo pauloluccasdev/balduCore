@@ -790,3 +790,130 @@ test('consulta do gráfico usa amostras do trecho autorizado e preserva a seleç
     await app.close();
   }
 });
+
+test('OpenAI contextual exige consentimento, separa conversas e descarta resposta após revogação', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const { contextualReview } =
+      await import('./modules/sports-analysis/contextual-review.js');
+    const { EmailInvitations } =
+      await import('./modules/invitations/email-invitations.js');
+    const { aiVersion } = await import('./modules/consents/ai-consent.js');
+    const flow = await enrolledAthlete(app);
+    const a = await persist(app, flow);
+    const db = app.database.client;
+    const service = new AnalysisService(db, app.config);
+    const invites = new EmailInvitations(db, app.config);
+    const token = randomUUID().replaceAll('-', '') + 'abcdefghijk';
+    const coachId = flow.coach.id;
+    const scope = { coachId, athleteId: a.athleteId };
+    await db.activity.update({
+      where: { id: a.id },
+      data: { isSynthetic: false, source: 'manual_tcx' },
+    });
+    await db.invitation.create({
+      data: {
+        ...scope,
+        purpose: 'email-accompaniment-v1',
+        tokenHash: digest(token),
+        consumedAt: new Date(),
+        expiresAt: new Date(),
+        recipientEmail: flow.athlete.email,
+      },
+    });
+    const env = {
+      BALDUCORE_AI_ENABLED: 'true',
+      AI_PROVIDER: 'openai',
+      OPENAI_API_KEY: 'test',
+      OPENAI_MODEL: 'test',
+    };
+    const entries: {
+      question: string;
+      history: unknown[];
+      evidence: string[];
+    }[] = [];
+    let revoke = false;
+    const send: typeof fetch = async (_, opts) => {
+      const body = JSON.parse(String(opts?.body));
+      assert.equal(body.store, false);
+      for (const forbidden of [
+        flow.athlete.email,
+        'Participante',
+        coachId,
+        a.id,
+        a.athleteId,
+      ])
+        assert.ok(!body.input.includes(forbidden));
+      entries.push(JSON.parse(body.input));
+      if (revoke) await invites.visit({ token }, 'revoke-ai');
+      return Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            role: 'assistant',
+            content: [{ type: 'output_text', text: 'Interpretação simulada.' }],
+          },
+        ],
+      });
+    };
+    const target = { activityId: a.id };
+    const payload = {
+      contextual: true,
+      message:
+        'O que chama atenção em Participante ' + flow.athlete.email + '?',
+      requestId: randomUUID(),
+    };
+    const ask = (data: unknown, owner = coachId) =>
+      contextualReview(service, owner, target, data, async () => {}, env, send);
+    await assert.rejects(ask(payload), /autorizar/);
+    await assert.rejects(
+      invites.visit({ token, version: 'invalid' }, 'authorize-ai'),
+    );
+    await invites.visit({ token, version: aiVersion }, 'authorize-ai');
+    await assert.rejects(ask(payload, flow.other.id));
+    assert.equal(entries.length, 0);
+    const first = await ask(payload);
+    assert.equal((await ask(payload)).id, first.id);
+    assert.equal(entries.length, 1);
+    assert.match(entries[0].question, /chama atenção/);
+    const chart = {
+      revision: a.revision,
+      hash: a.dataHash,
+      channel: 'heartRate',
+      range: { kind: 'time', from: 10, to: 12 },
+    };
+    await ask({
+      ...payload,
+      message: 'Como isso se relaciona com o sono?',
+      requestId: randomUUID(),
+      chart,
+    });
+    assert.equal(entries[1].history.length, 1);
+    assert.match(entries[1].evidence.join(' '), /150 bpm → 152 bpm/);
+    await contextualReview(
+      service,
+      coachId,
+      { athleteId: a.athleteId },
+      payload,
+      async () => {},
+      env,
+      send,
+    );
+    assert.equal(entries[2].history.length, 0);
+    revoke = true;
+    await assert.rejects(
+      ask({ ...payload, requestId: randomUUID() }),
+      /autorizar/,
+    );
+    assert.equal(await db.assistantTurn.count({ where: scope }), 2);
+    await assert.rejects(ask(payload), /autorizar/);
+    assert.equal(entries.length, 4);
+    revoke = false;
+    await invites.visit({ token, version: aiVersion }, 'authorize-ai');
+    await ask({ ...payload, requestId: randomUUID() });
+    assert.equal(entries[4].history.length, 0);
+  } finally {
+    await app.close();
+  }
+});

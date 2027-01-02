@@ -1,3 +1,4 @@
+import { contextualReview } from './contextual-review.js';
 import { chartSchema } from './chart-reading.js';
 import {
   Module,
@@ -119,6 +120,22 @@ class AnalysisController {
   ) {
     const user = await this.auth.authenticate(req);
     this.auth.verifyMutation(req, user);
+    if (z.object({ contextual: z.literal(true) }).safeParse(body).success) {
+      await this.auth.rateLimit(req, 'assistant-write:' + user.coachId, 60);
+      return contextualReview(
+        this.analysis,
+        user.coachId,
+        { activityId: id },
+        body,
+        () =>
+          this.auth.rateLimit(
+            req,
+            'assistant-openai:' + user.coachId,
+            10,
+            true,
+          ),
+      );
+    }
     const query = z
       .object({
         topic: z.enum(['summary', 'pace', 'effort', 'recovery']),
@@ -335,6 +352,10 @@ class AthleteHistoryController {
     this.auth.verifyMutation(req, user);
     const { coachId } = user;
     await this.auth.rateLimit(req, 'assistant-write:' + coachId, 60);
+    if (z.object({ contextual: z.literal(true) }).safeParse(body).success)
+      return contextualReview(this.analysis, coachId, { athleteId }, body, () =>
+        this.auth.rateLimit(req, 'assistant-openai:' + coachId, 10, true),
+      );
     return askAthlete(this.analysis, { coachId, athleteId }, body, () =>
       this.auth.rateLimit(req, 'assistant-demo:' + coachId, 3, true),
     );

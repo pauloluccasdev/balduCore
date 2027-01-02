@@ -135,6 +135,7 @@ enum ConsentDecision {
 }
 
 model Invitation {
+  aiGrant String?
   id String @id @default(uuid())
   coachId String
   athleteId String
@@ -553,6 +554,8 @@ model WellnessSummary {
 }
 
 model AssistantTurn {
+  aiGrant String?
+  healthGeneration Int?
   id String @id @default(uuid())
   coachId String
   athleteId String
@@ -574,6 +577,7 @@ model AssistantTurn {
 }
 
 model AthleteTurn {
+  aiGrant String?
   id String @id @default(uuid())
   coachId String
   athleteId String
