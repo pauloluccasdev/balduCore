@@ -1,3 +1,5 @@
+import { AssistantButton } from '../assistant/global-assistant';
+import { AnalysisDialog } from '../analysis/analysis-dialog';
 import Link from 'next/link';
 import { RowActions } from '../../components/row-actions';
 import { Card, Badge } from '../../components/ui';
@@ -23,9 +25,11 @@ const time = new Intl.DateTimeFormat('pt-BR', {
 export function ActivityTable({
   items,
   filtered,
+  assistant,
 }: {
   items: Activity[];
   filtered: boolean;
+  assistant?: boolean;
 }) {
   return (
     <Card title="Histórico de atividades">
@@ -105,17 +109,40 @@ export function ActivityTable({
                     )}
                   </td>
                   <td>
-                    <RowActions label={title + ' · ' + item.athleteName}>
-                      <Link href={`/analise-esportiva/${item.id}`}>
-                        Analisar atividade
-                      </Link>
-                      <Link href={`/atividades/${item.id}`}>
-                        Explorar dados
-                      </Link>
-                      <Link href={`/alunos/${item.athleteId}`}>
-                        Perfil do aluno
-                      </Link>
-                    </RowActions>
+                    <div className="training-actions">
+                      {assistant && (
+                        <>
+                          <AssistantButton
+                            athleteId={item.athleteId}
+                            activityId={item.id}
+                          >
+                            Perguntar
+                          </AssistantButton>
+                          <AnalysisDialog
+                            athleteId={item.athleteId}
+                            activityId={item.id}
+                            subtitle={[
+                              item.athleteName,
+                              title,
+                              date.format(started),
+                              time.format(started),
+                            ].join(' · ')}
+                            trigger="Gráficos"
+                          />
+                        </>
+                      )}
+                      <RowActions label={title + ' · ' + item.athleteName}>
+                        <Link href={`/analise-esportiva/${item.id}`}>
+                          Analisar atividade
+                        </Link>
+                        <Link href={`/atividades/${item.id}`}>
+                          Explorar dados
+                        </Link>
+                        <Link href={`/alunos/${item.athleteId}`}>
+                          Perfil do aluno
+                        </Link>
+                      </RowActions>
+                    </div>
                   </td>
                 </tr>
               );

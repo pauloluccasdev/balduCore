@@ -1,3 +1,11 @@
+import {
+  aiStatement,
+  aiVersion,
+  notesVersion,
+  notesStatement,
+  allowsNotes,
+} from '../consents/ai-consent.js';
+import { randomUUID } from 'node:crypto';
 import { decrypt } from '../auth/security.js';
 import { GarminBusinessOAuth } from '../garmin-connections/business-oauth.js';
 import {
@@ -86,7 +94,7 @@ export class EmailInvitations {
       await this.relay.send({
         to: invite.recipientEmail,
         subject: 'Convite para acompanhamento no BalduCore',
-        text: `${invite.relationship.coach.name} convidou você para acompanhamento no BalduCore. Confira e aceite em até 48 horas:\n${this.config.APP_ORIGIN}/convite/email#${token}\nGuarde este e-mail. Depois do aceite, este mesmo link permite encerrar o acompanhamento. Se não reconhecer o treinador, ignore o convite.`,
+        text: `${invite.relationship.coach.name} convidou você para acompanhamento no BalduCore. Confira e aceite em até 48 horas:\n${this.config.APP_ORIGIN}/convite/email#${token}\nGuarde este e-mail. Depois do aceite, este mesmo link permite gerenciar a autorização opcional da OpenAI e encerrar o acompanhamento. Se não reconhecer o treinador, ignore o convite.`,
       });
     } catch {
       throw new ServiceUnavailableException(
@@ -95,8 +103,18 @@ export class EmailInvitations {
     }
     return { status: 'accepted' };
   }
-  async visit(body: unknown, action: 'preview' | 'accept' | 'end') {
-    const { token } = input(tokenSchema, body);
+  async visit(
+    body: unknown,
+    action: 'preview' | 'accept' | 'end' | 'authorize-ai' | 'revoke-ai',
+  ) {
+    const parsed =
+      action === 'authorize-ai'
+        ? input(
+            tokenSchema.extend({ version: z.enum([aiVersion, notesVersion]) }),
+            body,
+          )
+        : { ...input(tokenSchema, body), version: null };
+    const { token, version } = parsed;
     return this.db.$transaction(async (tx) => {
       const seed = await tx.invitation.findUnique({
         where: { tokenHash: digest(token) },
@@ -128,6 +146,39 @@ export class EmailInvitations {
         row.recipientEmail !== row.relationship.athlete.email
       )
         throw unavailable();
+      let notesAuthorized = allowsNotes(row.aiGrant);
+      let aiAuthorized =
+        notesAuthorized || !!row.aiGrant?.startsWith(aiVersion + ':');
+      if (action === 'authorize-ai' || action === 'revoke-ai') {
+        if (!row.consumedAt) throw unavailable();
+        const enable = action === 'authorize-ai';
+        if (
+          enable !== aiAuthorized ||
+          (enable && notesAuthorized !== (version === notesVersion))
+        ) {
+          await tx.invitation.update({
+            where: { id: row.id },
+            data: { aiGrant: enable ? version + ':' + randomUUID() : null },
+          });
+          await tx.auditLog.create({
+            data: {
+              coachId: row.coachId,
+              resourceId: row.id,
+              action:
+                'assistant.consent.' +
+                (enable
+                  ? notesAuthorized
+                    ? 'notes-withdrawn'
+                    : 'accepted'
+                  : 'withdrawn') +
+                '.' +
+                (version ?? (notesAuthorized ? notesVersion : aiVersion)),
+            },
+          });
+          aiAuthorized = enable;
+          notesAuthorized = enable && version === notesVersion;
+        }
+      }
       if (action === 'end') {
         if (!row.consumedAt) throw unavailable();
         const scope = { coachId: row.coachId, athleteId: row.athleteId };
@@ -190,6 +241,12 @@ export class EmailInvitations {
         });
       }
       return {
+        aiAuthorized,
+        notesStatement,
+        notesVersion,
+        notesAuthorized,
+        aiStatement,
+        aiVersion,
         coachName: row.relationship.coach.name,
         garminConnected:
           action !== 'end' &&
@@ -229,6 +286,16 @@ export class EmailInvitationController {
   async accept(@Req() req: Request, @Body() body: unknown) {
     await this.protect(req);
     return this.invites.visit(body, 'accept');
+  }
+  @Post('public/email-invitations/authorize-ai')
+  async authorizeAI(@Req() req: Request, @Body() body: unknown) {
+    await this.protect(req);
+    return this.invites.visit(body, 'authorize-ai');
+  }
+  @Post('public/email-invitations/revoke-ai')
+  async revokeAI(@Req() req: Request, @Body() body: unknown) {
+    await this.protect(req);
+    return this.invites.visit(body, 'revoke-ai');
   }
   @Post('public/email-invitations/end')
   async end(@Req() req: Request, @Body() body: unknown) {

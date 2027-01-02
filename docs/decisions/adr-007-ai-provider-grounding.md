@@ -93,3 +93,43 @@ Recorte aprovado: assistente contextual em desenvolvimento, com duas corridas fi
 Configuração local do backend: AI_PROVIDER=mock por padrão. Para teste pago autorizado, definir AI_PROVIDER=openai, OPENAI_MODEL com um modelo Responses disponível no projeto e OPENAI_API_KEY com a chave do projeto. Reiniciar o backend após a troca. Uso do fetch nativo do Node, sem instalar SDK. Em produção a rota fica indisponível. A avaliação paga, termos/consentimentos para dados reais, histórico e assistente independente seguem pendentes.
 
 A investigação no Assistente da sidebar pode solicitar uma interpretação via OpenAI Responses, com pergunta predefinida, resumo e até dez voltas da atividade sintética selecionada. O servidor verifica acesso e origem antes da chamada e acesso antes da resposta. Dados de identificação, dados de saúde diários, texto livre e arquivos brutos ficam fora da requisição. A leitura local de atividades reais e a revisão da agenda continuam independentes do provedor. Consentimento específico, cobertura de saúde ampliada e liberação do provedor em produção seguem pendentes.
+
+## Histórico por atividade · 01/01/2027
+
+O PostgreSQL guarda as consultas respondidas do treinador com pergunta, resposta,
+tema, origem, data, versão e evidências da sessão. A chave composta vincula cada
+registro ao treinador, aluno e atividade. A leitura e a gravação verificam o
+vínculo sob bloqueio. A auditoria registra o identificador da consulta sem o texto.
+A mesma solicitação gera um único registro por treino. A exclusão da atividade
+remove suas consultas. O encerramento do vínculo impede a leitura.
+
+O perfil reúne uma conversa por atividade, com cinco treinos por página em ordem de consulta mais recente. As contagens por tema consideram todas as perguntas respondidas.
+O chat recupera dez por vez e sinaliza respostas de versões anteriores.
+A retomada não chama o provedor e não inclui conversas anteriores no contexto
+externo. Continuam fora da chamada externa o texto livre e as métricas reais.
+Erros, perguntas sem tema reconhecido e a demonstração fictícia independente
+ficam fora do histórico.
+
+## Assistente global e conversa geral por aluno · Sprint 07
+
+O layout autenticado do treinador mantém uma única janela de conversa. O treinador pode selecionar o aluno, abrir um treino ou voltar à visão geral. O painel minimizado mantém o contexto e o rascunho na memória durante a navegação interna. Trocar de contexto descarta o rascunho atual. Fechar ou recarregar a página preserva as consultas respondidas no banco.
+
+A conversa geral usa `AthleteTurn` com chave estrangeira composta do vínculo e identificador de solicitação único por treinador e aluno. Assim a conversa geral funciona mesmo quando não há atividade. `AssistantTurn` continua armazenando as perguntas específicas de cada treino. A leitura exige vínculo elegível, a gravação valida CSRF e a auditoria guarda o ID da consulta. Ao excluir o vínculo no banco, a conversa geral é removida em cascata. A consulta com sono exige autorização de saúde da mesma geração também na releitura.
+
+O volume compara os sete dias de calendário até hoje com os sete anteriores em São Paulo, discriminando modalidade e base de duração. A visão geral privilegia registros reais quando disponíveis. A comparação recente abrange até cinco sessões. A consulta de ritmo em 30 dias usa a soma dos tempos ativos dividida pela distância das corridas com os dois valores disponíveis, em duas janelas de 15 dias. A leitura local de recuperação consulta a duração do sono autorizada na semana. Não há ingestão de estresse neste fluxo.
+
+No piloto em desenvolvimento, a chamada geral à OpenAI só é elegível com sessões sintéticas de origens permitidas e sem atividade real no recorte. A classificação de temas é local. Apenas a pergunta predefinida e os indicadores sintéticos necessários seguem ao provedor. Texto livre, histórico anterior, datas de sessão, identificação e sono ficam fora da chamada. As respostas gerais não alteram o calendário. Consentimento para uso externo de registros reais e homologação do provedor em produção continuam pendentes.
+
+### Seleções nos gráficos
+
+O cliente informa o canal, os limites em segundos ou metros e a versão da atividade. A API verifica o vínculo, a revisão, o hash e a existência dos limites nas amostras originais. Limites iguais consultam uma coordenada, que pode incluir vários registros. O histórico usa a conversa do treino e guarda a seleção e as evidências agregadas. A chave de repetição da consulta considera a seleção. A leitura local usa valores válidos, sem interpolação. A média, quando solicitada, é aritmética por amostra. O piloto OpenAI em desenvolvimento recebe somente a pergunta padronizada e agregados de atividades sintéticas elegíveis.
+
+### 02/01/2027 — Conversas autorizadas com dados reais
+
+O responsável técnico aprovou o uso opcional da OpenAI com chave própria e autorização individual revogável. Esta decisão substitui a restrição anterior a perguntas padronizadas para conversas reais elegíveis. O piloto sintético permanece separado. A configuração padrão de novos ambientes mantém o recurso desligado.
+
+O aluno usa o link pessoal do convite de acompanhamento por e-mail já aceito. Autorizar ou revogar a análise externa independe do aceite do acompanhamento e da conexão Garmin. O identificador da autorização contém o hash do texto apresentado e um identificador aleatório renovado a cada novo aceite. O registro de auditoria referencia o convite, a versão e a decisão. A revogação impede novos envios e descarta respostas ainda em processamento. Não cancela uma requisição já enviada nem exclui o histórico. O treinador pode optar pela leitura local em cada conversa.
+
+A API verifica vínculo, escopo e autorização antes de preparar o contexto e novamente antes de gravar. A pergunta e até três interações recentes da mesma autorização são enviadas, separando o aluno do treino e respeitando a revisão da atividade. As respostas anteriores são limitadas a 700 caracteres cada. A filtragem de nomes cadastrados, contatos e identificadores comuns é parcial. O treinador deve evitar dados pessoais em texto livre. O provedor recebe indicadores calculados, sem arquivos, GPS ou tokens Garmin. O pedido usa `store: false`. A política de retenção externa requer revisão antes de publicação.
+
+A consulta usa até 20 voltas, volume de sete dias contra a semana anterior, até cinco sessões recentes e tendência de ritmo quando pertinente. As publicações do dia são referências locais, sem confirmação de execução ou da situação atual na Garmin. Sono e passos dependem de permissão de saúde e geração da conexão. Não há série de estresse. O servidor limita consultas por treinador e não substitui falhas do provedor por respostas locais. O mesmo requestId reutiliza o resultado armazenado. Requisições simultâneas podem gerar mais de uma cobrança antes da gravação.

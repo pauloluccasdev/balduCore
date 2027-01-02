@@ -1,8 +1,10 @@
+import { coachNotes } from './notes.js';
 import {
   Module,
   Controller,
   Get,
   Put,
+  Patch,
   Param,
   Req,
   Query,
@@ -37,6 +39,54 @@ class FeedbackController {
     const user = await this.auth.authenticate(req);
     await this.auth.rateLimit(req, `feedback-read:${user.coachId}`, 120);
     return user.coachId;
+  }
+  @Get('athletes/:id/notes')
+  async notes(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    return coachNotes(
+      this.feedback.db,
+      await this.reader(req),
+      id,
+      'list',
+      query,
+    );
+  }
+  private async writer(req: Request) {
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    await this.auth.rateLimit(req, 'feedback-write:' + user.coachId, 30);
+    return user.coachId;
+  }
+  @Put('athletes/:id/notes')
+  async createNote(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return coachNotes(
+      this.feedback.db,
+      await this.writer(req),
+      id,
+      'create',
+      body,
+    );
+  }
+  @Patch('athletes/:id/notes')
+  async shareNote(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return coachNotes(
+      this.feedback.db,
+      await this.writer(req),
+      id,
+      'sharing',
+      body,
+    );
   }
   @Get('activities/:id/feedback')
   @ApiOperation({

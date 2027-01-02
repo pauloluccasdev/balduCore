@@ -160,10 +160,9 @@ test('OIDC assinado, vínculo pendente, concorrência, CSRF, autorização, expi
     const athlete = await race.find((r) => r.status === 201)!.json();
     assert.equal(athlete.relationship.status, 'pending');
     assert.equal(athlete.email, body.email.toLowerCase());
-    assert.equal(
-      (await mutation('/athletes', b.cookie, sb.csrf, body)).status,
-      201,
-    );
+    const other = await mutation('/athletes', b.cookie, sb.csrf, body);
+    assert.equal(other.status, 201);
+    const otherId = (await other.json()).id;
     assert.equal(
       (
         await fetch(`${base}/athletes/${athlete.id}`, {
@@ -228,6 +227,30 @@ test('OIDC assinado, vínculo pendente, concorrência, CSRF, autorização, expi
       ).status,
       400,
     );
+    const second = await (
+      await mutation('/athletes', a.cookie, sa.csrf, {
+        name: 'Segundo aluno',
+        email: 'second-' + suffix + '@example.org',
+      })
+    ).json();
+    const recent = [otherId, athlete.id, athlete.id].join(',');
+    for (const [index, id] of [athlete.id, second.id].entries()) {
+      const response: Response = await fetch(
+        `${base}/athletes?recent=${recent}&limit=1&page=${index + 1}`,
+        { headers: { cookie: a.cookie } },
+      );
+      const page = await response.json();
+      assert.equal(page.total, 2);
+      assert.deepEqual(
+        page.items.map((item: { id: string }) => item.id),
+        [id],
+      );
+    }
+    const active = await fetch(
+      `${base}/athletes?recent=${recent}&status=active`,
+      { headers: { cookie: a.cookie } },
+    );
+    assert.deepEqual((await active.json()).items, []);
     await assert.rejects(
       database.client.$transaction(async (tx) => {
         await tx.coachAthleteRelationship.delete({

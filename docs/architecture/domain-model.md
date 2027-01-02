@@ -154,3 +154,7 @@ PersonalDataAccess (ADR-014 aprovado) possui uma linha por coach titular e atlet
 ### Correção de identidade no piloto pessoal
 
 Por instrução do responsável, PersonalDataAccess relaciona a conta de treinador operadora do teste (Arthur) ao aluno selecionado que representa o dono da Garmin (Paulo); não exige que Coach e Athlete tenham o mesmo nome/e-mail nem cria Athlete automaticamente. O aluno já cadastrado precisa pertencer ao treinador, não ter vínculo encerrado e ser escolhido explicitamente na primeira conexão. A identidade fica fixa após essa escolha, inclusive após retirada. Mesmo modelo/FKs, sem nova tabela ou transferência de históricos; confirmação local versionada e regra de autorização do ADR-014 preservadas.
+
+## Ciclos de treinamento
+
+TrainingCycle referencia CoachAthleteRelationship por coachId e athleteId. Uma modalidade e um objetivo se aplicam a todas as metas semanais do ciclo. A posição em targets determina o deslocamento em semanas desde start. A versão protege edição e exclusão. Os indicadores são calculados na consulta a partir das atividades autorizadas. Ver [ADR-020](../decisions/adr-020-training-cycles.md).

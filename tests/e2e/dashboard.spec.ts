@@ -167,8 +167,8 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
     await expect(page.getByTestId('dashboard-activities')).toHaveText(
       String(swimming.activities.total),
     );
-    await page.getByRole('link', { name: 'Ver análises', exact: true }).click();
-    await expect(page).toHaveURL(/\/analise-esportiva\?/);
+    await page.getByRole('link', { name: 'Ver treinos', exact: true }).click();
+    await expect(page).toHaveURL(/\/assistente\?aba=treinos/);
     expect(new URL(page.url()).searchParams.get('sport')).toBe('swimming');
     expect(new URL(page.url()).searchParams.get('from')).toBe(
       swimming.filters.from,
@@ -177,7 +177,7 @@ test('dashboard: indicadores persistidos, filtros, links, falha parcial e retira
       swimming.filters.to,
     );
     await expect(page.locator('tbody tr')).toHaveCount(
-      Math.min(swimming.activities.total, 20),
+      Math.min(swimming.activities.total, 5),
     );
     await page.goto('/?period=7&sport=running');
     const running = await (
@@ -308,12 +308,9 @@ test('acompanhamento: entrada da fila e controles da galeria nos dois temas', as
     .click();
   await expect(page).toHaveURL(/\/assistente/);
   await page.goto('/design-system');
-  await page
-    .getByRole('button', { name: 'Aumentar Sessões revisadas' })
-    .click();
-  await expect(page.locator('progress')).toHaveAttribute('value', '4');
-  await page.getByRole('switch', { name: 'Mostrar progresso' }).uncheck();
-  await expect(page.locator('progress')).toHaveCount(0);
+  await expect(
+    page.getByRole('combobox', { name: 'Modalidade' }),
+  ).toBeVisible();
   await page
     .locator('main')
     .getByRole('button', { name: 'Modo claro' })

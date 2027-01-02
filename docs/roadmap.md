@@ -420,11 +420,96 @@ Sprint 07 retomada para revisão do treinador. No ambiente de desenvolvimento, a
 No perfil do aluno, a aba Importações do ambiente local aceita uma atividade FIT ou TCX por arquivo (até 5 MiB). O worker registra origem manual e preserva a distinção entre arquivos reais e registros sintéticos históricos. O modo demo continua aceitando FIT de teste. O leitor TCX coleta métricas de sessão, voltas e amostras disponíveis e descarta coordenadas e identificadores de dispositivo. O piloto de IA continua usando exclusivamente seus exemplos fictícios.
 
 ### Sprint 07 — tela Assistente IA em revisão
-A rota do treinador reúne investigação semanal com métricas calculadas localmente e rascunho de semana-base de corrida para vários alunos. A seleção de treino abre voltas, agenda e cobertura de sono. O treinador revisa conflitos e confirma as sessões individualizadas antes do envio pela integração Garmin existente. O rascunho dura enquanto a tela está aberta. Esta etapa não envia métricas reais à OpenAI. Estresse, interpretação generativa de dados reais, importação de planilhas de grupo e histórico persistente dependem de etapas posteriores.
+A rota do treinador reúne investigação semanal com métricas calculadas localmente e rascunho de semana-base de corrida para vários alunos. A seleção de treino abre voltas, agenda e cobertura de sono. O treinador revisa conflitos e confirma as sessões individualizadas antes do envio pela integração Garmin existente. O rascunho dura enquanto a tela está aberta. Esta etapa não envia métricas reais à OpenAI. Estresse, interpretação generativa de dados reais e importação de planilhas de grupo dependem de etapas posteriores.
 
 Atualização de escopo: o Assistente IA abre diretamente no painel individual do aluno. O planejamento semanal em grupo foi retirado dessa tela.
 
 ### Sprint 07 · acompanhamento do treinador (em revisão)
 
-Materiais compartilhados, galeria, navegação móvel e entrada da fila de revisão
-no painel do aluno. O piloto externo segue o escopo de dados do ADR 007.
+A fila de revisão abre o painel do aluno. A interface usa novamente o design Baldu Insights v3. O piloto externo segue o escopo de dados do ADR 007.
+
+O dashboard e a página Assistente IA compartilham a conversa sobre uma
+atividade. O treinador escolhe entre os cinco treinos recentes do filtro e
+abre o painel semanal para aprofundar a revisão. A leitura local consulta o
+resumo e até cem voltas da sessão. O piloto OpenAI usa os temas autorizados
+do ADR 007 em desenvolvimento. Ao trocar de treino, o chat recupera as consultas daquela atividade.
+
+### Sprint 07 · histórico de consultas (em revisão)
+
+O dashboard, o Assistente IA e a Análise Esportiva compartilham as perguntas
+respondidas por treino. No perfil do aluno, Histórico IA resume os temas,
+mostra a última resposta e o número de perguntas em uma única conversa por treino. O treinador pode retomar a conversa no painel lateral da aba Histórico IA. Minimizar mantém o rascunho enquanto a conversa segue montada. Fechar descarta o texto não enviado e preserva as consultas salvas. A implantação exige
+a migração `20270101020000_assistant_turns`. O histórico começa com as
+consultas feitas após a atualização.
+
+### Sprint 07 · assistente global em revisão
+
+O painel flutuante permanece no layout do treinador. O dashboard oferece atalhos para escolher um aluno. Perfil e análise abrem o contexto da tela. A aba Histórico IA permite retomar tanto uma conversa geral quanto as conversas por treino. O resumo semanal, os temas disponíveis e os limites de uso do provedor estão no [ADR 007](decisions/adr-007-ai-provider-grounding.md).
+
+O seletor com busca prioriza os três alunos ativos mais recentes da sessão. Ao selecionar um aluno ou abrir o assistente flutuante no perfil, o treinador vê a conversa geral e até cinco conversas por treino por página. A prévia da última pergunta geral respeita as mesmas permissões de saúde do chat. “Nova conversa” permite escolher um treino ou preparar uma pergunta geral sobre recuperação, volume ou outro assunto. O envio é manual e reutiliza a conversa correspondente. Mudar de aluno ou sair do chat descarta rascunhos não enviados.
+
+Aplicar a migração `20270101230000_athlete_turns` antes da API. Permanecem pendentes a revisão do treinador, o consentimento específico para dados reais na OpenAI e as políticas de retenção e custo para produção.
+
+### Sprint 07 — Perguntas nos gráficos
+
+No modal de gráficos do Assistente IA, o treinador pode marcar um ponto ou delimitar um trecho por tempo ou distância, inclusive pelo teclado em **Marcar pelo eixo**. A ação **Perguntar à assistente** abre a conversa do treino. A consulta registra a métrica e os limites no histórico. Ao fechar a conversa, a marcação permanece até ser limpa ou substituída. A leitura local identifica as métricas mencionadas e resume as amostras. A validação do piloto externo com dados sintéticos continua pendente.
+
+### Sprint 07 — OpenAI com autorização por aluno, em revisão
+
+Aplicar `20270102040000_ai_grant` antes da API. No backend, usar `BALDUCORE_AI_ENABLED=true`, `AI_PROVIDER=openai`, `OPENAI_MODEL` e `OPENAI_API_KEY` próprios da operação. Reiniciar a API após alterações. Para interromper o tráfego contextual, definir `BALDUCORE_AI_ENABLED=false` e reiniciar. O piloto sintético em desenvolvimento segue a configuração de AI_PROVIDER.
+
+O aluno reabre o convite aceito por e-mail e seleciona **Autorizar análise com OpenAI**. Pode revogar no mesmo link. O treinador reabre a conversa geral, o treino ou a seleção de gráfico para consultar em linguagem livre. Vínculos sem esse consentimento continuam com leitura local para dados reais.
+
+Testes locais cobrem consentimento, revogação durante a consulta, isolamento e histórico com provedor simulado. Pendências para produção incluem validar créditos e respostas reais, revisar retenção e termos, avaliar custo, concorrência e qualidade das interpretações e definir a origem autorizada das métricas de estresse.
+
+### Sprint 07 — Sugestões e reaproveitamento de respostas
+
+O botão **Recentes** abre um menu sobre a conversa com até três perguntas respondidas, altura limitada e rolagem própria. Esc ou um clique fora fecha o menu. A frequência e a ordem das últimas 30 consultas elegíveis carregadas definem a prioridade. A cada dez posições o peso cai pela metade. Em um treino novo, as sugestões iniciais priorizam os temas das últimas 30 consultas do treinador em outros treinos do mesmo aluno, separando atividades reais e de teste. Nenhuma mensagem desses outros treinos é copiada.
+
+A opção **Rever** localiza a resposta original com sua data, sem chamar a OpenAI. Clicar na pergunta preenche um rascunho editável. Enviar novamente solicita uma nova resposta e pode consumir tokens. Perguntas sem resposta e revisões desatualizadas ficam fora das sugestões. Nos gráficos a seleção precisa coincidir com o canal, eixo, limites e versão da atividade.
+
+No chat do gráfico, o ponto ou trecho aparece como citação acima do campo e junto à pergunta salva. O treinador pode remover e recolocar a referência sem perder o rascunho. A seleção permanece ativa para perguntas seguintes até ser removida ou o chat ser fechado.
+
+### Sprint 07 — Navegação do Assistente IA
+
+A navegação principal concentra o acompanhamento em **Visão geral**, **Treinos**, **Comparar** e **Conversas**. Em Treinos, o treinador consulta todos os alunos ou filtra por aluno, modalidade e período. Cada sessão oferece acesso ao chat, aos gráficos e aos detalhes técnicos. Comparar reaproveita a tabela de sessões por aluno. Conversas permite retomar o histórico de cada treino e a conversa geral. As URLs antigas de atividades, análises e seções do perfil continuam disponíveis. A mudança de navegação não amplia os dados enviados à OpenAI.
+
+A listagem de Alunos compartilha o cabeçalho do Dashboard e do Assistente IA. O nome abre o perfil e o atalho **Acompanhar com IA** leva ao painel do aluno ativo. Em telas pequenas, a lista reorganiza contato, vínculo, conexão Garmin e ações sem rolagem horizontal.
+
+O perfil do aluno abre em Dados cadastrais, com edição direta de nome e e-mail. O antigo Resumo também abre essa aba. Importações quando disponíveis, conexão Garmin e notas permanecem no perfil. O Assistente IA concentra histórico de treinos, comparações e conversas. Em Recuperação na semana, o treinador pode abrir o histórico diário de sono e passos. A comparação anterior segue acessível no perfil sem vínculo ativo.
+
+O menu Planejamento reúne a agenda e a prescrição individual existentes. A seleção de alunos ativos e a permissão Garmin para envio de treinos continuam obrigatórias para prescrever. A navegação a partir do perfil ou do Assistente leva o aluno selecionado. Links antigos para as seções transferidas redirecionam ao destino correspondente.
+
+### Sprint 07 — Notas na visão geral
+
+O cartão **Notas do treinador** reúne três prévias, cadastro de nota geral ou vinculada a uma atividade da semana e histórico lateral paginado. Os diários estruturados continuam disponíveis em **Diários de treino** e pela análise da atividade. A antiga aba Notas do perfil redireciona para esses diários.
+
+Antes de publicar a API, aplicar a migração `20270102060000_coach_notes`. A autorização de análise existente exclui notas. O aluno pode autorizar separadamente o uso das notas pelo convite aceito por e-mail. O treinador escolhe individualmente quais notas podem ser usadas na consulta contextual. Ver [ADR-016](decisions/adr-016-coach-notes.md).
+
+### Planejamento individual — calendário interativo
+
+O treinador pode alternar semana e mês, voltar a Hoje no fuso de São Paulo e abrir a prescrição pela data. Em telas estreitas o mês vira uma lista de dias. A leitura mensal reúne de quatro a seis consultas semanais sequenciais da agenda autorizada. Uma falha sinaliza indisponibilidade do período.
+
+O rascunho permanece em memória enquanto o treinador navega pelo calendário do mesmo aluno. Clicar em outra data altera o dia do rascunho. Duplicar exige uma estrutura conhecida e abre uma cópia sem data para revisão. O envio continua manual. Recarregar a página ou trocar de aluno encerra o rascunho. A agenda apresenta prescrições, sem inferir execução.
+
+### Planejamento individual — biblioteca privada
+
+Em Planejamento → Biblioteca, o treinador pode criar, pesquisar, filtrar, visualizar, editar e excluir modelos. O formulário de prescrição também permite salvar como modelo, preservando a edição em andamento. A biblioteca usa páginas de cinco itens. Para agendar, o treinador seleciona o aluno com autorização Garmin e usa o modelo como cópia editável no calendário. A data vem do rascunho de destino, quando presente. Ver [ADR-017](decisions/adr-017-workout-library.md).
+
+A migração 20270102080000_workout_templates é necessária antes de publicar a API. A versão protege contra edições simultâneas. O histórico de versões do modelo não é armazenado.
+
+### Planejamento — grupos com revisão individual
+
+Em Planejamento → Grupos, o treinador mantém grupos privados de alunos ativos. Preparar treino abre a escolha de um modelo e de uma data comum. Cada participante tem revisão e confirmação próprias. O progresso fica na tela durante a revisão e as publicações seguem o fluxo individual Garmin. A alteração ou exclusão do grupo não altera os agendamentos nem exclui alunos. Ver [ADR-018](decisions/adr-018-training-groups.md). Aplicar a migração 20270102090000_training_groups antes de publicar a API.
+
+### Planejamento — semana com IA
+
+Em Planejamento → Planejar com IA, o treinador seleciona aluno, semana, modalidade, objetivo, dias disponíveis e limite de 5 a 180 minutos por sessão. A sugestão da OpenAI exige autorização individual e histórico real. O treinador confere os indicadores e revisa cada sessão no editor existente. Pode manter alterações na tela, salvar um modelo ou confirmar um envio individual à Garmin. Trocar de aluno, recarregar ou sair descarta a semana. Sem migração adicional. Ver [ADR-019](decisions/adr-019-planning-ai.md).
+
+Validação local com PostgreSQL de teste, OpenAI e envio Garmin simulados. Pendente validar com o modelo configurado e conferir conflitos de agenda manualmente.
+
+### Planejamento — ciclos por aluno
+
+Planejamento → Ciclos permite criar, editar e excluir metas de duração por modalidade. O treinador pode analisar uma semana no Assistente IA ou usar a meta para preparar um rascunho semanal. A evolução considera registros reais e preserva as indicações de cobertura. O treinador confere possíveis conflitos e o saldo da semana antes de enviar. Ver [ADR-020](decisions/adr-020-training-cycles.md).
+
+Aplicar a migração 20270102110000_training_cycles antes de publicar a API. Migração validada localmente e no banco de testes. Sem publicação em produção.

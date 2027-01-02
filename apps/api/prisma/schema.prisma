@@ -27,6 +27,8 @@ model Coach {
   athletes  Athlete[]
   relationships CoachAthleteRelationship[]
   audits AuditLog[]
+  workoutTemplates WorkoutTemplate[]
+  trainingGroups TrainingGroup[]
   @@unique([issuer, subject])
 }
 
@@ -103,7 +105,11 @@ model CoachAthleteRelationship {
   personalDataAccess PersonalDataAccess?
   garminConnection GarminConnection?
   trainingPublications TrainingPublication[]
+  trainingMemberships TrainingMember[]
+  trainingCycles TrainingCycle[]
   wellnessSummaries WellnessSummary[]
+  athleteTurns AthleteTurn[]
+  notes CoachNote[]
   activities Activity[]
   fitImports FitImport[]
   monitoring MonitoringEvent[]
@@ -134,6 +140,7 @@ enum ConsentDecision {
 }
 
 model Invitation {
+  aiGrant String?
   id String @id @default(uuid())
   coachId String
   athleteId String
@@ -340,6 +347,8 @@ model Activity {
   splits ActivitySplit[]
   fitImport FitImport?
   analyses SportsAnalysis[]
+  assistantTurns AssistantTurn[]
+  notes CoachNote[]
   feedback CoachFeedback?
   monitoring MonitoringEvent[]
   reviewedAt DateTime?
@@ -548,4 +557,107 @@ model WellnessSummary {
   sleepScore Int?
   receivedAt DateTime
   @@id([coachId, athleteId, generation, day, kind])
+}
+
+model CoachNote {
+  id String @id
+  coachId String
+  athleteId String
+  activityId String?
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Cascade)
+  activity Activity? @relation(fields: [coachId, athleteId, activityId], references: [coachId, athleteId, id], onDelete: Cascade)
+  text String
+  aiGrant String?
+  createdAt DateTime @default(now())
+  @@index([coachId, athleteId, createdAt, id])
+}
+
+model AssistantTurn {
+  noteContext String?
+  aiGrant String?
+  healthGeneration Int?
+  id String @id @default(uuid())
+  coachId String
+  athleteId String
+  activityId String
+  activity Activity @relation(fields: [coachId, athleteId, activityId], references: [coachId, athleteId, id], onDelete: Cascade)
+  requestId String
+  revision Int
+  dataHash String
+  topic String
+  message String
+  provider String
+  answer String
+  snapshot Json
+  note String?
+  createdAt DateTime @default(now())
+  @@unique([activityId, requestId])
+  @@index([coachId, athleteId, createdAt, id])
+  @@index([activityId, createdAt, id])
+}
+
+model AthleteTurn {
+  noteContext String?
+  aiGrant String?
+  id String @id @default(uuid())
+  coachId String
+  athleteId String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Cascade)
+  requestId String
+  message String
+  answer String
+  provider String
+  evidence String[]
+  healthGeneration Int?
+  createdAt DateTime @default(now())
+  @@unique([coachId, athleteId, requestId])
+  @@index([coachId, athleteId, createdAt, id])
+}
+
+model WorkoutTemplate {
+  id String @id @default(uuid())
+  coachId String
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  name String
+  nameKey String
+  sport String
+  structure Json
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  @@unique([coachId, nameKey])
+  @@index([coachId, updatedAt])
+}
+
+model TrainingGroup {
+  id String @id @default(uuid())
+  coachId String
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  name String
+  version Int @default(1)
+  members TrainingMember[]
+  @@unique([coachId, id])
+  @@unique([coachId, name])
+}
+
+model TrainingMember {
+  coachId String
+  groupId String
+  athleteId String
+  group TrainingGroup @relation(fields:[coachId,groupId], references:[coachId,id], onDelete:Cascade)
+  relationship CoachAthleteRelationship @relation(fields:[coachId,athleteId], references:[coachId,athleteId], onDelete:Cascade)
+  @@id([coachId,groupId,athleteId])
+  @@index([coachId,athleteId])
+}
+
+model TrainingCycle {
+  id String @id @default(uuid())
+  coachId String
+  athleteId String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  sport String
+  goal String
+  start DateTime @db.Date
+  targets Int[]
+  version Int @default(1)
+  @@unique([coachId, athleteId, sport, start])
 }

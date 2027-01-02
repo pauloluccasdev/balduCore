@@ -4,10 +4,12 @@ import { CreateAthlete } from '../athletes/create-athlete';
 import { Select } from '../../components/select';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Users, Activity, ChartNoAxesCombined, Bell } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
+import { CardPages } from './card-pages';
+import { CoachDesk } from './coach-desk';
 import { useRouter } from 'next/navigation';
 import { Card, MetricCard } from '../../components/ui';
-import { sports } from '../activities/types';
+import { duration, formatNumber, sports } from '../activities/types';
 import type { DashboardData } from './types';
 export function Dashboard({
   reviewQueue,
@@ -38,6 +40,12 @@ export function Dashboard({
     from: '',
     to: '',
   };
+  const activityParams = new URLSearchParams({
+    from: filters.from,
+    to: filters.to,
+    limit: '5',
+  });
+  if (filters.sport) activityParams.set('sport', filters.sport);
   async function refresh() {
     setBusy(true);
     setError('');
@@ -57,6 +65,7 @@ export function Dashboard({
             : 'Não foi possível atualizar o dashboard. Tente novamente.',
         );
       setData(await response.json());
+      router.refresh();
       notifySuccess('Dashboard atualizado.');
     } catch (cause) {
       notifyError((cause as Error).message);
@@ -75,24 +84,21 @@ export function Dashboard({
           </ol>
         </nav>
         <button
-          className="button"
+          className="button dashboard-refresh"
           type="button"
           disabled={busy}
+          aria-label="Atualizar dashboard"
+          aria-busy={busy}
           onClick={() => void refresh()}
-          title={
-            data
-              ? 'Última consulta em ' +
-                new Date(data.generatedAt).toLocaleString('pt-BR', {
-                  timeZone: 'America/Sao_Paulo',
-                })
-              : undefined
-          }
         >
-          {busy ? 'Atualizando…' : 'Atualizar dashboard'}
+          <RotateCw size={17} aria-hidden />
+          <span aria-hidden>
+            {busy ? 'Atualizando…' : 'Atualizar dashboard'}
+          </span>
         </button>
       </div>
       <div className="app-shell">
-        <main className="main-content" id="dashboard" tabIndex={-1}>
+        <main className="main-content coach-home" id="dashboard" tabIndex={-1}>
           <header className="page-header">
             <div>
               <h1>
@@ -113,9 +119,6 @@ export function Dashboard({
                 })()}
                 , <span>{coachName.split(' ')[0]}</span>
               </h1>
-              <p className="subtitle">
-                Visão geral dos seus atletas e atividades.
-              </p>
             </div>
             <div className="header-actions">
               <form className="dashboard-filter" method="get">
@@ -162,64 +165,6 @@ export function Dashboard({
               </form>
             </div>
           </header>
-          {reviewQueue}
-          {data?.athletes.total === 0 ? (
-            <Card title="Acompanhe seu primeiro aluno">
-              <p>
-                Cadastre o aluno para iniciar o acompanhamento. Depois que ele
-                autorizar a Garmin, os novos treinos aparecerão no histórico.
-              </p>
-              <CreateAthlete invite={emailInvitations} />
-            </Card>
-          ) : (
-            <section className="panel insights-shortcuts">
-              <div className="panel-head">
-                <h2>Atalhos rápidos</h2>
-              </div>
-              <div className="quick-actions">
-                {[
-                  {
-                    href: '/alunos',
-                    title: 'Seus atletas',
-                    detail: 'Consultar alunos',
-                    Icon: Users,
-                    tone: 'tan',
-                  },
-                  {
-                    href: '/atividades',
-                    title: 'Histórico de atividades',
-                    detail: 'Ver treinos realizados',
-                    Icon: Activity,
-                    tone: 'amber',
-                  },
-                  {
-                    href: '/analise-esportiva',
-                    title: 'Análise esportiva',
-                    detail: 'Investigar resultados',
-                    Icon: ChartNoAxesCombined,
-                    tone: 'green',
-                  },
-                  {
-                    href: '/monitoramento',
-                    title: 'Monitoramento',
-                    detail: 'Consultar pendências',
-                    Icon: Bell,
-                    tone: 'rose',
-                  },
-                ].map(({ href, title, detail, Icon, tone }) => (
-                  <Link key={href} href={href} className={`qa ${tone}`}>
-                    <span className="qa-icon">
-                      <Icon />
-                    </span>
-                    <span className="qa-text">
-                      <span className="qa-title">{title}</span>
-                      <span className="qa-sub">{detail}</span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -227,7 +172,12 @@ export function Dashboard({
                 ' Abaixo está a última consulta bem-sucedida; os indicadores não foram atualizados.'}
             </p>
           )}
-          {data?.athletes.total === 0 ? null : data ? (
+          {data?.athletes.total === 0 ? (
+            <Card title="Acompanhe seu primeiro aluno">
+              <p>Cadastre um aluno para começar a analisar treinos.</p>
+              <CreateAthlete invite={emailInvitations} />
+            </Card>
+          ) : data ? (
             <>
               <div className="metrics-grid history-metrics">
                 <MetricCard label="Total de alunos">
@@ -268,6 +218,97 @@ export function Dashboard({
                       `${data.activities.synthetic} de demonstração`}
                   </p>
                 </MetricCard>
+              </div>
+              <div className="desk-grid">
+                <CoachDesk />
+                {reviewQueue}
+                <Card
+                  title="Atividades recentes"
+                  aside={<Link href="/assistente?aba=treinos">Ver todas</Link>}
+                >
+                  {data.activities.items.length ? (
+                    <CardPages
+                      key={data.generatedAt}
+                      label="Atividades recentes"
+                      items={data.activities.items}
+                      total={data.activities.total}
+                      endpoint={'/api/activities?' + activityParams}
+                    >
+                      {(rows) => (
+                        <ul className="review-queue">
+                          {rows.map((a) => (
+                            <li key={a.id}>
+                              <Link href={'/atividades/' + a.id}>
+                                <span>
+                                  <strong>{a.athleteName}</strong>
+                                  <small>
+                                    {sports[a.sport]} ·{' '}
+                                    {new Date(a.startedAt).toLocaleDateString(
+                                      'pt-BR',
+                                      { timeZone: 'America/Sao_Paulo' },
+                                    )}
+                                    {a.isSynthetic ? ' · Teste' : ''}
+                                  </small>
+                                </span>
+                                <span>
+                                  {a.distanceMeters === null
+                                    ? ''
+                                    : formatNumber(
+                                        a.distanceMeters,
+                                        ' km',
+                                        1000,
+                                      )}
+                                  <small>{duration(a.durationSeconds)}</small>
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </CardPages>
+                  ) : (
+                    <p className="muted">Sem registros no período.</p>
+                  )}
+                </Card>
+                <Card
+                  title="Treinos por modalidade"
+                  aside={
+                    <Link href={'/assistente?aba=treinos&' + activityParams}>
+                      Ver treinos
+                    </Link>
+                  }
+                >
+                  {data.volumes.length > 0 && (
+                    <CardPages
+                      key={data.generatedAt}
+                      label="Treinos por modalidade"
+                      items={data.volumes}
+                    >
+                      {(rows) =>
+                        rows.map((v) => (
+                          <div
+                            className="sport-count"
+                            key={v.sport + v.isSynthetic}
+                          >
+                            <span>
+                              {sports[v.sport]}
+                              {v.isSynthetic ? ' · Teste' : ''}
+                            </span>
+                            <strong>{v.total}</strong>
+                            <meter
+                              aria-label={sports[v.sport]}
+                              value={v.total}
+                              max={data.activities.total || 1}
+                            />
+                          </div>
+                        ))
+                      }
+                    </CardPages>
+                  )}
+                  {!data.volumes.length && (
+                    <p className="muted">Sem registros no período.</p>
+                  )}
+                </Card>
               </div>
             </>
           ) : (

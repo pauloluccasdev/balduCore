@@ -1,3 +1,4 @@
+import { PlanningModule } from './modules/planning/planning.module.js';
 import { garminRequestAllowed } from './modules/garmin-connections/business-push.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
@@ -94,6 +95,11 @@ export async function createApp(
             features.client,
             features.config,
             garmin?.service.queue,
+            features.provider,
+          ),
+          PlanningModule.register(
+            features.client,
+            features.config,
             features.provider,
           ),
           GarminModule.register(

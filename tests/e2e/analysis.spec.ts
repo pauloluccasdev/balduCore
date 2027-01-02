@@ -76,6 +76,20 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
       ).status(),
     ).toBe(201);
     await page.goto(`/alunos/${athlete.id}`);
+    const sections = page.getByRole('navigation', { name: 'Seções do perfil' });
+    await expect(sections.locator('[aria-current]')).toHaveText(
+      'Dados cadastrais',
+    );
+    await expect(sections).not.toContainText('Resumo');
+    const fullName = page.getByLabel('Nome completo', { exact: true });
+    const saveContact = page.getByRole('button', { name: 'Salvar alterações' });
+    await expect(fullName).toHaveValue(name);
+    await expect(saveContact).toBeDisabled();
+    await fullName.fill('Nome provisório');
+    await expect(saveContact).toBeEnabled();
+    await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+    await expect(fullName).toHaveValue(name);
+    await expect(saveContact).toBeDisabled();
     await page.getByRole('link', { name: 'Importações', exact: true }).click();
     await page
       .getByLabel('Arquivo FIT de teste', { exact: true })
@@ -108,17 +122,30 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
         return data.analysis?.status;
       })
       .toBe('completed');
+    await page.goto('/assistente?aba=treinos&aluno=' + athlete.id);
+    const tabs = page.getByRole('navigation', { name: 'Seções do assistente' });
+    await expect(page.locator('.training-history')).toContainText(name);
     await page
-      .getByRole('link', { name: 'Análises do aluno', exact: true })
+      .getByRole('button', { name: 'Gráficos', exact: true })
+      .first()
       .click();
-    await expect(
-      page.getByRole('heading', { name: 'Análise esportiva', exact: true }),
-    ).toBeVisible();
+    const modal = page.getByRole('dialog', { name: 'Gráficos e evidências' });
+    await expect(modal.locator('.recharts-surface').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    for (const label of ['Comparar', 'Conversas', 'Treinos']) {
+      await tabs.getByRole('link', { name: label, exact: true }).click();
+      await expect(tabs.locator('[aria-current]')).toHaveText(label);
+      expect(new URL(page.url()).searchParams.get('aluno')).toBe(athlete.id);
+    }
+    await page
+      .getByRole('button', { name: /Ações:/ })
+      .first()
+      .click();
     await page
       .getByRole('link', { name: 'Analisar atividade', exact: true })
       .click();
     await expect(
-      page.getByRole('heading', { name: 'Contexto da análise', exact: true }),
+      page.getByRole('heading', { name: 'Dados para análise', exact: true }),
     ).toBeVisible();
     await expect(page.getByText('3 eventos', { exact: true })).toBeVisible();
     for (const chart of [
@@ -222,4 +249,46 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
   } finally {
     await context.close();
   }
+});
+
+test('sugestões priorizam frequência e recência e separam trechos e revisões', async () => {
+  const { recentQuestions } =
+    await import('../../apps/web/src/features/assistant/question-suggestions');
+  const base = {
+    id: '1',
+    message: 'Como variou o ritmo?',
+    answer: 'Resposta inicial',
+  };
+  const chart = {
+    channel: 'pace' as const,
+    range: { kind: 'time' as const, from: 10, to: 20 },
+    revision: 1,
+    hash: 'a'.repeat(64),
+  };
+  const turns = [
+    base,
+    { ...base, id: '2', message: ' COMO  variou o ritmo ', answer: 'Atual' },
+    { ...base, id: '3', message: 'Como foi o sono?' },
+    { ...base, id: '4', message: 'Versão anterior', outdated: true },
+    {
+      ...base,
+      id: '5',
+      message: 'Trecho',
+      snapshot: {
+        chartKey: JSON.stringify(chart),
+        chartLabel: 'Ritmo',
+        chartEvidence: [],
+        synthetic: true,
+      },
+    },
+    { ...base, id: '6', message: 'Erro', answer: '' },
+  ];
+  expect(recentQuestions(turns).map((t) => t.id)).toEqual(['2', '3']);
+  expect(recentQuestions(turns, chart).map((t) => t.id)).toEqual(['5']);
+  expect(
+    recentQuestions(turns, { ...chart, range: { ...chart.range, to: 21 } }),
+  ).toEqual([]);
+  expect(recentQuestions(turns, { ...chart, channel: 'heartRate' })).toEqual(
+    [],
+  );
 });

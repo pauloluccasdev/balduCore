@@ -1,4 +1,5 @@
 'use client';
+import { useConfirmation } from '../../components/confirmation';
 import { notifyError, notifySuccess } from '../../components/toast';
 import { RowActions } from '../../components/row-actions';
 import { Pagination } from '../../components/pagination';
@@ -88,6 +89,7 @@ export function FeedbackEditor({
   initialHistory: History;
 }) {
   const [section, setSection] = useState('Observações');
+  const confirm = useConfirmation();
   const [data, setData] = useState(initial);
   const [draft, setDraft] = useState<FeedbackContent>(initial.content);
   const [version, setVersion] = useState(initial.version);
@@ -115,17 +117,37 @@ export function FeedbackEditor({
     const leave = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
-    const click = (event: MouseEvent) => {
+    let approved: HTMLAnchorElement | null = null;
+    const click = async (event: MouseEvent) => {
       const target =
         event.target instanceof Element
-          ? event.target.closest('a[href]')
+          ? event.target.closest<HTMLAnchorElement>('a[href]')
           : null;
       if (
-        target &&
-        !window.confirm('Há alterações não salvas. Deseja sair e descartá-las?')
+        !target ||
+        target === approved ||
+        target.target === '_blank' ||
+        target.hasAttribute('download') ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (
+        (await confirm({
+          title: 'Sair sem salvar?',
+          description: 'As alterações feitas nesta nota serão perdidas.',
+          action: 'Sair sem salvar',
+        })) &&
+        target.isConnected
       ) {
-        event.preventDefault();
-        event.stopPropagation();
+        approved = target;
+        target.click();
+        approved = null;
       }
     };
     window.addEventListener('beforeunload', leave);
@@ -134,7 +156,7 @@ export function FeedbackEditor({
       window.removeEventListener('beforeunload', leave);
       document.removeEventListener('click', click, true);
     };
-  }, [hasChanges]);
+  }, [hasChanges, confirm]);
   function update(
     field: 'execution' | 'observations' | 'decisions',
     value: string,
@@ -222,9 +244,12 @@ export function FeedbackEditor({
   async function reload() {
     if (
       hasChanges &&
-      !window.confirm(
-        'Recarregar descarta as alterações locais. Deseja continuar?',
-      )
+      !(await confirm({
+        title: 'Recarregar versão salva?',
+        description:
+          'As alterações locais serão substituídas pela última versão salva da nota.',
+        action: 'Recarregar',
+      }))
     )
       return;
     setLoading(true);

@@ -5,10 +5,12 @@ import { serverApi } from '../../lib/server-auth';
 
 export async function WellnessHistory({
   athleteId,
+  context,
   page,
   limit,
 }: {
   athleteId: string;
+  context: Record<string, string>;
   page: number;
   limit: number;
 }) {
@@ -86,7 +88,14 @@ export async function WellnessHistory({
             page={page}
             total={result.total}
             limit={limit}
-            href={(n) => '?secao=saude&page=' + n + '&limit=' + limit}
+            href={(n) =>
+              '?' +
+              new URLSearchParams({
+                ...context,
+                page: String(n),
+                limit: String(limit),
+              })
+            }
           />
         </>
       ) : (

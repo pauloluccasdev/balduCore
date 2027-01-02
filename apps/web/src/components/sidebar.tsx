@@ -2,12 +2,10 @@
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
-  Activity,
   Bell,
   CalendarDays,
-  ChartNoAxesCombined,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
@@ -18,17 +16,11 @@ import {
   X,
 } from 'lucide-react';
 const navigation = [
-  { label: 'Dashboard', icon: LayoutDashboard, sprint: null },
-  { label: 'Alunos', icon: Users, sprint: null },
-  { label: 'Planejamento', icon: CalendarDays, sprint: 'MVP 2' },
-  { label: 'Atividades', icon: Activity, sprint: null },
-  {
-    label: 'Análise Esportiva',
-    icon: ChartNoAxesCombined,
-    sprint: null,
-  },
-  { label: 'Assistente IA', icon: Sparkles, sprint: null },
-  { label: 'Notificações', icon: Bell, sprint: null },
+  { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
+  { label: 'Assistente IA', icon: Sparkles, href: '/assistente' },
+  { label: 'Alunos', icon: Users, href: '/alunos' },
+  { label: 'Planejamento', icon: CalendarDays, href: '/planejamento' },
+  { label: 'Notificações', icon: Bell, href: '/monitoramento' },
 ];
 function SidebarContent({
   onNavigate,
@@ -38,6 +30,11 @@ function SidebarContent({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
+  const search = useSearchParams();
+  const profileId =
+    pathname === '/assistente'
+      ? search.get('aluno')
+      : pathname.match(/^\/alunos\/([^/]+)/)?.[1];
   return (
     <>
       <Link
@@ -58,49 +55,30 @@ function SidebarContent({
       </Link>
       <nav className="sidebar-navigation" aria-label="Navegação principal">
         <ul className="nav-list">
-          {navigation.map(({ label, icon: Icon, sprint }) => {
-            const href =
-              label === 'Dashboard'
-                ? '/'
-                : label === 'Atividades'
-                  ? '/atividades'
-                  : label === 'Notificações'
-                    ? '/monitoramento'
-                    : label === 'Análise Esportiva'
-                      ? '/analise-esportiva'
-                      : label === 'Assistente IA'
-                        ? '/assistente'
-                        : '/alunos';
+          {navigation.map(({ label, icon: Icon, href }) => {
             const active =
-              href === '/' ? pathname === '/' : pathname.startsWith(href);
+              href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(href) ||
+                  (href === '/assistente' &&
+                    /^\/(atividades|analise-esportiva)(\/|$)/.test(pathname));
             return (
               <li key={label}>
-                {sprint ? (
-                  <div
-                    className="nav-item future"
-                    aria-label={
-                      collapsed ? label + ' em desenvolvimento' : undefined
-                    }
-                    aria-disabled="true"
-                    title={`${label} em desenvolvimento`}
-                  >
-                    <Icon size={19} aria-hidden="true" />
-                    <span>{label}</span>
-                    <small>{sprint === 'MVP 2' ? 'MVP 2' : 'Em breve'}</small>
-                  </div>
-                ) : (
-                  <Link
-                    className={`nav-item ${active ? 'active' : ''}`}
-                    title={collapsed ? label : undefined}
-                    aria-label={collapsed ? label : undefined}
-                    href={href}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={onNavigate}
-                  >
-                    <Icon size={19} aria-hidden="true" />
-                    <span>{label}</span>
-                  </Link>
-                )}
+                <Link
+                  className={`nav-item ${active ? 'active' : ''}`}
+                  title={collapsed ? label : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  href={
+                    href === '/planejamento' && profileId
+                      ? '/planejamento?aluno=' + encodeURIComponent(profileId)
+                      : href
+                  }
+                  aria-current={active ? 'page' : undefined}
+                  onClick={onNavigate}
+                >
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
               </li>
             );
           })}
@@ -131,7 +109,6 @@ export function Sidebar({
 }) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [preview, setPreview] = useState(false);
-  const path = usePathname();
   const compact = collapsed && !preview;
   const toggleLabel =
     collapsed && preview
@@ -193,35 +170,6 @@ export function Sidebar({
         </span>
         <span className="badge">Coach</span>
       </div>
-      <nav className="glass-dock" aria-label="Acesso rápido">
-        {[
-          { href: '/', label: 'Início', icon: LayoutDashboard },
-          { href: '/alunos', label: 'Alunos', icon: Users },
-          { href: '/assistente', label: 'Assistente', icon: Sparkles },
-        ].map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={
-              (href === '/' ? path === '/' : path.startsWith(href))
-                ? 'page'
-                : undefined
-            }
-          >
-            <Icon size={18} aria-hidden />
-            {label}
-          </Link>
-        ))}
-        <button
-          type="button"
-          aria-label="Abrir menu"
-          aria-haspopup="dialog"
-          onClick={() => dialog.current?.showModal()}
-        >
-          <Menu size={18} aria-hidden />
-          Menu
-        </button>
-      </nav>
       <dialog
         ref={dialog}
         className="mobile-dialog"

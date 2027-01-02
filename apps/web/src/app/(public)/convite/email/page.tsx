@@ -2,13 +2,14 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 async function requestInvite(
-  action: 'preview' | 'accept' | 'end',
+  action: 'preview' | 'accept' | 'end' | 'authorize-ai' | 'revoke-ai',
   token: string,
+  version?: string,
 ) {
   const result = await fetch('/api/public/email-invitations/' + action, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, version }),
     cache: 'no-store',
   });
   if (!result.ok)
@@ -18,6 +19,12 @@ async function requestInvite(
         : 'Não foi possível consultar o convite. Tente novamente.',
     );
   return result.json() as Promise<{
+    aiVersion: string;
+    aiStatement: string;
+    notesAuthorized: boolean;
+    notesVersion: string;
+    notesStatement: string;
+    aiAuthorized: boolean;
     businessAvailable: boolean;
     garminConnected: boolean;
     coachName: string;
@@ -28,6 +35,12 @@ async function requestInvite(
 export default function EmailInvitePage() {
   const token = useRef('');
   const [invite, setInvite] = useState<{
+    aiVersion: string;
+    aiStatement: string;
+    notesAuthorized: boolean;
+    notesVersion: string;
+    notesStatement: string;
+    aiAuthorized: boolean;
     businessAvailable: boolean;
     garminConnected: boolean;
     coachName: string;
@@ -131,6 +144,86 @@ export default function EmailInvitePage() {
               >
                 {busy ? 'Aguarde…' : 'Conectar Garmin'}
               </button>
+            )}
+            {invite && (
+              <section className="email-invite-consent">
+                <strong>Análise com OpenAI · Opcional</strong>
+                <p>{invite.aiStatement}</p>
+                <p role="status">
+                  {invite.aiAuthorized
+                    ? 'Envio autorizado'
+                    : 'Envio não autorizado'}
+                </p>
+                <button
+                  className="button"
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError('');
+                    try {
+                      setInvite(
+                        await requestInvite(
+                          invite.aiAuthorized ? 'revoke-ai' : 'authorize-ai',
+                          token.current,
+                          invite.aiAuthorized ? undefined : invite.aiVersion,
+                        ),
+                      );
+                    } catch {
+                      setError(
+                        'Não foi possível salvar a autorização. Reabra o convite e tente novamente.',
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {invite.aiAuthorized
+                    ? 'Revogar autorização'
+                    : 'Autorizar análise com OpenAI'}
+                </button>
+                {invite.aiAuthorized && invite.notesVersion && (
+                  <>
+                    <strong>Notas do treinador · Opcional</strong>
+                    <p>{invite.notesStatement}</p>
+                    <p role="status">
+                      {invite.notesAuthorized
+                        ? 'Notas autorizadas'
+                        : 'Notas não autorizadas'}
+                    </p>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        setError('');
+                        try {
+                          setInvite(
+                            await requestInvite(
+                              'authorize-ai',
+                              token.current,
+                              invite.notesAuthorized
+                                ? invite.aiVersion
+                                : invite.notesVersion,
+                            ),
+                          );
+                        } catch {
+                          setError(
+                            'Não foi possível alterar a permissão das notas. Tente novamente.',
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {invite.notesAuthorized
+                        ? 'Revogar uso das notas'
+                        : 'Autorizar uso das notas'}
+                    </button>
+                  </>
+                )}
+              </section>
             )}
             <button
               type="button"
