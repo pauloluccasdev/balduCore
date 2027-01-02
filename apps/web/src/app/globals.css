@@ -5464,7 +5464,7 @@ dialog.evidence-dialog {
     padding-left: var(--space-6);
   }
   .lap-insight { grid-template-columns: auto 1fr auto; }
-  .lap-insight small { grid-column: 3; align-self: center; }
+  .lap-insight small { grid-column: 3; align-self: start; }
 }
 @container (max-width: 480px) {
   .workout-review .chat-suggestions, .workout-review .button { width: 100%; }
@@ -5473,4 +5473,24 @@ dialog.evidence-dialog {
   .workout-review table { white-space: normal; font-size: 12px; }
   .workout-review :is(th, td) { padding-inline: var(--space-1); }
   .workout-review th span { display: block; font-size: 11px; }
+}
+
+.lap-extremes {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.lap-extremes dt { color: var(--muted); font-size: 13px; }
+.lap-extremes dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+.lap-extremes dd span { font-size: 13px; }
+.workout-laps { max-height: 24rem; }
+.workout-laps th { position: sticky; top: 0; background: var(--surface); }
+@container (min-width: 560px) {
+  .lap-extremes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

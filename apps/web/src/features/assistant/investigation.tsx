@@ -72,7 +72,7 @@ export async function Investigation({
       </div>
     );
   const response = await serverApi(
-    '/activities/' + encodeURIComponent(active.id) + '/analysis',
+    '/activities/' + encodeURIComponent(active.id) + '/analysis?splitLimit=100',
   );
   const ws: Workspace | null = response.ok ? await response.json() : null;
   const peers = rows.filter((a) => a.sport === active.sport);
@@ -87,6 +87,7 @@ export async function Investigation({
       ? [
           {
             ordinal: s.ordinal,
+            hr: s.avgHeartRateBpm,
             pace: (s.timerSeconds * 1000) / s.distanceMeters,
           },
         ]
@@ -230,17 +231,38 @@ export async function Investigation({
             <div>
               <h3>Ritmo por volta</h3>
               {slowest && fastest && measured.length > 1 ? (
-                <p>
-                  {difference ? (
-                    <>
+                difference ? (
+                  <>
+                    <p>
                       A volta {slowest.ordinal + 1} foi{' '}
                       <strong>{duration(difference)} por km</strong> mais lenta
                       que a volta {fastest.ordinal + 1}.
-                    </>
-                  ) : (
-                    'As voltas comparadas tiveram o mesmo ritmo ao segundo mais próximo.'
-                  )}
-                </p>
+                    </p>
+                    <dl className="lap-extremes">
+                      {[fastest, slowest].map((lap) => (
+                        <div key={lap.ordinal}>
+                          <dt>
+                            {lap === fastest ? 'Mais rápida' : 'Mais lenta'} ·
+                            Volta {lap.ordinal + 1}
+                          </dt>
+                          <dd>
+                            <strong>{formatPace(lap.pace)}</strong>
+                            {lap.hr != null && (
+                              <span>
+                                FC média de {formatNumber(lap.hr, ' bpm')}
+                              </span>
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                ) : (
+                  <p>
+                    As voltas comparadas tiveram o mesmo ritmo ao segundo mais
+                    próximo, <strong>{formatPace(fastest.pace)}</strong>.
+                  </p>
+                )
               ) : (
                 <p>
                   Para comparar o ritmo, são necessárias duas voltas com
@@ -256,7 +278,7 @@ export async function Investigation({
           </div>
         )}
         {ws?.splits.items.length ? (
-          <div className="table-scroll">
+          <div className="table-scroll workout-laps">
             <table>
               <thead>
                 <tr>
@@ -291,6 +313,12 @@ export async function Investigation({
             {ws
               ? 'Sem voltas registradas para comparar.'
               : 'Falha ao carregar as voltas.'}
+          </p>
+        )}
+        {ws && ws.splits.total > ws.splits.items.length && (
+          <p className="muted">
+            A comparação considera as primeiras {ws.splits.items.length} voltas.
+            Consulte as demais em gráficos e evidências.
           </p>
         )}
         <Link className="button" href={'/analise-esportiva/' + active.id}>
