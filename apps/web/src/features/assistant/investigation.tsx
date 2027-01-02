@@ -1,5 +1,8 @@
+import { sportIcon } from './sport-icon';
 import {
   CalendarDays,
+  CircleCheck,
+  ChevronRight,
   Moon,
   Activity,
   Route,
@@ -24,6 +27,15 @@ import {
 import type { Workspace } from '../analysis/types';
 import { monday, shiftDay } from './week-dates';
 
+const sessionDate = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 export async function Investigation({
   athlete,
   day,
@@ -128,32 +140,60 @@ export async function Investigation({
           Investigar treino selecionado
         </AssistantButton>
       </div>
-      <Card title="Treinos da semana">
-        <div className="assistant-modes">
-          {rows.map((a) => (
-            <Link
-              key={a.id}
-              className={
-                'button ' + (a.id === active.id ? 'primary-button' : '')
-              }
-              href={
-                '/assistente?' +
-                new URLSearchParams({
-                  aluno: athlete.id,
-                  dia: day,
-                  treino: a.id,
-                })
-              }
-            >
-              {a.name || sports[a.sport]} ·{' '}
-              {new Date(a.startedAt).toLocaleString('pt-BR', {
-                timeZone: 'America/Sao_Paulo',
-                dateStyle: 'short',
-                timeStyle: 'short',
-              })}
-            </Link>
-          ))}
-        </div>
+      <Card
+        className="board-wide weekly-picker"
+        title="Treinos da semana"
+        aside={
+          <Badge>
+            {rows.length} {rows.length === 1 ? 'treino' : 'treinos'}
+          </Badge>
+        }
+      >
+        <nav className="weekly-options" aria-label="Escolher treino da semana">
+          {rows.map((a) => {
+            const current = a.id === active.id;
+            const Icon = sportIcon(a.sport);
+            const stats = [
+              a.distanceMeters !== null &&
+                formatNumber(a.distanceMeters, ' km', 1000),
+              a.durationSeconds !== null && duration(a.durationSeconds),
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <Link
+                key={a.id}
+                aria-current={current ? 'true' : undefined}
+                scroll={false}
+                href={
+                  '/assistente?' +
+                  new URLSearchParams({
+                    aluno: athlete.id,
+                    dia: day,
+                    treino: a.id,
+                  })
+                }
+              >
+                <Icon size={19} aria-hidden />
+                <span>
+                  <strong>
+                    {a.name || sports[a.sport]}
+                    {a.isSynthetic && ' · Teste'}
+                  </strong>
+                  <time dateTime={a.startedAt}>
+                    {sessionDate.format(new Date(a.startedAt))}
+                  </time>
+                </span>
+                {stats && <span className="session-volume">{stats}</span>}
+                {current ? (
+                  <CircleCheck size={18} aria-hidden />
+                ) : (
+                  <ChevronRight size={18} aria-hidden />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
       </Card>
       <Card
         className="board-wide board-summary"

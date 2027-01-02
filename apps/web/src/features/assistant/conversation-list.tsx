@@ -1,21 +1,8 @@
 'use client';
-import {
-  Activity,
-  Bike,
-  ChevronRight,
-  Footprints,
-  Waves,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { sportIcon } from './sport-icon';
 import { useAssistant } from './global-assistant';
 import { sports } from '../activities/types';
-
-const sportIcons: Record<string, LucideIcon> = {
-  running: Activity,
-  cycling: Bike,
-  walking: Footprints,
-  swimming: Waves,
-};
 
 export type Entry = {
   questionCount: number;
@@ -52,7 +39,7 @@ export function ConversationList({
     <ol className="athlete-consultations">
       {items.map((t) => {
         const { activity } = t;
-        const Icon = sportIcons[activity.sport] ?? Activity;
+        const Icon = sportIcon(activity.sport);
         const workout = activity.name || sports[activity.sport];
         const date = formatDate(activity.startedAt);
         return (

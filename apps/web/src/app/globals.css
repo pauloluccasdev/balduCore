@@ -4398,7 +4398,6 @@ html:has(.coach-panel:modal) { overflow: hidden; }
 .coach-composer input:focus-visible { outline: 0; box-shadow: none; }
 .coach-composer:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.assistant-modes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 .assistant-stack { display: grid; gap: 16px; }
 .assistant-stack > * { min-width: 0; }
@@ -4728,14 +4727,41 @@ html:has(.coach-panel:modal) { overflow: hidden; }
   border-radius: 50%;
   padding: 0;
 }
-.assistant-home .assistant-modes {
+.weekly-picker { container-type: inline-size; }
+.weekly-options {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
   max-height: 380px;
-  overflow: auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
 }
-.assistant-home .assistant-modes a {
-  justify-content: flex-start;
-  white-space: normal;
+.weekly-options a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  transition: background var(--ease), border-color var(--ease);
+}
+.weekly-options a:focus-visible { outline-offset: -3px; }
+.weekly-options a:hover { background: var(--surface-raised); border-color: var(--border-strong); }
+.weekly-options a[aria-current] { border-color: var(--accent); background: var(--accent-soft); }
+.weekly-options svg, .weekly-options time { color: var(--muted); }
+.weekly-options svg:last-child { grid-column: -2; grid-row: 1; }
+.weekly-options [aria-current] svg { color: var(--accent); }
+.weekly-options time { display: block; font-size: 12px; margin-top: var(--space-1); }
+.weekly-options .session-volume { grid-column: 2; font-size: 13px; }
+@container (min-width: 440px) {
+  .weekly-options:has(> :only-child) a { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .weekly-options:has(> :only-child) .session-volume { grid-column: 3; grid-row: 1; }
+}
+@container (min-width: 900px) {
+  .weekly-options:has(> :nth-child(2):last-child) a { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .weekly-options:has(> :nth-child(2):last-child) .session-volume { grid-column: 3; grid-row: 1; }
 }
 @media (max-width: 1050px) {
   .desk-grid,
