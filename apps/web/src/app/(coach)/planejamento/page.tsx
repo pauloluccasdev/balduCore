@@ -41,43 +41,45 @@ export default async function Planning({
             />
           </div>
         )}
-        {!athlete ? (
-          <Card title="Agenda de treinos">
-            {aluno && <p role="alert">Aluno indisponível para planejamento.</p>}
-            <p className="muted">
-              {athletes.length
-                ? 'Selecione um aluno para consultar a semana e prescrever treinos.'
-                : 'Os alunos com vínculo ativo aparecerão aqui.'}
-            </p>
-          </Card>
-        ) : garmin?.trainingAvailable ? (
-          <TrainingForm
-            key={athlete.id}
-            athleteId={athlete.id}
-            athleteName={athlete.name}
-          />
-        ) : (
-          <Card
-            title="Conexão Garmin"
-            aside={
-              <Link
-                className="button"
-                href={'/alunos/' + athlete.id + '?secao=conexao'}
-              >
-                Ver conexão
-              </Link>
-            }
-          >
-            {garmin ? (
-              <p>
-                Para prescrever treinos, o aluno precisa conectar a Garmin e
-                autorizar o envio de treinos.
+        <TrainingForm
+          key={athlete?.id ?? 'none'}
+          athleteId={garmin?.trainingAvailable ? athlete?.id : undefined}
+          athleteName={athlete?.name ?? ''}
+        >
+          {!athlete ? (
+            <Card title="Agenda de treinos">
+              {aluno && (
+                <p role="alert">Aluno indisponível para planejamento.</p>
+              )}
+              <p className="muted">
+                {athletes.length
+                  ? 'Selecione um aluno para consultar a semana e prescrever treinos.'
+                  : 'Os alunos com vínculo ativo aparecerão aqui.'}
               </p>
-            ) : (
-              <p role="alert">Não foi possível consultar a conexão Garmin.</p>
-            )}
-          </Card>
-        )}
+            </Card>
+          ) : (
+            <Card
+              title="Conexão Garmin"
+              aside={
+                <Link
+                  className="button"
+                  href={'/alunos/' + athlete.id + '?secao=conexao'}
+                >
+                  Ver conexão
+                </Link>
+              }
+            >
+              {garmin ? (
+                <p>
+                  Para prescrever treinos, o aluno precisa conectar a Garmin e
+                  autorizar o envio de treinos.
+                </p>
+              ) : (
+                <p role="alert">Não foi possível consultar a conexão Garmin.</p>
+              )}
+            </Card>
+          )}
+        </TrainingForm>
       </div>
     </main>
   );

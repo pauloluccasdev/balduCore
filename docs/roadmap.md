@@ -491,3 +491,9 @@ Antes de publicar a API, aplicar a migração `20270102060000_coach_notes`. A au
 O treinador pode alternar semana e mês, voltar a Hoje no fuso de São Paulo e abrir a prescrição pela data. Em telas estreitas o mês vira uma lista de dias. A leitura mensal reúne de quatro a seis consultas semanais sequenciais da agenda autorizada. Uma falha sinaliza indisponibilidade do período.
 
 O rascunho permanece em memória enquanto o treinador navega pelo calendário do mesmo aluno. Clicar em outra data altera o dia do rascunho. Duplicar exige uma estrutura conhecida e abre uma cópia sem data para revisão. O envio continua manual. Recarregar a página ou trocar de aluno encerra o rascunho. A agenda apresenta prescrições, sem inferir execução.
+
+### Planejamento individual — biblioteca privada
+
+Em Planejamento → Biblioteca, o treinador pode criar, pesquisar, filtrar, visualizar, editar e excluir modelos. O formulário de prescrição também permite salvar como modelo, preservando a edição em andamento. A biblioteca usa páginas de cinco itens. Para agendar, o treinador seleciona o aluno com autorização Garmin e usa o modelo como cópia editável no calendário. A data vem do rascunho de destino, quando presente. Ver [ADR-017](decisions/adr-017-workout-library.md).
+
+A migração 20270102080000_workout_templates é necessária antes de publicar a API. A versão protege contra edições simultâneas. O histórico de versões do modelo não é armazenado.

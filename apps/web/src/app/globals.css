@@ -6180,3 +6180,51 @@ dialog.analysis-dialog {
   .confirmation-dialog .dialog-header { flex-direction: column; }
   .confirmation-dialog footer { flex-direction: column; }
 }
+
+.planning-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-strong);
+  gap: var(--space-2);
+}
+.planning-tabs button {
+  cursor: pointer;
+  padding: var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.planning-tabs button[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+  border-color: var(--accent);
+}
+.planning-tabs button:disabled { cursor: default; opacity: .65; }
+.workout-library .card-heading, .template-row, .template-row > div, .template-pages, .garmin-plan-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.template-row, .workout-library .card-heading { justify-content: space-between; }
+.template-pages { justify-content: flex-end; }
+.athlete-filters.template-filters {
+  grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+  gap: var(--space-4);
+}
+.template-filters label { display: grid; gap: var(--space-2); min-width: 0; }
+.template-row {
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.template-row details { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
+.template-row summary { cursor: pointer; }
+.template-row summary::marker, .template-empty svg { color: var(--accent); }
+.template-row summary span { display: block; color: var(--muted); margin: var(--space-1) 0 0 var(--space-4); font-size: 13px; }
+.template-row ol { list-style: decimal; padding-left: var(--space-8); margin-top: var(--space-3); }
+.template-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6); text-align: center; }
+@media(max-width: 620px){
+  .athlete-filters.template-filters { grid-template-columns: minmax(0,1fr); }
+}
+@container training (min-width: 561px) {
+  .garmin-training-form[data-template] .garmin-plan > .garmin-plan-fields { grid-template-columns: 2fr 1fr; }
+  .garmin-training-form[data-template] .garmin-plan > .swim-fields { grid-template-columns: 2fr 1fr 1fr; }
+}

@@ -1,6 +1,8 @@
 'use client';
 import { useConfirmation } from '../../components/confirmation';
-import { TrainingWeek, type Entry, agendaToday } from './training-week';
+import { WorkoutLibrary, type Model } from './workout-library';
+import type { Entry } from './workout-preview';
+import { TrainingWeek, agendaToday } from './training-week';
 import { useRef, useState } from 'react';
 import type { RunStep, SwimSeries } from './workout-image-draft';
 import { SwimSeriesDialog } from './swim-series-dialog';
@@ -16,21 +18,50 @@ import { mutate } from '../../lib/client-api';
 export function TrainingForm({
   athleteId,
   athleteName,
+  children,
 }: {
-  athleteId: string;
+  children: React.ReactNode;
+  athleteId?: string;
   athleteName: string;
 }) {
   const confirm = useConfirmation();
+  const [library, setLibrary] = useState(false);
+  const [editing, setEditing] = useState<{ model?: Model } | null>(null);
   const [anchor, setAnchor] = useState(agendaToday);
   const [revision, setRevision] = useState(0);
   const [copyVersion, setCopyVersion] = useState(0);
-  const [draft, setDraft] = useState<{ date: string; copy?: Entry } | null>(
-    null,
-  );
+  const [draft, setDraft] = useState<{
+    date: string;
+    copy?: Entry | Model;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [importPending, setImportPending] = useState(false);
+  const editorState = { busy, setBusy, importPending, setImportPending };
   const editorRef = useRef<HTMLDivElement>(null);
   const [requestId, setRequestId] = useState('');
+  async function openDraft(date: string, copy?: Entry | Model) {
+    if (
+      copy &&
+      draft &&
+      !(await confirm({
+        title: 'Substituir rascunho?',
+        description:
+          'A cópia do treino vai substituir o rascunho atual. As alterações não salvas serão perdidas.',
+        action: 'Substituir',
+      }))
+    )
+      return;
+    setLibrary(false);
+    if (copy) setCopyVersion((v) => v + 1);
+    if (copy || date !== draft?.date) setRequestId('');
+    setDraft(copy ? { date, copy } : { ...draft, date });
+    requestAnimationFrame(() => {
+      editorRef.current?.scrollIntoView({ block: 'start' });
+      editorRef.current
+        ?.querySelector<HTMLInputElement>('input[name="name"]')
+        ?.focus({ preventScroll: true });
+    });
+  }
   function closeDraft() {
     setDraft(null);
     setRequestId('');
@@ -40,49 +71,82 @@ export function TrainingForm({
   }
   return (
     <>
-      <TrainingWeek
-        athleteName={athleteName}
-        athleteId={athleteId}
-        anchor={anchor}
-        onNavigate={setAnchor}
-        revision={revision}
-        locked={busy || importPending}
-        draftDate={draft?.date}
-        onCreate={async (date, copy) => {
-          if (
-            copy &&
-            draft &&
-            !(await confirm({
-              title: 'Substituir rascunho?',
-              description:
-                'A cópia do treino vai substituir o rascunho atual. As alterações não salvas serão perdidas.',
-              action: 'Substituir',
-            }))
-          )
-            return;
-          if (copy) setCopyVersion((v) => v + 1);
-          if (copy || date !== draft?.date) setRequestId('');
-          setDraft(copy ? { date, copy } : { ...draft, date });
-          requestAnimationFrame(() => {
-            editorRef.current?.scrollIntoView({ block: 'start' });
-            editorRef.current
-              ?.querySelector<HTMLInputElement>('input[name="name"]')
-              ?.focus({ preventScroll: true });
-          });
-        }}
-      />
+      <nav className="planning-tabs" aria-label="Planejamento">
+        <button
+          type="button"
+          aria-pressed={!library}
+          disabled={!!editing}
+          onClick={() => setLibrary(false)}
+        >
+          Calendário
+        </button>
+        <button
+          type="button"
+          aria-pressed={library}
+          disabled={busy || importPending}
+          onClick={() => setLibrary(true)}
+        >
+          Biblioteca
+        </button>
+      </nav>
+      <div hidden={library}>
+        {athleteId ? (
+          <TrainingWeek
+            athleteName={athleteName}
+            athleteId={athleteId}
+            anchor={anchor}
+            onNavigate={setAnchor}
+            revision={revision}
+            locked={busy || importPending}
+            draftDate={draft?.date}
+            onCreate={openDraft}
+          />
+        ) : (
+          children
+        )}
+      </div>
+      {library && !editing && (
+        <WorkoutLibrary
+          locked={busy || importPending}
+          onEdit={(model) => setEditing({ model })}
+          onUse={
+            athleteId
+              ? (model) => openDraft(draft?.date ?? '', model)
+              : undefined
+          }
+        />
+      )}
+      {editing && (
+        <WorkoutEditor
+          {...editorState}
+          templateMode
+          copy={editing.model}
+          date=""
+          setDate={() => {}}
+          requestId=""
+          setRequestId={() => {}}
+          onScheduled={() => setEditing(null)}
+          onCancel={async () => {
+            if (
+              await confirm({
+                title: 'Descartar alterações?',
+                description: 'As alterações feitas no modelo serão perdidas.',
+                action: 'Descartar',
+              })
+            )
+              setEditing(null);
+          }}
+        />
+      )}
       {draft && (
-        <div ref={editorRef} className="agenda-editor">
+        <div hidden={library} ref={editorRef} className="agenda-editor">
           <WorkoutEditor
             key={copyVersion}
+            {...editorState}
             athleteId={athleteId}
             copy={draft.copy}
             date={draft.date}
             setDate={(date) => setDraft({ ...draft, date })}
-            busy={busy}
-            setBusy={setBusy}
-            importPending={importPending}
-            setImportPending={setImportPending}
             requestId={requestId}
             setRequestId={setRequestId}
             onCancel={async () => {
@@ -108,6 +172,7 @@ export function TrainingForm({
   );
 }
 function WorkoutEditor({
+  templateMode = false,
   athleteId,
   copy,
   date,
@@ -121,8 +186,9 @@ function WorkoutEditor({
   onCancel,
   onScheduled,
 }: {
-  athleteId: string;
-  copy?: Entry;
+  templateMode?: boolean;
+  athleteId?: string;
+  copy?: Entry | Model;
   date: string;
   setDate: (date: string) => void;
   busy: boolean;
@@ -152,6 +218,7 @@ function WorkoutEditor({
       ? details.steps
       : [{ intensity: 'ACTIVE', minutes: 30 }],
   );
+  const [savingModel, setSavingModel] = useState(false);
   const [sent, setSent] = useState(false);
 
   function edited() {
@@ -160,7 +227,15 @@ function WorkoutEditor({
   }
   return (
     <Card
-      title={copy ? 'Duplicar treino na Garmin' : 'Agendar treino na Garmin'}
+      title={
+        templateMode
+          ? copy
+            ? 'Editar modelo'
+            : 'Novo modelo'
+          : copy && 'date' in copy
+            ? 'Duplicar treino na Garmin'
+            : 'Agendar treino na Garmin'
+      }
       aside={
         <button
           className="button"
@@ -174,30 +249,54 @@ function WorkoutEditor({
     >
       <form
         className="garmin-training-form"
+        data-template={templateMode || undefined}
         onChange={edited}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy || sent || importPending) return;
           const fields = new FormData(e.currentTarget);
-          const id = requestId || crypto.randomUUID();
+          const workout = {
+            name: fields.get('name'),
+            sport: fields.get('sport'),
+            ...(sport === 'LAP_SWIMMING' && fields.get('poolLength')
+              ? { poolLength: Number(fields.get('poolLength')) }
+              : {}),
+            steps: series.length || runSteps.length ? [] : steps,
+            ...(runSteps.length && { runSteps }),
+            ...(series.length ? { series } : {}),
+          };
           setBusy(true);
-          setRequestId(id);
           try {
+            if (
+              templateMode ||
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                'value',
+              ) === 'template'
+            ) {
+              setSavingModel(true);
+              const existing =
+                templateMode && copy && 'version' in copy ? copy : null;
+              await mutate(
+                existing
+                  ? '/workout-templates/' +
+                      existing.id +
+                      '?version=' +
+                      existing.version
+                  : '/workout-templates',
+                existing ? 'PUT' : 'POST',
+                workout,
+              );
+              notifySuccess('Modelo salvo na biblioteca.');
+              if (templateMode) onScheduled('');
+              return;
+            }
+            if (!athleteId) return;
+            const id = requestId || crypto.randomUUID();
+            setRequestId(id);
             await mutate(
               '/athletes/' + athleteId + '/garmin/training',
               'POST',
-              {
-                id,
-                name: fields.get('name'),
-                date: fields.get('date'),
-                sport: fields.get('sport'),
-                ...(sport === 'LAP_SWIMMING' && fields.get('poolLength')
-                  ? { poolLength: Number(fields.get('poolLength')) }
-                  : {}),
-                steps: series.length || runSteps.length ? [] : steps,
-                ...(runSteps.length && { runSteps }),
-                ...(series.length ? { series } : {}),
-              },
+              { id, date: fields.get('date'), ...workout },
             );
             setSent(true);
             notifySuccess('Treino agendado na Garmin.');
@@ -207,6 +306,7 @@ function WorkoutEditor({
               err instanceof Error ? err.message : 'Falha ao agendar treino.',
             );
           } finally {
+            setSavingModel(false);
             setBusy(false);
           }
         }}
@@ -230,24 +330,30 @@ function WorkoutEditor({
                 maxLength={100}
               />
             </label>
+            {!templateMode && (
+              <div className="form-field">
+                <label htmlFor="plan-date">Data do treino</label>
+                <DateInput
+                  required
+                  id="plan-date"
+                  aria-label="Data do treino"
+                  name="date"
+                  value={date}
+                  onChange={(value) => {
+                    edited();
+                    setDate(value);
+                  }}
+                />
+              </div>
+            )}{' '}
             <div className="form-field">
-              <label htmlFor="plan-date">Data do treino</label>
-              <DateInput
-                required
-                id="plan-date"
-                aria-label="Data do treino"
-                name="date"
-                value={date}
-                onChange={(value) => {
-                  edited();
-                  setDate(value);
-                }}
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="plan-sport">Modalidade</label>
+              <label
+                htmlFor={templateMode ? 'template-plan-sport' : 'plan-sport'}
+              >
+                Modalidade
+              </label>
               <Select
-                id="plan-sport"
+                id={templateMode ? 'template-plan-sport' : 'plan-sport'}
                 name="sport"
                 disabled={importPending}
                 value={sport}
@@ -269,9 +375,13 @@ function WorkoutEditor({
             </div>
             {sport === 'LAP_SWIMMING' && (
               <div className="form-field">
-                <label htmlFor="plan-pool">Comprimento da piscina</label>
+                <label
+                  htmlFor={templateMode ? 'template-plan-pool' : 'plan-pool'}
+                >
+                  Comprimento da piscina
+                </label>
                 <Select
-                  id="plan-pool"
+                  id={templateMode ? 'template-plan-pool' : 'plan-pool'}
                   value={poolChoice}
                   disabled={busy}
                   name={poolChoice === 'custom' ? undefined : 'poolLength'}
@@ -581,15 +691,30 @@ function WorkoutEditor({
             </section>
           )}
           <footer className="garmin-plan-footer">
+            {!templateMode && (
+              <button
+                className="button"
+                type="submit"
+                formNoValidate
+                value="template"
+                disabled={!sport || busy || importPending}
+              >
+                {savingModel ? 'Salvando…' : 'Salvar como modelo'}
+              </button>
+            )}
             <button
               className="button primary-button"
               disabled={!sport || sent || busy || importPending}
             >
-              {busy
-                ? 'Enviando…'
-                : sent
-                  ? 'Treino agendado'
-                  : 'Confirmar e enviar à Garmin'}
+              {templateMode
+                ? busy
+                  ? 'Salvando…'
+                  : 'Salvar modelo'
+                : busy && !savingModel
+                  ? 'Enviando…'
+                  : sent
+                    ? 'Treino agendado'
+                    : 'Confirmar e enviar à Garmin'}
             </button>
           </footer>
         </fieldset>

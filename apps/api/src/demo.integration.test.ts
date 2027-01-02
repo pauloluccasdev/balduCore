@@ -91,3 +91,78 @@ test('demo local: contas fixas, origem, sessão real, origem sintética e separa
     await app.close();
   }
 });
+
+test('biblioteca privada sem Garmin: validação, concorrência e isolamento', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const path = app.base + '/workout-templates';
+    async function coach(account: string) {
+      const login = await fetch(app.base + '/auth/demo', {
+        method: 'POST',
+        headers: {
+          origin: app.config.APP_ORIGIN,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ account }),
+      });
+      const cookie = login.headers.getSetCookie()[0].split(';')[0];
+      const { csrf } = await (
+        await fetch(app.base + '/auth/session', { headers: { cookie } })
+      ).json();
+      return (method: string, suffix: string, body?: unknown) =>
+        fetch(path + suffix, {
+          method,
+          headers: {
+            cookie,
+            origin: app.config.APP_ORIGIN,
+            'content-type': 'application/json',
+            'x-csrf-token': csrf,
+          },
+          body: JSON.stringify(body),
+        });
+    }
+    const first = await coach('1'),
+      other = await coach('2');
+    const plan = {
+      name: 'Corrida ' + crypto.randomUUID(),
+      sport: 'RUNNING',
+      steps: [{ intensity: 'ACTIVE', minutes: 25 }],
+    };
+    assert.equal((await fetch(path)).status, 401);
+    assert.equal(
+      (await first('POST', '', { ...plan, athleteId: '123' })).status,
+      400,
+    );
+    assert.equal((await first('POST', '', { ...plan, steps: [] })).status, 400);
+    const created = await first('POST', '', plan);
+    assert.equal(created.status, 201);
+    const { id } = await created.json();
+    const query = '?q=' + encodeURIComponent(plan.name);
+    assert.equal((await (await other('GET', query)).json()).total, 0);
+    const own = await (await first('GET', query + '&sport=RUNNING')).json();
+    assert.equal(own.items[0].id, id);
+    assert.deepEqual(own.items[0].details.steps, plan.steps);
+    assert.equal(
+      (await first('POST', '', { ...plan, name: plan.name.toUpperCase() }))
+        .status,
+      409,
+    );
+    const url = '/' + id + '?version=1';
+    assert.equal((await other('PUT', url, plan)).status, 409);
+    assert.equal((await other('DELETE', url)).status, 409);
+    const edits = await Promise.all([
+      first('PUT', url, plan),
+      first('PUT', url, plan),
+    ]);
+    assert.deepEqual(edits.map((r) => r.status).sort(), [200, 409]);
+    assert.equal((await first('DELETE', url)).status, 409);
+    assert.equal((await first('DELETE', '/' + id + '?version=2')).status, 204);
+    assert.equal((await (await first('GET', query)).json()).total, 0);
+    assert.equal(
+      await app.database.client.auditLog.count({ where: { resourceId: id } }),
+      3,
+    );
+  } finally {
+    await app.close();
+  }
+});

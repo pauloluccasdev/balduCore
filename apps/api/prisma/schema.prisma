@@ -27,6 +27,7 @@ model Coach {
   athletes  Athlete[]
   relationships CoachAthleteRelationship[]
   audits AuditLog[]
+  workoutTemplates WorkoutTemplate[]
   @@unique([issuer, subject])
 }
 
@@ -608,4 +609,18 @@ model AthleteTurn {
   createdAt DateTime @default(now())
   @@unique([coachId, athleteId, requestId])
   @@index([coachId, athleteId, createdAt, id])
+}
+
+model WorkoutTemplate {
+  id String @id @default(uuid())
+  coachId String
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  name String
+  nameKey String
+  sport String
+  structure Json
+  version Int @default(1)
+  updatedAt DateTime @updatedAt
+  @@unique([coachId, nameKey])
+  @@index([coachId, updatedAt])
 }
