@@ -6,11 +6,11 @@ import {
 } from '../../components/toast';
 import { AssistantButton } from '../assistant/global-assistant';
 import { AssistantDemo } from './assistant-demo';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, RefreshCw, ArrowRight } from 'lucide-react';
 import { duration } from '../activities/types';
 import { Pagination } from '../../components/pagination';
 import { Select } from '../../components/select';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Card, Badge, MetricCard } from '../../components/ui';
@@ -47,7 +47,12 @@ function SegmentCard({
   const result = comparison.segments[index];
   return (
     <div className="segment-result">
-      <h3>Trecho {index === 0 ? 'A' : 'B'}</h3>
+      <h3>
+        Trecho {index === 0 ? 'A' : 'B'}
+        {result.requested.kind === 'splits' &&
+          result.requested.from === result.requested.to &&
+          ' · Volta ' + (result.requested.from + 1)}
+      </h3>
       {!result.available ? (
         <p>Sem observações suficientes nesta seleção.</p>
       ) : (
@@ -123,6 +128,43 @@ function SegmentCard({
     </div>
   );
 }
+function comparisonText(comparison: Comparison) {
+  const delta = comparison.paceDeltaSecondsPerKm;
+  if (!comparison.comparable || delta === null)
+    return 'Não foi possível comparar o ritmo. Confira se os dois trechos têm distância e usam a mesma base de tempo.';
+  if (delta === 0) return 'Os dois trechos tiveram o mesmo ritmo.';
+  const amount =
+    Math.abs(delta) < 0.01
+      ? 'menos de 0,01 s/km'
+      : formatNumber(Math.abs(delta), ' s/km');
+  const [first, second] = comparison.segments.map(({ requested }) => requested);
+  const laps =
+    first.kind === 'splits' &&
+    second.kind === 'splits' &&
+    first.from === first.to &&
+    second.from === second.to;
+  if (laps)
+    return `A volta ${second.from + 1} foi ${amount} mais ${delta > 0 ? 'lenta' : 'rápida'} que a volta ${first.from + 1}.`;
+  return `O trecho B foi ${amount} mais ${delta > 0 ? 'lento' : 'rápido'} que o trecho A.`;
+}
+
+function eventValue(event: AnalysisEvent, side: 'previous' | 'current') {
+  const value = event[side];
+  if (event.type === 'heart_rate_change')
+    return formatNumber(value.heartRateBpm, ' bpm');
+  if (event.type === 'cadence_change')
+    return formatNumber(value.cadenceRpm, ' ciclos/min');
+  return formatPace(
+    value.distanceMeters && value.durationSeconds
+      ? (value.durationSeconds * 1000) / value.distanceMeters
+      : null,
+  );
+}
+
+function lapSelection(number: number): Selection {
+  return { kind: 'splits', from: number, to: number };
+}
+
 export function AnalysisWorkspace({
   initial,
   embedded = false,
@@ -130,12 +172,21 @@ export function AnalysisWorkspace({
   initial: Workspace;
   embedded?: boolean;
 }) {
+  const [view, setView] = useState<'events' | 'laps' | 'compare'>('events');
+  const [failure, setFailure] = useState('');
   const [workspace, setWorkspace] = useState(initial),
     [a, setA] = useState<Selection>({ kind: 'time', from: 0, to: 300 }),
     [b, setB] = useState<Selection>({ kind: 'time', from: 300, to: 600 });
   const [comparison, setComparison] = useState<Comparison | null>(null),
     [busy, setBusy] = useState(false),
     [anchor, setAnchor] = useState<number | null>(null);
+  const resultHeading = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (embedded && comparison && resultHeading.current) {
+      resultHeading.current.focus({ preventScroll: true });
+      resultHeading.current.scrollIntoView({ block: 'start' });
+    }
+  }, [comparison, embedded]);
   const [selectionActive, setSelectionActive] = useState(false);
   const activity = workspace.activity,
     result = workspace.analysis.result;
@@ -221,14 +272,16 @@ export function AnalysisWorkspace({
     return next.analysis.status;
   }
   async function action(run: () => Promise<unknown>) {
+    setFailure('');
     setBusy(true);
 
     try {
       await run();
     } catch (error) {
-      notifyError(
-        error instanceof Error ? error.message : 'Não foi possível concluir.',
-      );
+      const message =
+        error instanceof Error ? error.message : 'Não foi possível concluir.';
+      if (embedded) setFailure(message);
+      else notifyError(message);
     } finally {
       setBusy(false);
     }
@@ -246,7 +299,7 @@ export function AnalysisWorkspace({
             : 'Análise solicitada. Consulte o andamento em Atualizar status.',
         );
     });
-  const inspect = () =>
+  const inspect = (first = a, second = b) =>
     action(async () => {
       const normalized = (value: Selection) => ({
         ...value,
@@ -269,7 +322,7 @@ export function AnalysisWorkspace({
         {
           inputRevision: activity.revision,
           inputHash: activity.dataHash,
-          segments: [normalized(a), normalized(b)],
+          segments: [normalized(first), normalized(second)],
         },
       );
       setComparison(response);
@@ -277,6 +330,7 @@ export function AnalysisWorkspace({
     });
   function point(x: number) {
     if (busy) return;
+    if (embedded) setView('compare');
     const value = workspace.series.axis === 'distance' ? x / 1000 : x;
     setComparison(null);
     setSelectionActive(true);
@@ -292,13 +346,41 @@ export function AnalysisWorkspace({
       setAnchor(null);
     }
   }
+  function compareLaps(first: number, second: number) {
+    const left = lapSelection(first),
+      right = lapSelection(second);
+    setA(left);
+    setB(right);
+    setView('compare');
+    setAnchor(null);
+    setComparison(null);
+    setSelectionActive(true);
+    void inspect(left, right);
+  }
   function selectSplit(ordinal: number) {
+    if (embedded) {
+      setView('compare');
+      setB(
+        lapSelection(
+          ordinal + 1 < workspace.splits.total
+            ? ordinal + 2
+            : Math.max(1, ordinal),
+        ),
+      );
+      requestAnimationFrame(() =>
+        document.getElementById('segment-comparison')?.focus(),
+      );
+    }
     setA({ kind: 'splits', from: ordinal + 1, to: ordinal + 1 });
     setComparison(null);
     setSelectionActive(true);
     setAnchor(null);
   }
   function selectEvent(event: AnalysisEvent) {
+    if (embedded && !hasCharts) {
+      compareLaps(event.previous.ordinal + 1, event.current.ordinal + 1);
+      return;
+    }
     setA({
       kind: 'splits',
       from: event.previous.ordinal + 1,
@@ -356,6 +438,7 @@ export function AnalysisWorkspace({
     (channel) => channel.points.length > 0,
   );
   const hasSegments = hasCharts || workspace.splits.total > 0;
+  const panel = view === 'laps' && !workspace.splits.total ? 'events' : view;
   const distance = activity.distanceMeters;
   const pace =
     distance && distance > 0 && activity.durationSeconds
@@ -498,7 +581,7 @@ export function AnalysisWorkspace({
           </details>
         )}
         <Card
-          title="Dados para análise"
+          title={embedded ? 'Análise das voltas' : 'Dados para análise'}
           className="analysis-summary"
           aside={
             <div className="analysis-status-actions">
@@ -507,13 +590,30 @@ export function AnalysisWorkspace({
                 className="button"
                 disabled={busy}
                 onClick={() => void action(() => reload())}
+                title="Atualizar status"
+                aria-label="Atualizar status"
               >
-                Atualizar status
+                {embedded && result ? (
+                  <RefreshCw size={16} aria-hidden />
+                ) : (
+                  'Atualizar status'
+                )}
               </button>
             </div>
           }
         >
-          {result ? (
+          {embedded && failure && <p role="alert">{failure}</p>}
+          {embedded && result ? (
+            <p className="muted small">
+              {result.sampleCount}{' '}
+              {result.sampleCount === 1 ? 'amostra' : 'amostras'} ·{' '}
+              {result.splitCount} {result.splitCount === 1 ? 'volta' : 'voltas'}{' '}
+              · {result.eventCount}{' '}
+              {result.eventCount === 1
+                ? 'evento identificado'
+                : 'eventos identificados'}
+            </p>
+          ) : result ? (
             <dl className="analysis-counts">
               <div>
                 <dt>Amostras registradas</dt>
@@ -566,12 +666,55 @@ export function AnalysisWorkspace({
           )}
         </Card>
         {!embedded && charts}
-        {hasSegments && (
-          <Card title="Comparação por segmentos">
+        {embedded && hasSegments && (
+          <div
+            className="review-switch"
+            role="group"
+            aria-label="Explorar a análise"
+          >
+            <button
+              aria-pressed={panel === 'events'}
+              onClick={() => setView('events')}
+            >
+              Mudanças
+            </button>
+            {workspace.splits.total > 0 && (
+              <button
+                aria-pressed={panel === 'laps'}
+                onClick={() => setView('laps')}
+              >
+                Voltas
+              </button>
+            )}
+            <button
+              aria-pressed={panel === 'compare'}
+              onClick={() => setView('compare')}
+            >
+              Comparar
+            </button>
+          </div>
+        )}
+        {hasSegments && (!embedded || panel === 'compare') && (
+          <Card
+            title={
+              embedded ? 'Comparar dois trechos' : 'Comparação por segmentos'
+            }
+          >
+            {embedded && workspace.splits.total >= 2 && (
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => compareLaps(1, workspace.splits.total)}
+              >
+                Comparar primeira e última volta
+              </button>
+            )}
             <p className="muted small">
-              Dois cliques no gráfico selecionam os limites do trecho A. Use os
-              controles para teclado, celular e comparação. Limites ajustados
-              aos dados observados, sem interpolação.
+              {hasCharts &&
+                'Selecione dois pontos no gráfico para definir o trecho A. '}
+              Ajuste os trechos abaixo para comparar ritmo, frequência cardíaca
+              e cadência. Os limites usam os registros disponíveis, sem
+              interpolação.
             </p>
             <form
               id="segment-comparison"
@@ -673,15 +816,22 @@ export function AnalysisWorkspace({
             </form>
             {comparison && (
               <>
+                <p
+                  ref={resultHeading}
+                  tabIndex={-1}
+                  className="comparison-headline"
+                  role="status"
+                >
+                  {embedded
+                    ? comparisonText(comparison)
+                    : comparison.comparable
+                      ? `Diferença de ritmo (B − A): ${formatNumber(comparison.paceDeltaSecondsPerKm, ' s/km')}.`
+                      : 'Bases temporais diferentes ou dados indisponíveis. Ritmos não comparados.'}
+                </p>
                 <div className="analysis-segment-results">
                   <SegmentCard comparison={comparison} index={0} />
                   <SegmentCard comparison={comparison} index={1} />
                 </div>
-                <p role="status">
-                  {comparison.comparable
-                    ? `Diferença de ritmo (B − A): ${formatNumber(comparison.paceDeltaSecondsPerKm, ' s/km')}.`
-                    : 'Bases temporais diferentes ou dados indisponíveis; ritmos não comparados.'}
-                </p>
                 <p className="muted small">
                   Médias de sensores são aritméticas das amostras disponíveis,
                   sem ponderação pelo tempo. Trechos de amostras usam tempo
@@ -691,11 +841,12 @@ export function AnalysisWorkspace({
             )}
           </Card>
         )}
-        {workspace.splits.total > 0 && (
+        {workspace.splits.total > 0 && (!embedded || panel === 'laps') && (
           <Card title={`Voltas registradas (${workspace.splits.total})`}>
             <p className="muted small">
-              Cada volta é um trecho que o dispositivo registrou separadamente
-              durante o treino.
+              {embedded
+                ? 'Escolha uma volta para usá-la como trecho A na comparação.'
+                : 'Cada volta é um trecho que o dispositivo registrou separadamente durante o treino.'}
             </p>
             <div
               className="table-scroll activities-scroll"
@@ -780,142 +931,200 @@ export function AnalysisWorkspace({
             />
           </Card>
         )}
-        {(hasSegments || Boolean(result?.eventCount)) && (
-          <Card
-            title="Eventos detectados"
-            aside={<Badge>{result?.eventCount ?? 0} eventos</Badge>}
-          >
-            {!result ? (
-              <p className="empty-state">
-                Resultado ainda indisponível. Solicite ou atualize o
-                processamento.
-              </p>
-            ) : !result.eventCount ? (
-              <p className="empty-state">
-                Nenhuma diferença atende às regras nesta atividade. Splits
-                incompletos ou não comparáveis não geram eventos.
-              </p>
-            ) : (
-              <>
-                <div className="analysis-events">
-                  {result.events.map((event) => (
-                    <article className="analysis-event" key={event.id}>
-                      <h3>{eventLabels[event.type]}</h3>
-                      <p>
-                        Voltas {event.previous.ordinal + 1} →{' '}
-                        {event.current.ordinal + 1}:{' '}
-                        {event.direction === 'increase' ? 'aumento' : 'redução'}{' '}
-                        de{' '}
-                        {formatNumber(
-                          Math.abs(event.delta),
-                          event.type === 'pace_change'
-                            ? ' s/km'
-                            : event.type === 'heart_rate_change'
-                              ? ' bpm'
-                              : ' ciclos/min',
-                        )}
-                        {event.relativeDelta !== null
-                          ? ` (${formatNumber(Math.abs(event.relativeDelta) * 100)}%)`
-                          : ''}
-                        .
-                      </p>
-                      <details>
-                        <summary>
-                          Evidências e regra{' '}
-                          <ChevronDown size={16} aria-hidden="true" />
-                        </summary>
-                        <p>
-                          Regra {workspace.analysis.version}: limiar ≥{' '}
-                          {event.absoluteThreshold}
-                          {event.relativeThreshold !== null
-                            ? ` e ≥ ${event.relativeThreshold * 100}%`
-                            : ''}
-                          . Base: {basisLabels[event.current.basis]}.
-                        </p>
-                        <p>
-                          Anterior:{' '}
-                          {formatNumber(event.previous.distanceMeters, ' m')} /{' '}
-                          {formatNumber(event.previous.durationSeconds, ' s')};
-                          FC {formatNumber(event.previous.heartRateBpm, ' bpm')}
-                          ; cadência{' '}
-                          {formatNumber(
-                            event.previous.cadenceRpm,
-                            ' ciclos/min',
-                          )}
-                          .
-                        </p>
-                        <p>
-                          Atual:{' '}
-                          {formatNumber(event.current.distanceMeters, ' m')} /{' '}
-                          {formatNumber(event.current.durationSeconds, ' s')};
-                          FC {formatNumber(event.current.heartRateBpm, ' bpm')};
-                          cadência{' '}
-                          {formatNumber(
-                            event.current.cadenceRpm,
-                            ' ciclos/min',
-                          )}
-                          .
-                        </p>
-                        {event.distanceMissing && (
-                          <p>
-                            Distância ausente em uma das voltas; comparabilidade
-                            limitada.
+        {(hasSegments || Boolean(result?.eventCount)) &&
+          (!embedded || panel === 'events' || !hasSegments) && (
+            <Card
+              title={
+                embedded ? 'O que mudou entre as voltas?' : 'Eventos detectados'
+              }
+              aside={
+                !embedded && <Badge>{result?.eventCount ?? 0} eventos</Badge>
+              }
+            >
+              {!result ? (
+                <p className="empty-state">
+                  {workspace.analysis.status === 'not_requested'
+                    ? 'Use “Calcular análise” para identificar mudanças de ritmo, frequência cardíaca e cadência.'
+                    : 'Resultado ainda indisponível. Consulte o status da análise.'}
+                </p>
+              ) : !result.eventCount ? (
+                <p className="empty-state">
+                  Nenhuma mudança atingiu os limites da análise. Voltas
+                  incompletas ou incompatíveis ficam fora da comparação.
+                </p>
+              ) : (
+                <>
+                  <div className="analysis-events">
+                    {result.events.map((event) => (
+                      <article className="analysis-event" key={event.id}>
+                        <h3>{eventLabels[event.type]}</h3>
+                        {embedded && (
+                          <p className="event-pair">
+                            <span>
+                              Volta {event.previous.ordinal + 1}
+                              <strong>{eventValue(event, 'previous')}</strong>
+                            </span>
+                            <ArrowRight size={17} aria-hidden />
+                            <span>
+                              Volta {event.current.ordinal + 1}
+                              <strong>{eventValue(event, 'current')}</strong>
+                            </span>
                           </p>
                         )}
                         <p>
-                          Revisão {activity.revision}. Estes valores não
-                          comprovam causa ou sensação do aluno.
+                          {!embedded && (
+                            <>
+                              Voltas {event.previous.ordinal + 1} →{' '}
+                              {event.current.ordinal + 1} ·{' '}
+                            </>
+                          )}
+                          {event.type === 'pace_change'
+                            ? event.direction === 'increase'
+                              ? 'Ritmo mais lento'
+                              : 'Ritmo mais rápido'
+                            : event.direction === 'increase'
+                              ? 'Aumento'
+                              : 'Redução'}{' '}
+                          {event.type === 'pace_change' ? 'em' : 'de'}{' '}
+                          {formatNumber(
+                            Math.abs(event.delta),
+                            event.type === 'pace_change'
+                              ? ' s/km'
+                              : event.type === 'heart_rate_change'
+                                ? ' bpm'
+                                : ' ciclos/min',
+                          )}
+                          {event.relativeDelta !== null
+                            ? ` (${formatNumber(Math.abs(event.relativeDelta) * 100)}%)`
+                            : ''}
+                          .
                         </p>
-                      </details>
+                        <details>
+                          <summary>
+                            Evidências e regra{' '}
+                            <ChevronDown size={16} aria-hidden="true" />
+                          </summary>
+                          <p>
+                            Regra {workspace.analysis.version}: limiar ≥{' '}
+                            {event.absoluteThreshold}
+                            {event.relativeThreshold !== null
+                              ? ` e ≥ ${event.relativeThreshold * 100}%`
+                              : ''}
+                            . Base: {basisLabels[event.current.basis]}.
+                          </p>
+                          <p>
+                            Anterior:{' '}
+                            {formatNumber(event.previous.distanceMeters, ' m')}{' '}
+                            /{' '}
+                            {formatNumber(event.previous.durationSeconds, ' s')}
+                            ; FC{' '}
+                            {formatNumber(event.previous.heartRateBpm, ' bpm')};
+                            cadência{' '}
+                            {formatNumber(
+                              event.previous.cadenceRpm,
+                              ' ciclos/min',
+                            )}
+                            .
+                          </p>
+                          <p>
+                            Atual:{' '}
+                            {formatNumber(event.current.distanceMeters, ' m')} /{' '}
+                            {formatNumber(event.current.durationSeconds, ' s')};
+                            FC{' '}
+                            {formatNumber(event.current.heartRateBpm, ' bpm')};
+                            cadência{' '}
+                            {formatNumber(
+                              event.current.cadenceRpm,
+                              ' ciclos/min',
+                            )}
+                            .
+                          </p>
+                          {event.distanceMissing && (
+                            <p>
+                              Distância ausente em uma das voltas;
+                              comparabilidade limitada.
+                            </p>
+                          )}
+                          <p>
+                            Revisão {activity.revision}. Estes valores não
+                            comprovam causa ou sensação do aluno.
+                          </p>
+                        </details>
+                        {embedded ? (
+                          <div className="event-actions">
+                            <button
+                              className="button"
+                              disabled={busy}
+                              onClick={() =>
+                                compareLaps(
+                                  event.previous.ordinal + 1,
+                                  event.current.ordinal + 1,
+                                )
+                              }
+                            >
+                              Comparar voltas
+                            </button>
+                            {hasCharts && (
+                              <button
+                                className="button"
+                                disabled={busy}
+                                onClick={() => selectEvent(event)}
+                              >
+                                Ver no gráfico
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            className="button"
+                            disabled={busy}
+                            onClick={() => selectEvent(event)}
+                          >
+                            Investigar voltas {event.previous.ordinal + 1} e{' '}
+                            {event.current.ordinal + 1}
+                          </button>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                  <nav className="pagination" aria-label="Paginação de eventos">
+                    {workspace.eventPage > 1 && (
                       <button
                         className="button"
                         disabled={busy}
-                        onClick={() => selectEvent(event)}
+                        onClick={() =>
+                          void action(() =>
+                            reload(
+                              workspace.series.axis,
+                              workspace.eventPage - 1,
+                            ),
+                          )
+                        }
                       >
-                        Investigar voltas {event.previous.ordinal + 1} e{' '}
-                        {event.current.ordinal + 1}
+                        Eventos anteriores
                       </button>
-                    </article>
-                  ))}
-                </div>
-                <nav className="pagination" aria-label="Paginação de eventos">
-                  {workspace.eventPage > 1 && (
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void action(() =>
-                          reload(
-                            workspace.series.axis,
-                            workspace.eventPage - 1,
-                          ),
-                        )
-                      }
-                    >
-                      Eventos anteriores
-                    </button>
-                  )}
-                  {workspace.eventPage * 50 < result.eventCount && (
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void action(() =>
-                          reload(
-                            workspace.series.axis,
-                            workspace.eventPage + 1,
-                          ),
-                        )
-                      }
-                    >
-                      Próximos eventos
-                    </button>
-                  )}
-                </nav>
-              </>
-            )}
-          </Card>
-        )}
+                    )}
+                    {workspace.eventPage * 50 < result.eventCount && (
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void action(() =>
+                            reload(
+                              workspace.series.axis,
+                              workspace.eventPage + 1,
+                            ),
+                          )
+                        }
+                      >
+                        Próximos eventos
+                      </button>
+                    )}
+                  </nav>
+                </>
+              )}
+            </Card>
+          )}
       </div>
     </Container>
   );
