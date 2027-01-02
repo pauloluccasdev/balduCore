@@ -5757,7 +5757,7 @@ dialog.analysis-dialog {
   background: var(--surface-raised);
   border-radius: var(--radius-control);
 }
-.chart-actions, .chart-context {
+.chart-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -5767,7 +5767,7 @@ dialog.analysis-dialog {
   flex: 1 1 180px;
   padding-inline: var(--space-2);
 }
-.chart-actions strong, .chart-context strong {
+.chart-actions strong {
   display: block;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -5838,10 +5838,48 @@ dialog.analysis-dialog {
   .axis-picker:not([hidden]) { flex-direction: column; align-items: stretch; }
   .axis-track { gap: var(--space-2); }
 }
-.chart-context {
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
+.history-panel.chart-chat[open] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.chat-entry {
+  flex: none;
+  min-width: 0;
+}
+.reply-preview, .chart-quote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.reply-preview {
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.activity-conversation .reply-preview + .chat-compose {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.chart-quote {
+  flex: 1;
+  border-inline-start: 3px solid var(--accent);
+  padding: var(--space-2);
+  border-radius: var(--space-1);
   background: var(--accent-soft);
+  font-size: .875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chart-quote svg { flex: none; color: var(--accent); }
+.coach-question .chart-quote {
+  background: var(--surface);
+  margin-bottom: var(--space-2);
+}
+.reply-preview .icon-button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
 }
 
 .chat-tools, .recent-trigger, .recent-popover > div {
@@ -5850,11 +5888,12 @@ dialog.analysis-dialog {
   gap: var(--space-2);
 }
 .chat-tools {
+  flex-wrap: wrap;
   flex: none;
   font-size: 13px;
 }
 .chat-tools small { margin-inline-start: auto; font-size: 12px; }
-.recent-questions { position: relative; flex: 1; min-width: 0; }
+.recent-questions { position: relative; flex: 1 1 108px; min-width: 0; }
 .recent-trigger, .recent-popover button, .previous-answer {
   min-height: 40px;
   border-radius: var(--radius-control);

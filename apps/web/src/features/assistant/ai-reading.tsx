@@ -6,6 +6,8 @@ import {
   History,
   CircleAlert,
   RotateCcw,
+  Reply,
+  X,
 } from 'lucide-react';
 import type { ChartFocus } from '../analysis/types';
 import {
@@ -23,10 +25,20 @@ type Turn = Partial<Reading> & {
   createdAt?: string;
   outdated?: boolean;
   requestId?: string;
+  reference?: string;
   message: string;
   provider?: string;
   error?: string;
 };
+function ChartQuote({ label, id }: { label: string; id?: string }) {
+  return (
+    <span id={id} className="chart-quote">
+      <Reply size={16} aria-hidden />
+      <span>{label}</span>
+    </span>
+  );
+}
+
 function RecentQuestions({
   turns,
   reuse,
@@ -114,7 +126,8 @@ function RecentQuestions({
 }
 type Overview = { summary: string; synthetic: boolean; canAsk: boolean };
 export function AIReading({
-  chart,
+  chart: selection,
+  chartLabel,
   activityId,
   athleteId,
   eligible,
@@ -123,6 +136,7 @@ export function AIReading({
   onSaved,
 }: {
   chart?: ChartFocus;
+  chartLabel?: string;
   activityId?: string;
   athleteId: string;
   eligible: boolean;
@@ -130,6 +144,9 @@ export function AIReading({
   section?: string;
   onSaved?: () => void;
 }) {
+  const quoteId = useId();
+  const [attached, setAttached] = useState(true);
+  const chart = attached ? selection : undefined;
   const general = !activityId;
   const [overview, setOverview] = useState<Overview>();
   const [contextual, setContextual] = useState(false);
@@ -221,14 +238,16 @@ export function AIReading({
   async function send(
     message: string,
     requestId: string = crypto.randomUUID(),
+    focus: ChartFocus | null = chart ?? null,
   ) {
     if (busy || loading || loadError || !message.trim()) return;
+    const reference = focus ? chartLabel : undefined;
     const topic =
       identify(message) ??
-      (chart
-        ? chart.channel === 'pace'
+      (focus
+        ? focus.channel === 'pace'
           ? 'pace'
-          : chart.channel === 'heartRate'
+          : focus.channel === 'heartRate'
             ? 'effort'
             : 'summary'
         : undefined);
@@ -246,21 +265,33 @@ export function AIReading({
     }
     setTurns((t) => [
       ...t.filter((turn) => turn.requestId !== requestId),
-      { message, requestId },
+      { message, requestId, reference },
     ]);
     setBusy(true);
     try {
-      const external = eligible && (chart ? useAI : topic !== 'summary');
+      const external = eligible && useAI && (!!focus || topic !== 'summary');
       const reply: Turn = await mutate(
         general
           ? generalPath
           : '/activities/' + activityId + '/analysis/assistant-review',
         'POST',
         contextual && useAI
-          ? { contextual: true, message, requestId, topic, chart }
+          ? {
+              contextual: true,
+              message,
+              requestId,
+              topic,
+              chart: focus ?? undefined,
+            }
           : general
             ? { message, requestId, openAI: !!overview?.canAsk && useAI }
-            : { topic, message, requestId, local: !external, chart },
+            : {
+                topic,
+                message,
+                requestId,
+                local: !external,
+                chart: focus ?? undefined,
+              },
       );
       setTurns((t) => [...t.slice(0, -1), reply]);
       onSaved?.();
@@ -270,6 +301,7 @@ export function AIReading({
         {
           message,
           requestId,
+          reference,
           error:
             err instanceof TypeError
               ? 'Verifique sua conexão e tente novamente.'
@@ -385,57 +417,71 @@ export function AIReading({
             Ver consultas anteriores
           </button>
         )}
-        {turns.map((t, i) => (
-          <div key={t.id ?? i} data-turn={t.id} tabIndex={-1}>
-            <p className="coach-question">{t.message}</p>
-            {t.error ? (
-              <div className="consultation-error">
-                <CircleAlert size={18} aria-hidden />
-                <div role="alert">
-                  <strong>Consulta não concluída</strong>
-                  <p>{t.error}</p>
-                </div>
-                <button
-                  className="button"
-                  disabled={busy || loading}
-                  onClick={() => void send(t.message, t.requestId)}
-                >
-                  <RotateCcw size={15} aria-hidden />
-                  Tentar novamente
-                </button>
-              </div>
-            ) : (
-              <p className="reading-answer">
-                {t.provider && (
-                  <small>
-                    {t.provider}
-                    {t.snapshot &&
-                      'chartLabel' in t.snapshot &&
-                      ' · ' +
-                        t.snapshot.chartLabel +
-                        (t.snapshot.synthetic ? ' · Teste' : '')}
-                    {t.createdAt &&
-                      ' · ' +
-                        new Date(t.createdAt).toLocaleString('pt-BR', {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                          timeZone: 'America/Sao_Paulo',
-                        })}
-                    {t.outdated && ' · Versão anterior do treino'}
-                  </small>
-                )}
-                {t.answer ?? 'Consultando o assistente…'}
+        {turns.map((t, i) => {
+          const reference =
+            t.snapshot && 'chartKey' in t.snapshot && t.snapshot.chartKey
+              ? t.snapshot.chartLabel
+              : t.reference;
+          return (
+            <div key={t.id ?? i} data-turn={t.id} tabIndex={-1}>
+              <p className="coach-question">
+                {reference && <ChartQuote label={reference} />}
+                {t.message}
               </p>
-            )}
-            {t.provider && (
-              <Evidence
-                reading={t}
-                provider={t.provider}
-                question={t.message}
-              />
-            )}
-          </div>
-        ))}
+              {t.error ? (
+                <div className="consultation-error">
+                  <CircleAlert size={18} aria-hidden />
+                  <div role="alert">
+                    <strong>Consulta não concluída</strong>
+                    <p>{t.error}</p>
+                  </div>
+                  <button
+                    className="button"
+                    disabled={busy || loading}
+                    onClick={() =>
+                      void send(
+                        t.message,
+                        t.requestId,
+                        t.reference ? selection : null,
+                      )
+                    }
+                  >
+                    <RotateCcw size={15} aria-hidden />
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : (
+                <p className="reading-answer">
+                  {t.provider && (
+                    <small>
+                      {t.provider}
+                      {t.snapshot &&
+                        'chartLabel' in t.snapshot &&
+                        t.snapshot.synthetic &&
+                        ' · Teste'}
+                      {t.createdAt &&
+                        ' · ' +
+                          new Date(t.createdAt).toLocaleString('pt-BR', {
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                            timeZone: 'America/Sao_Paulo',
+                          })}
+                      {t.outdated && ' · Versão anterior do treino'}
+                    </small>
+                  )}
+                  {t.answer ?? 'Consultando o assistente…'}
+                </p>
+              )}
+              {t.provider && (
+                <Evidence
+                  reading={t}
+                  provider={t.provider}
+                  question={t.message}
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
       {matching && !busy && (
         <button
@@ -473,7 +519,7 @@ export function AIReading({
           </small>
         </div>
       )}
-      {chart && eligible && (
+      {selection && eligible && (
         <label className="assistant-context">
           <input
             type="checkbox"
@@ -483,53 +529,90 @@ export function AIReading({
           Usar OpenAI com dados de teste
         </label>
       )}
-      {!loading && !loadError && (showRecent || showLocal) && (
-        <div className="chat-tools">
-          {showRecent && (
-            <RecentQuestions turns={ranked} reuse={reuse} review={review} />
-          )}
-          {showLocal && (
-            <small
-              className="muted"
-              title="A OpenAI requer configuração e autorização do aluno."
+      {!loading &&
+        !loadError &&
+        (showRecent || showLocal || (selection && !attached)) && (
+          <div className="chat-tools">
+            {showRecent && (
+              <RecentQuestions turns={ranked} reuse={reuse} review={review} />
+            )}
+            {selection && !attached && (
+              <button
+                type="button"
+                className="recent-trigger"
+                disabled={busy}
+                onClick={() => {
+                  setAttached(true);
+                  input.current?.focus();
+                }}
+              >
+                <Reply size={16} aria-hidden />
+                Usar seleção do gráfico
+              </button>
+            )}
+            {showLocal && (
+              <small
+                className="muted"
+                title="A OpenAI requer configuração e autorização do aluno."
+              >
+                Leitura local
+              </small>
+            )}
+          </div>
+        )}
+      <div className="chat-entry">
+        {chart && chartLabel && (
+          <div className="reply-preview">
+            <ChartQuote id={quoteId} label={chartLabel} />
+            <button
+              type="button"
+              className="button icon-button"
+              aria-label="Remover referência do gráfico"
+              title="Remover referência do gráfico"
+              disabled={busy}
+              onClick={() => {
+                setAttached(false);
+                input.current?.focus();
+              }}
             >
-              Leitura local
-            </small>
-          )}
-        </div>
-      )}
-      <form
-        className="chat-compose"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft);
-        }}
-      >
-        <input
-          aria-label={
-            general ? 'Pergunta sobre o aluno' : 'Pergunta sobre o treino'
-          }
-          ref={input}
-          maxLength={500}
-          placeholder={
-            chart
-              ? 'Pergunte sobre a seleção…'
-              : general
-                ? 'Pergunte sobre o aluno…'
-                : 'Pergunte sobre o treino…'
-          }
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button
-          className="button primary-button"
-          disabled={busy || loading || loadError || !draft.trim()}
-          aria-label={matching ? 'Enviar novamente' : 'Enviar pergunta'}
-          title={matching ? 'Gerar nova resposta' : 'Enviar pergunta'}
+              <X size={16} aria-hidden />
+            </button>
+          </div>
+        )}
+        <form
+          className="chat-compose"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(draft);
+          }}
         >
-          <ArrowUp size={18} />
-        </button>
-      </form>
+          <input
+            aria-label={
+              general ? 'Pergunta sobre o aluno' : 'Pergunta sobre o treino'
+            }
+            aria-describedby={chart && chartLabel ? quoteId : undefined}
+            ref={input}
+            maxLength={500}
+            placeholder={
+              chart
+                ? 'Pergunte sobre a seleção…'
+                : general
+                  ? 'Pergunte sobre o aluno…'
+                  : 'Pergunte sobre o treino…'
+            }
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            className="button primary-button"
+            disabled={busy || loading || loadError || !draft.trim()}
+            aria-label={matching ? 'Enviar novamente' : 'Enviar pergunta'}
+            title={matching ? 'Gerar nova resposta' : 'Enviar pergunta'}
+          >
+            <ArrowUp size={18} />
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

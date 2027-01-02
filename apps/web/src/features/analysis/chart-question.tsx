@@ -182,7 +182,7 @@ export function ChartQuestion({
               {activity.athleteName} ·{' '}
               {activity.isSynthetic
                 ? 'Atividade de teste'
-                : 'Seleção do gráfico'}
+                : 'Conversa sobre o treino'}
             </p>
           </div>
           <button
@@ -194,14 +194,11 @@ export function ChartQuestion({
             <X size={18} />
           </button>
         </header>
-        <div className="chart-context">
-          <span>{name}</span>
-          <strong>{label}</strong>
-        </div>
         {open && focus && (
           <div className="assistant-session">
             <AIReading
               chart={focus}
+              chartLabel={name + ' · ' + label}
               activityId={activity.id}
               athleteId={activity.athleteId}
               eligible={eligible}
