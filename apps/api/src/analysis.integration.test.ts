@@ -479,11 +479,12 @@ test('consultas do treinador persistem por treino, com isolamento, revisão e re
       assert.equal((await flow.get(url, flow.other.cookie)).status, 404);
     const read = async (url: string) =>
       (await flow.get(url, flow.coach.cookie)).json();
-    assert.equal(
-      (await read('/activities/' + second.id + '/analysis/assistant-history'))
-        .items.length,
-      0,
+    const nextWorkout = await read(
+      '/activities/' + second.id + '/analysis/assistant-history',
     );
+    assert.deepEqual(nextWorkout.items, []);
+    assert.deepEqual(nextWorkout.recentTopics, ['pace']);
+    assert.ok(!JSON.stringify(nextWorkout).includes(body.message));
     const saved = await read(history);
     assert.equal(saved.items.length, 1);
     assert.equal(saved.items[0].outdated, false);

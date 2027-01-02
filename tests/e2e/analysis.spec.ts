@@ -223,3 +223,45 @@ test('análise FIT: gráficos, eventos com evidência, seleção de splits/km e 
     await context.close();
   }
 });
+
+test('sugestões priorizam frequência e recência e separam trechos e revisões', async () => {
+  const { recentQuestions } =
+    await import('../../apps/web/src/features/assistant/question-suggestions');
+  const base = {
+    id: '1',
+    message: 'Como variou o ritmo?',
+    answer: 'Resposta inicial',
+  };
+  const chart = {
+    channel: 'pace' as const,
+    range: { kind: 'time' as const, from: 10, to: 20 },
+    revision: 1,
+    hash: 'a'.repeat(64),
+  };
+  const turns = [
+    base,
+    { ...base, id: '2', message: ' COMO  variou o ritmo ', answer: 'Atual' },
+    { ...base, id: '3', message: 'Como foi o sono?' },
+    { ...base, id: '4', message: 'Versão anterior', outdated: true },
+    {
+      ...base,
+      id: '5',
+      message: 'Trecho',
+      snapshot: {
+        chartKey: JSON.stringify(chart),
+        chartLabel: 'Ritmo',
+        chartEvidence: [],
+        synthetic: true,
+      },
+    },
+    { ...base, id: '6', message: 'Erro', answer: '' },
+  ];
+  expect(recentQuestions(turns).map((t) => t.id)).toEqual(['2', '3']);
+  expect(recentQuestions(turns, chart).map((t) => t.id)).toEqual(['5']);
+  expect(
+    recentQuestions(turns, { ...chart, range: { ...chart.range, to: 21 } }),
+  ).toEqual([]);
+  expect(recentQuestions(turns, { ...chart, channel: 'heartRate' })).toEqual(
+    [],
+  );
+});

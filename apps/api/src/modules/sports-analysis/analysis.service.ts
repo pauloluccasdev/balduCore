@@ -119,10 +119,12 @@ export class AnalysisService {
       throw new BadRequestException();
     return this.withActivity(coachId, id, async (tx, activity) => {
       const scope = { coachId, athleteId: activity.athleteId };
-      const where = {
-        ...(await visibleAthleteTurns(tx, scope, this.config.GARMIN_TOKEN_KEY)),
-        activityId: id,
-      };
+      const visible = await visibleAthleteTurns(
+        tx,
+        scope,
+        this.config.GARMIN_TOKEN_KEY,
+      );
+      const where = { ...visible, activityId: id };
       if (
         before &&
         !(await tx.assistantTurn.findFirst({
@@ -154,12 +156,26 @@ export class AnalysisService {
         where,
         _count: true,
       });
+      // Apenas temas de outros treinos do mesmo aluno, sem mensagens ou respostas.
+      const recentTopics = before
+        ? []
+        : await tx.assistantTurn.findMany({
+            where: {
+              ...visible,
+              activityId: { not: id },
+              activity: { isSynthetic: activity.isSynthetic },
+            },
+            select: { topic: true },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            take: 30,
+          });
       return {
         contextual:
           !!realProvider(process.env) &&
           !activity.isSynthetic &&
           !!(await grantFor(tx, scope)),
         topics,
+        recentTopics: recentTopics.map((row) => row.topic),
         hasMore: items.length > 10,
         items: items
           .slice(0, 10)

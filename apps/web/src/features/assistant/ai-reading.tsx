@@ -2,6 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, CircleAlert, RotateCcw } from 'lucide-react';
 import type { ChartFocus } from '../analysis/types';
+import {
+  recentQuestions,
+  rankQuestions,
+  questionKey,
+} from './question-suggestions';
 import { identify, questions } from './local-reading';
 import { mutate } from '../../lib/client-api';
 
@@ -41,6 +46,8 @@ export function AIReading({
   const [turns, setTurns] = useState<Turn[]>([]);
   const history = useRef<HTMLDivElement>(null);
 
+  const [topics, setTopics] = useState<string[]>([]);
+  const input = useRef<HTMLInputElement>(null);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -58,9 +65,11 @@ export function AIReading({
         items: Turn[];
         hasMore: boolean;
         contextual?: boolean;
+        recentTopics?: string[];
       } & Partial<Overview> = await response.json();
       if (signal?.aborted) return;
       setContextual(!!data.contextual);
+      if (signal) setTopics(data.recentTopics ?? []);
       if (!signal && history.current)
         anchor.current =
           history.current.scrollHeight - history.current.scrollTop;
@@ -95,6 +104,27 @@ export function AIReading({
   }, [turns]);
   const [draft, setDraft] = useState(initialDraft);
   const [busy, setBusy] = useState(false);
+  const ranked = recentQuestions(turns, chart);
+  const matching = ranked.find(
+    (t) => questionKey(t.message) === questionKey(draft),
+  );
+  const starters = rankQuestions(
+    [...topics, ...Object.keys(questions)],
+    (topic) => topic,
+  )
+    .filter((topic) => Object.hasOwn(questions, topic))
+    .map((topic) => questions[topic as keyof typeof questions]);
+  function reuse(message: string) {
+    setDraft(message);
+    input.current?.focus();
+  }
+  function review(id?: string) {
+    const row = history.current?.querySelector<HTMLElement>(
+      '[data-turn="' + id + '"]',
+    );
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest' });
+  }
   async function send(
     message: string,
     requestId: string = crypto.randomUUID(),
@@ -241,9 +271,9 @@ export function AIReading({
                       'Ritmo em 30 dias',
                       'Verificar recuperação',
                     ]
-                  : Object.values(questions)
+                  : starters
               ).map((q) => (
-                <button key={q} className="button" onClick={() => void send(q)}>
+                <button key={q} className="button" onClick={() => reuse(q)}>
                   {q}
                 </button>
               ))}
@@ -263,7 +293,7 @@ export function AIReading({
           </button>
         )}
         {turns.map((t, i) => (
-          <div key={t.id ?? i}>
+          <div key={t.id ?? i} data-turn={t.id} tabIndex={-1}>
             <p className="coach-question">{t.message}</p>
             {t.error ? (
               <div className="consultation-error">
@@ -314,6 +344,53 @@ export function AIReading({
           </div>
         ))}
       </div>
+      {!busy &&
+        !loading &&
+        !loadError &&
+        ranked.length > 0 &&
+        !draft.trim() && (
+          <details className="recent-questions" open>
+            <summary>Suas perguntas recentes</summary>
+            <div>
+              {ranked.slice(0, 3).map((turn) => (
+                <div key={turn.id}>
+                  <button
+                    type="button"
+                    onClick={() => reuse(turn.message)}
+                    aria-label={'Usar pergunta ' + turn.message}
+                  >
+                    {turn.message}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => review(turn.id)}
+                    aria-label={'Rever resposta de ' + turn.message}
+                  >
+                    Rever
+                  </button>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+      {matching && !busy && (
+        <button
+          type="button"
+          className="previous-answer"
+          onClick={() => review(matching.id)}
+        >
+          Ver resposta salva
+          {matching.createdAt
+            ? ' de ' +
+              new Date(matching.createdAt).toLocaleString('pt-BR', {
+                dateStyle: 'short',
+                timeStyle: 'short',
+                timeZone: 'America/Sao_Paulo',
+              })
+            : ''}{' '}
+          · Sem usar tokens
+        </button>
+      )}
       {contextual && (
         <div className="assistant-week assistant-sharing">
           <label>
@@ -358,6 +435,7 @@ export function AIReading({
           aria-label={
             general ? 'Pergunta sobre o aluno' : 'Pergunta sobre o treino'
           }
+          ref={input}
           maxLength={500}
           placeholder={
             chart
@@ -372,7 +450,8 @@ export function AIReading({
         <button
           className="button primary-button"
           disabled={busy || loading || loadError || !draft.trim()}
-          aria-label="Enviar pergunta"
+          aria-label={matching ? 'Enviar novamente' : 'Enviar pergunta'}
+          title={matching ? 'Gerar nova resposta' : 'Enviar pergunta'}
         >
           <ArrowUp size={18} />
         </button>

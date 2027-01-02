@@ -32,7 +32,12 @@ export type Reading = {
   evidence?: string[];
   snapshot?:
     | Snapshot
-    | { chartLabel: string; chartEvidence: string[]; synthetic: boolean };
+    | {
+        chartKey?: string;
+        chartLabel: string;
+        chartEvidence: string[];
+        synthetic: boolean;
+      };
   note?: string;
 };
 

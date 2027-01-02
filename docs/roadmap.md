@@ -461,3 +461,9 @@ Aplicar `20270102040000_ai_grant` antes da API. No backend, usar `BALDUCORE_AI_E
 O aluno reabre o convite aceito por e-mail e seleciona **Autorizar análise com OpenAI**. Pode revogar no mesmo link. O treinador reabre a conversa geral, o treino ou a seleção de gráfico para consultar em linguagem livre. Vínculos sem esse consentimento continuam com leitura local para dados reais.
 
 Testes locais cobrem consentimento, revogação durante a consulta, isolamento e histórico com provedor simulado. Pendências para produção incluem validar créditos e respostas reais, revisar retenção e termos, avaliar custo, concorrência e qualidade das interpretações e definir a origem autorizada das métricas de estresse.
+
+### Sprint 07 — Sugestões e reaproveitamento de respostas
+
+O chat recomenda até três perguntas respondidas da conversa atual. A frequência e a ordem das últimas 30 consultas elegíveis carregadas definem a prioridade. A cada dez posições o peso cai pela metade. Em um treino novo, as sugestões iniciais priorizam os temas das últimas 30 consultas do treinador em outros treinos do mesmo aluno, separando atividades reais e de teste. Nenhuma mensagem desses outros treinos é copiada.
+
+A opção **Rever** localiza a resposta original com sua data, sem chamar a OpenAI. Clicar na pergunta preenche um rascunho editável. Enviar novamente solicita uma nova resposta e pode consumir tokens. Perguntas sem resposta e revisões desatualizadas ficam fora das sugestões. Nos gráficos a seleção precisa coincidir com o canal, eixo, limites e versão da atividade.
