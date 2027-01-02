@@ -3846,7 +3846,7 @@ td {
 .analysis-event details { border-top: 1px solid var(--border); }
 .analysis-event summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:10px; color:var(--muted); list-style:none; }
 .analysis-event summary::-webkit-details-marker { display:none; }
-.analysis-event details[open] summary svg { transform:rotate(180deg); }
+.analysis-event details[open] > summary svg { transform:rotate(180deg); }
 [id^='analysis-chart-'], #activity-charts, #segment-comparison { scroll-margin-top: 1rem; }
 
 .notification-controls { display:flex; gap:8px; flex-wrap:wrap; }
@@ -5721,3 +5721,31 @@ dialog.analysis-dialog {
   .analysis-dialog .analysis-event { padding: var(--space-3); }
   .analysis-dialog .event-pair strong { font-size: 14px; }
 }
+
+.analysis-event .event-evidence {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.analysis-event .event-evidence p { margin: 0; line-height: 1.55; }
+.event-evidence table {
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.event-evidence :is(th, td) { padding: var(--space-2) 0; }
+.event-evidence :is(th[scope=col]:not(:first-child), td) { text-align: right; }
+.event-evidence thead th { color: var(--text); font-weight: 600; }
+.event-evidence tbody tr:last-child > * { border-bottom: 0; }
+.analysis-event .event-evidence summary { justify-content: flex-start; padding-bottom: var(--space-1); }
+.event-evidence summary::after { content: '+'; margin-left: auto; }
+.event-evidence details[open] summary::after { content: '−'; }
+.event-evidence dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+.event-evidence dt { color: var(--muted); }

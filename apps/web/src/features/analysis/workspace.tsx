@@ -4,6 +4,7 @@ import {
   notifyLoading,
   notifySuccess,
 } from '../../components/toast';
+import { EventEvidence } from './event-evidence';
 import { AssistantButton } from '../assistant/global-assistant';
 import { AssistantDemo } from './assistant-demo';
 import { ChevronDown, RefreshCw, ArrowRight } from 'lucide-react';
@@ -1004,51 +1005,80 @@ export function AnalysisWorkspace({
                             Evidências e regra{' '}
                             <ChevronDown size={16} aria-hidden="true" />
                           </summary>
-                          <p>
-                            Regra {workspace.analysis.version}: limiar ≥{' '}
-                            {event.absoluteThreshold}
-                            {event.relativeThreshold !== null
-                              ? ` e ≥ ${event.relativeThreshold * 100}%`
-                              : ''}
-                            . Base: {basisLabels[event.current.basis]}.
-                          </p>
-                          <p>
-                            Anterior:{' '}
-                            {formatNumber(event.previous.distanceMeters, ' m')}{' '}
-                            /{' '}
-                            {formatNumber(event.previous.durationSeconds, ' s')}
-                            ; FC{' '}
-                            {formatNumber(event.previous.heartRateBpm, ' bpm')};
-                            cadência{' '}
-                            {formatNumber(
-                              event.previous.cadenceRpm,
-                              ' ciclos/min',
-                            )}
-                            .
-                          </p>
-                          <p>
-                            Atual:{' '}
-                            {formatNumber(event.current.distanceMeters, ' m')} /{' '}
-                            {formatNumber(event.current.durationSeconds, ' s')};
-                            FC{' '}
-                            {formatNumber(event.current.heartRateBpm, ' bpm')};
-                            cadência{' '}
-                            {formatNumber(
-                              event.current.cadenceRpm,
-                              ' ciclos/min',
-                            )}
-                            .
-                          </p>
-                          {event.distanceMissing && (
-                            <p>
-                              Distância ausente em uma das voltas;
-                              comparabilidade limitada.
-                            </p>
+                          {embedded ? (
+                            <EventEvidence
+                              event={event}
+                              version={workspace.analysis.version}
+                              revision={activity.revision}
+                            />
+                          ) : (
+                            <>
+                              <p>
+                                Regra {workspace.analysis.version}: limiar ≥{' '}
+                                {event.absoluteThreshold}
+                                {event.relativeThreshold !== null
+                                  ? ` e ≥ ${event.relativeThreshold * 100}%`
+                                  : ''}
+                                . Base: {basisLabels[event.current.basis]}.
+                              </p>
+                              <p>
+                                Anterior:{' '}
+                                {formatNumber(
+                                  event.previous.distanceMeters,
+                                  ' m',
+                                )}{' '}
+                                /{' '}
+                                {formatNumber(
+                                  event.previous.durationSeconds,
+                                  ' s',
+                                )}
+                                ; FC{' '}
+                                {formatNumber(
+                                  event.previous.heartRateBpm,
+                                  ' bpm',
+                                )}
+                                ; cadência{' '}
+                                {formatNumber(
+                                  event.previous.cadenceRpm,
+                                  ' ciclos/min',
+                                )}
+                                .
+                              </p>
+                              <p>
+                                Atual:{' '}
+                                {formatNumber(
+                                  event.current.distanceMeters,
+                                  ' m',
+                                )}{' '}
+                                /{' '}
+                                {formatNumber(
+                                  event.current.durationSeconds,
+                                  ' s',
+                                )}
+                                ; FC{' '}
+                                {formatNumber(
+                                  event.current.heartRateBpm,
+                                  ' bpm',
+                                )}
+                                ; cadência{' '}
+                                {formatNumber(
+                                  event.current.cadenceRpm,
+                                  ' ciclos/min',
+                                )}
+                                .
+                              </p>
+                              {event.distanceMissing && (
+                                <p>
+                                  Distância ausente em uma das voltas;
+                                  comparabilidade limitada.
+                                </p>
+                              )}
+                              <p>
+                                Revisão {activity.revision}. Estes valores não
+                                comprovam causa ou sensação do aluno.
+                              </p>
+                            </>
                           )}
-                          <p>
-                            Revisão {activity.revision}. Estes valores não
-                            comprovam causa ou sensação do aluno.
-                          </p>
                         </details>
                         {embedded ? (
                           <div className="event-actions">
