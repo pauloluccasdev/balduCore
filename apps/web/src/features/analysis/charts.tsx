@@ -12,6 +12,7 @@ import {
   usePlotArea,
   useXAxisInverseDataSnapScale,
 } from 'recharts';
+import { ChartQuestion } from './chart-question';
 import { Card } from '../../components/ui';
 import { basisLabels, type Workspace, type Channel } from './types';
 import { formatNumber, formatPace } from '../activities/types';
@@ -62,11 +63,13 @@ function Chart({
   workspace,
   range,
   onPoint,
+  onClear,
 }: {
   channel: Channel;
   domain: [number, number];
   workspace: Workspace;
   range: [number, number] | null;
+  onClear?: () => void;
   onPoint: (x: number) => void;
 }) {
   // Separadores nulos marcam descontinuidades; não são observações nem entram nos cálculos.
@@ -188,14 +191,22 @@ function Chart({
                     labels[channel.channel],
                   ]}
                 />
-                {range && (
-                  <ReferenceArea
-                    x1={Math.min(...range)}
-                    x2={Math.max(...range)}
-                    fill="#EF3338"
-                    fillOpacity={0.12}
-                    stroke="#EF3338"
+                {range && range[0] === range[1] ? (
+                  <ReferenceLine
+                    x={range[0]}
+                    stroke="var(--accent)"
+                    strokeWidth={2}
                   />
+                ) : (
+                  range && (
+                    <ReferenceArea
+                      x1={Math.min(...range)}
+                      x2={Math.max(...range)}
+                      fill="#EF3338"
+                      fillOpacity={0.12}
+                      stroke="#EF3338"
+                    />
+                  )
                 )}
                 {[...markers].map(([x, count]) => (
                   <ReferenceLine
@@ -245,6 +256,16 @@ function Chart({
               {basisLabels[workspace.activity.durationBasis]}.
             </p>
           )}
+          {onClear && (
+            <ChartQuestion
+              channel={channel}
+              name={labels[channel.channel]}
+              workspace={workspace}
+              range={range}
+              onClear={onClear}
+              onPoint={onPoint}
+            />
+          )}
           <p className="muted small">
             {channel.knownCount} valores recebidos
             {channel.reduced
@@ -261,9 +282,11 @@ export function Charts({
   workspace,
   range,
   onPoint,
+  onClear,
 }: {
   workspace: Workspace;
   range: [number, number] | null;
+  onClear?: () => void;
   onPoint: (x: number) => void;
 }) {
   const channels = workspace.series.channels.filter(
@@ -295,6 +318,7 @@ export function Charts({
             workspace={workspace}
             range={range}
             onPoint={onPoint}
+            onClear={onClear}
           />
         </div>
       ))}

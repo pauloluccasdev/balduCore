@@ -470,7 +470,20 @@ export function AnalysisWorkspace({
           </Select>
         </label>
       </div>
-      <Charts workspace={workspace} range={range} onPoint={point} />
+      <Charts
+        workspace={workspace}
+        range={range}
+        onPoint={point}
+        onClear={
+          embedded
+            ? () => {
+                setAnchor(null);
+                setSelectionActive(false);
+                setComparison(null);
+              }
+            : undefined
+        }
+      />
     </div>
   );
   const Container = embedded ? 'div' : 'main';

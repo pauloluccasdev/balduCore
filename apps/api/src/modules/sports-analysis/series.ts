@@ -2,6 +2,18 @@ import type { Input } from './calculations.js';
 import { distanceAxis, GAP_SECONDS } from './calculations.js';
 export const SERIES_LIMIT = 2000;
 export type Channel = 'pace' | 'heartRate' | 'cadence' | 'altitude';
+export function sampleValues(samples: Input['samples']) {
+  return {
+    pace: samples.map((sample) =>
+      sample.speedMetersPerSecond !== null && sample.speedMetersPerSecond > 0
+        ? 1000 / sample.speedMetersPerSecond
+        : null,
+    ),
+    heartRate: samples.map((sample) => sample.heartRateBpm),
+    cadence: samples.map((sample) => sample.cadenceRpm),
+    altitude: samples.map((sample) => sample.altitudeMeters),
+  };
+}
 export function series(input: Input, axis: 'time' | 'distance') {
   const distanceAvailable = distanceAxis(input.samples);
   const effectiveAxis =
@@ -14,16 +26,7 @@ export function series(input: Input, axis: 'time' | 'distance') {
         ? sample.distanceMeters!
         : (sample.timestamp.getTime() - input.startedAt.getTime()) / 1000,
   }));
-  const values = {
-    pace: input.samples.map((sample) =>
-      sample.speedMetersPerSecond !== null && sample.speedMetersPerSecond > 0
-        ? 1000 / sample.speedMetersPerSecond
-        : null,
-    ),
-    heartRate: input.samples.map((sample) => sample.heartRateBpm),
-    cadence: input.samples.map((sample) => sample.cadenceRpm),
-    altitude: input.samples.map((sample) => sample.altitudeMeters),
-  };
+  const values = sampleValues(input.samples);
   const names = ['pace', 'heartRate', 'cadence', 'altitude'] as const;
   // Mesmos índices em todos os canais: cursor por valor permanece sincronizado.
   // Cada bucket preserva primeira/última observação e mín./máx. dos quatro canais.

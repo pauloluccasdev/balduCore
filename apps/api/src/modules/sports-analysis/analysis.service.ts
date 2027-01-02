@@ -1,3 +1,4 @@
+import { chartReading, chartSchema } from './chart-reading.js';
 import {
   BadRequestException,
   ConflictException,
@@ -240,12 +241,25 @@ export class AnalysisService {
       };
     });
   }
+  async chartContext(
+    coachId: string,
+    id: string,
+    chart: z.infer<typeof chartSchema>,
+    message: string,
+  ) {
+    return this.authorized(coachId, id, async (_tx, input) => ({
+      ...chartReading(input, chart, message),
+      isSynthetic: input.isSynthetic,
+      source: input.source,
+    }));
+  }
   async previousTurn(
     coachId: string,
     id: string,
     requestId: string,
     message: string,
     topic: string,
+    chartKey?: string,
   ) {
     return this.withActivity(coachId, id, async (tx, a) => {
       const previous = await tx.assistantTurn.findFirst({
@@ -254,7 +268,9 @@ export class AnalysisService {
       });
       if (
         previous &&
-        (previous.message !== message || previous.topic !== topic)
+        (previous.message !== message ||
+          previous.topic !== topic ||
+          (previous.snapshot as { chartKey?: string }).chartKey !== chartKey)
       )
         throw new ConflictException();
       if (!previous) return null;
@@ -291,7 +307,12 @@ export class AnalysisService {
         select: turnFields,
       });
       if (previous) {
-        if (previous.message !== turn.message || previous.topic !== turn.topic)
+        if (
+          previous.message !== turn.message ||
+          previous.topic !== turn.topic ||
+          (previous.snapshot as { chartKey?: string }).chartKey !==
+            turn.snapshot.chartKey
+        )
           throw new ConflictException();
         return previous;
       }

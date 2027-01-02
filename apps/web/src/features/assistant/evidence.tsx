@@ -30,7 +30,9 @@ export type Snapshot = {
 export type Reading = {
   answer: string;
   evidence?: string[];
-  snapshot?: Snapshot;
+  snapshot?:
+    | Snapshot
+    | { chartLabel: string; chartEvidence: string[]; synthetic: boolean };
   note?: string;
 };
 
@@ -102,7 +104,15 @@ export function Evidence({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const { snapshot, evidence, note } = reading;
+  const { note } = reading;
+  const snapshot =
+    reading.snapshot && 'activity' in reading.snapshot
+      ? reading.snapshot
+      : undefined;
+  const evidence =
+    reading.snapshot && 'chartEvidence' in reading.snapshot
+      ? reading.snapshot.chartEvidence
+      : reading.evidence;
   const a = snapshot?.activity;
   const [opened, setOpened] = useState(false);
   if (!snapshot && !evidence?.length) return null;

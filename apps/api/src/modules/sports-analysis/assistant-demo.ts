@@ -85,7 +85,7 @@ export async function askOpenAI(
         max_output_tokens: 512,
         instructions: athleteOverview
           ? 'Responda ao treinador em português em até quatro frases sobre atividades sintéticas. Use apenas as evidências. Diferencie fatos de sugestões para revisão, indique limitações e não atribua causas, sensações ou diagnósticos. Não prescreva cargas.'
-          : 'Responda em português, em até duas frases, à pergunta do treinador sobre uma atividade esportiva de teste. Use somente as evidências. Indique quais voltas sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
+          : 'Responda em português, em até duas frases, à pergunta do treinador sobre uma atividade esportiva de teste. Use somente as evidências. Identifique o trecho ou as voltas que sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
         input: JSON.stringify({ question, evidence }),
       }),
     });

@@ -1,3 +1,4 @@
+import { chartSchema } from './chart-reading.js';
 import {
   Module,
   BadRequestException,
@@ -124,6 +125,7 @@ class AnalysisController {
         message: z.string().trim().min(1).max(500).optional(),
         requestId: z.uuid().optional(),
         local: z.boolean().default(false),
+        chart: chartSchema.optional(),
       })
       .strict()
       .safeParse(body);
@@ -138,7 +140,9 @@ class AnalysisController {
         'Quais informações faltam para investigar recuperação e desempenho?',
     };
     const message = query.data.message ?? prompts[topic];
-    const external = !local && topic !== 'summary';
+    const chart = query.data.chart;
+    const chartKey = chart ? JSON.stringify(chart) : undefined;
+    const external = !local && (!!chart || topic !== 'summary');
     if (external && this.auth.config.NODE_ENV !== 'development')
       throw new NotFoundException();
     await this.auth.rateLimit(req, `assistant-write:${user.coachId}`, 60);
@@ -148,8 +152,53 @@ class AnalysisController {
       requestId,
       message,
       topic,
+      chartKey,
     );
     if (previous) return previous;
+    if (chart && chartKey) {
+      const context = await this.analysis.chartContext(
+        user.coachId,
+        id,
+        chart,
+        message,
+      );
+      let reply = { answer: context.answer, provider: 'Leitura local' };
+      if (external) {
+        if (
+          !context.isSynthetic ||
+          !['manual_fit', 'garmin_mock'].includes(context.source)
+        )
+          throw new ForbiddenException(
+            'O piloto externo usa apenas atividades de teste.',
+          );
+        await this.auth.rateLimit(
+          req,
+          'assistant-demo:' + user.coachId,
+          3,
+          true,
+        );
+        reply = await askOpenAI(
+          context.question,
+          context.evidence,
+          process.env,
+        );
+      }
+      return this.analysis.saveTurn(user.coachId, id, {
+        requestId,
+        topic,
+        message,
+        revision: chart.revision,
+        dataHash: chart.hash,
+        snapshot: {
+          chartKey,
+          chartLabel: context.label,
+          chartEvidence: context.evidence,
+          synthetic: context.isSynthetic,
+        },
+        answer: reply.answer,
+        provider: reply.provider,
+      });
+    }
     const ws = await this.analysis.get(user.coachId, id, {
       splitLimit: external ? 10 : 100,
     });

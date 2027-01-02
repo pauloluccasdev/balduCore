@@ -715,3 +715,73 @@ test('piloto geral envia só métricas de teste e uma pergunta predefinida', asy
     await app.close();
   }
 });
+
+test('consulta do gráfico usa amostras do trecho autorizado e preserva a seleção', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const flow = await enrolledAthlete(app);
+    const a = await persist(app, flow);
+    const base = '/activities/' + a.id + '/analysis/assistant-';
+    const chart = {
+      channel: 'heartRate',
+      revision: a.revision,
+      hash: a.dataHash,
+      range: { kind: 'time', from: 10, to: 12 },
+    };
+    const body = {
+      chart,
+      message: 'Como variou a FC?',
+      topic: 'effort',
+      local: true,
+      requestId: randomUUID(),
+    };
+    const send = (data: unknown) =>
+      flow.post(base + 'review', data, flow.coach.cookie, flow.coach.csrf);
+    assert.equal(
+      (
+        await flow.post(
+          base + 'review',
+          body,
+          flow.other.cookie,
+          flow.other.csrf,
+        )
+      ).status,
+      404,
+    );
+    const result = await send(body);
+    assert.equal(result.status, 200);
+    const turn = await result.json();
+    assert.match(turn.answer, /150 bpm → 152 bpm.*3 valores/);
+    assert.equal((await (await send(body)).json()).id, turn.id);
+    const point = { ...chart, range: { ...chart.range, to: 10 } };
+    assert.equal((await send({ ...body, chart: point })).status, 409);
+    const ask = (selection: unknown) =>
+      send({ ...body, chart: selection, requestId: randomUUID() });
+    assert.match(
+      (await (await ask(point)).json()).answer,
+      /150 bpm.*1 valor válido/,
+    );
+    assert.equal((await ask({ ...chart, hash: 'f'.repeat(64) })).status, 409);
+    assert.equal(
+      (await ask({ ...chart, range: { ...chart.range, to: 80 } })).status,
+      400,
+    );
+    const distance = await ask({
+      ...chart,
+      range: { kind: 'distance', from: 40, to: 48 },
+    });
+    assert.equal((await distance.json()).answer, turn.answer);
+    const history = await (
+      await flow.get(base + 'history', flow.coach.cookie)
+    ).json();
+    assert.equal(history.items.length, 3);
+    assert.ok(
+      history.items.some(
+        (t: typeof turn) =>
+          t.snapshot.chartLabel === 'Frequência cardíaca · 10 s a 12 s',
+      ),
+    );
+  } finally {
+    await app.close();
+  }
+});

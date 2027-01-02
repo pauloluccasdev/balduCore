@@ -5749,3 +5749,35 @@ dialog.analysis-dialog {
   padding-block: var(--space-1);
 }
 .event-evidence dt { color: var(--muted); }
+
+.chart-question {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+}
+.chart-actions, .chart-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chart-actions > div, .chart-actions input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.chart-actions strong, .chart-context strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.chart-question summary {
+  cursor: pointer;
+  padding-top: var(--space-2);
+}
+.chart-actions .button svg { color: var(--accent); }
+.chart-context {
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: var(--accent-soft);
+}

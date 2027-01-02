@@ -91,7 +91,9 @@ export function AnalysisDialog({
         ref={dialog}
         className="app-dialog analysis-dialog"
         aria-labelledby="analysis-dialog-title"
-        onClose={() => setOpen(false)}
+        onClose={(e) => {
+          if (e.target === e.currentTarget) setOpen(false);
+        }}
       >
         <header className="dialog-header">
           <div>

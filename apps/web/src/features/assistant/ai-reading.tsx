@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, CircleAlert, RotateCcw } from 'lucide-react';
+import type { ChartFocus } from '../analysis/types';
 import { identify, questions } from './local-reading';
 import { mutate } from '../../lib/client-api';
 
@@ -17,6 +18,7 @@ type Turn = Partial<Reading> & {
 };
 type Overview = { summary: string; synthetic: boolean; canAsk: boolean };
 export function AIReading({
+  chart,
   activityId,
   athleteId,
   eligible,
@@ -24,12 +26,13 @@ export function AIReading({
   section,
   onSaved,
 }: {
+  chart?: ChartFocus;
   activityId?: string;
   athleteId: string;
   eligible: boolean;
   initialDraft?: string;
   section?: string;
-  onSaved: () => void;
+  onSaved?: () => void;
 }) {
   const general = !activityId;
   const [overview, setOverview] = useState<Overview>();
@@ -92,7 +95,15 @@ export function AIReading({
     requestId: string = crypto.randomUUID(),
   ) {
     if (busy || loading || loadError || !message.trim()) return;
-    const topic = identify(message);
+    const topic =
+      identify(message) ??
+      (chart
+        ? chart.channel === 'pace'
+          ? 'pace'
+          : chart.channel === 'heartRate'
+            ? 'effort'
+            : 'summary'
+        : undefined);
     setDraft('');
     if (!general && !topic) {
       setTurns((t) => [
@@ -111,7 +122,7 @@ export function AIReading({
     ]);
     setBusy(true);
     try {
-      const external = eligible && topic !== 'summary';
+      const external = eligible && (chart ? useAI : topic !== 'summary');
       const reply: Turn = await mutate(
         general
           ? generalPath
@@ -119,10 +130,10 @@ export function AIReading({
         'POST',
         general
           ? { message, requestId, openAI: !!overview?.canAsk && useAI }
-          : { topic, message, requestId, local: !external },
+          : { topic, message, requestId, local: !external, chart },
       );
       setTurns((t) => [...t.slice(0, -1), reply]);
-      onSaved();
+      onSaved?.();
     } catch (err) {
       setTurns((t) => [
         ...t.slice(0, -1),
@@ -186,30 +197,42 @@ export function AIReading({
         {!turns.length && !loading && !loadError && (
           <div className="agent-welcome">
             <h3>
-              {general ? 'O que vamos analisar?' : 'Investigar este treino'}
+              {chart
+                ? 'Investigar a seleção'
+                : general
+                  ? 'O que vamos analisar?'
+                  : 'Investigar este treino'}
             </h3>
             <p>
-              {general
-                ? 'Escolha um tema ou escreva sua pergunta.'
-                : eligible
-                  ? 'OpenAI · Atividade de teste. O resumo usa os registros locais.'
-                  : 'Leitura local · Somente os registros deste treino.'}
+              {chart
+                ? 'Pergunte sobre ritmo, frequência cardíaca, cadência ou elevação.'
+                : general
+                  ? 'Escolha um tema ou escreva sua pergunta.'
+                  : eligible
+                    ? 'OpenAI · Atividade de teste. O resumo usa os registros locais.'
+                    : 'Leitura local · Somente os registros deste treino.'}
             </p>
             <div className="chat-suggestions">
-              {(general
+              {(chart
                 ? [
-                    ...(section === 'saude'
-                      ? ['Como foi o sono?']
-                      : section === 'prescricao'
-                        ? ['Planejar a próxima semana']
-                        : []),
-                    'Comparar volume semanal',
-                    'Investigar último treino',
-                    'Comparar desempenho',
-                    'Ritmo em 30 dias',
-                    'Verificar recuperação',
+                    'O que mudou na seleção?',
+                    'Como variou a FC?',
+                    'Qual foi o ritmo?',
                   ]
-                : Object.values(questions)
+                : general
+                  ? [
+                      ...(section === 'saude'
+                        ? ['Como foi o sono?']
+                        : section === 'prescricao'
+                          ? ['Planejar a próxima semana']
+                          : []),
+                      'Comparar volume semanal',
+                      'Investigar último treino',
+                      'Comparar desempenho',
+                      'Ritmo em 30 dias',
+                      'Verificar recuperação',
+                    ]
+                  : Object.values(questions)
               ).map((q) => (
                 <button key={q} className="button" onClick={() => void send(q)}>
                   {q}
@@ -254,6 +277,11 @@ export function AIReading({
                 {t.provider && (
                   <small>
                     {t.provider}
+                    {t.snapshot &&
+                      'chartLabel' in t.snapshot &&
+                      ' · ' +
+                        t.snapshot.chartLabel +
+                        (t.snapshot.synthetic ? ' · Teste' : '')}
                     {t.createdAt &&
                       ' · ' +
                         new Date(t.createdAt).toLocaleString('pt-BR', {
@@ -277,6 +305,16 @@ export function AIReading({
           </div>
         ))}
       </div>
+      {chart && eligible && (
+        <label className="assistant-context">
+          <input
+            type="checkbox"
+            checked={useAI}
+            onChange={(e) => setUseAI(e.target.checked)}
+          />{' '}
+          Usar OpenAI com dados de teste
+        </label>
+      )}
       <form
         className="chat-compose"
         onSubmit={(e) => {
@@ -290,7 +328,11 @@ export function AIReading({
           }
           maxLength={500}
           placeholder={
-            general ? 'Pergunte sobre o aluno…' : 'Pergunte sobre o treino…'
+            chart
+              ? 'Pergunte sobre a seleção…'
+              : general
+                ? 'Pergunte sobre o aluno…'
+                : 'Pergunte sobre o treino…'
           }
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

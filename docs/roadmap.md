@@ -449,3 +449,7 @@ O painel flutuante permanece no layout do treinador. O dashboard oferece atalhos
 O seletor com busca prioriza os três alunos ativos mais recentes da sessão. Ao selecionar um aluno ou abrir o assistente flutuante no perfil, o treinador vê a conversa geral e até cinco conversas por treino por página. A prévia da última pergunta geral respeita as mesmas permissões de saúde do chat. “Nova conversa” permite escolher um treino ou preparar uma pergunta geral sobre recuperação, volume ou outro assunto. O envio é manual e reutiliza a conversa correspondente. Mudar de aluno ou sair do chat descarta rascunhos não enviados.
 
 Aplicar a migração `20270101230000_athlete_turns` antes da API. Permanecem pendentes a revisão do treinador, o consentimento específico para dados reais na OpenAI e as políticas de retenção e custo para produção.
+
+### Sprint 07 — Perguntas nos gráficos
+
+No modal de gráficos do Assistente IA, o treinador pode marcar um ponto ou delimitar um trecho por tempo ou distância, inclusive pelo teclado em **Marcar pelo eixo**. A ação **Perguntar à assistente** abre a conversa do treino. A consulta registra a métrica e os limites no histórico. Ao fechar a conversa, a marcação permanece até ser limpa ou substituída. A leitura local identifica as métricas mencionadas e resume as amostras. A validação do piloto externo com dados sintéticos continua pendente.

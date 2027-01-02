@@ -165,3 +165,10 @@ export const qualityLabels: Record<string, string> = {
   samples_reordered: 'Amostras ordenadas na importação',
   unknown_sport: 'Modalidade não reconhecida',
 };
+
+export type ChartFocus = {
+  channel: Channel['channel'];
+  range: { kind: 'time' | 'distance'; from: number; to: number };
+  revision: number;
+  hash: string;
+};
