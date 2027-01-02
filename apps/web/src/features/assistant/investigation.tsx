@@ -1,6 +1,6 @@
 import { ReviewAction } from './review-action';
 import Link from 'next/link';
-import { AIReading } from './ai-reading';
+import { AssistantButton } from './global-assistant';
 import { Card } from '../../components/ui';
 import { serverApi } from '../../lib/server-auth';
 import {
@@ -55,6 +55,9 @@ export async function Investigation({
       <div className="athlete-board">
         <Card title={'Semana de ' + athlete.name} className="board-wide">
           <p>Nenhuma atividade registrada neste período.</p>
+          <AssistantButton athleteId={athlete.id}>
+            Conversar sobre {athlete.name}
+          </AssistantButton>
         </Card>
         <CalendarContext athleteId={athlete.id} start={start} />
         <Recovery athleteId={athlete.id} start={start} end={end} />
@@ -92,26 +95,14 @@ export async function Investigation({
   );
   return (
     <div className="athlete-board">
-      <AIReading
-        athleteId={athlete.id}
-        key={active.id + '-' + ws?.activity.revision}
-        href={'/atividades/' + active.id}
-        activityId={active.id}
-        activityLabel={
-          (active.name || sports[active.sport]) +
-          ' · ' +
-          new Date(active.startedAt).toLocaleString('pt-BR', {
-            timeZone: 'America/Sao_Paulo',
-            dateStyle: 'short',
-            timeStyle: 'short',
-          })
-        }
-        eligible={
-          process.env.NODE_ENV === 'development' &&
-          !!ws?.activity.isSynthetic &&
-          ['manual_fit', 'garmin_mock'].includes(active.source)
-        }
-      />
+      <div className="assistant-entry board-wide">
+        <AssistantButton athleteId={athlete.id}>
+          Conversar sobre {athlete.name}
+        </AssistantButton>
+        <AssistantButton athleteId={athlete.id} activityId={active.id}>
+          Investigar treino selecionado
+        </AssistantButton>
+      </div>
       <Card title="Treinos da semana">
         <div className="assistant-modes">
           {rows.map((a) => (

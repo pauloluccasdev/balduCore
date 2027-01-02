@@ -1,3 +1,4 @@
+import { AssistantButton } from '../../../../features/assistant/global-assistant';
 import { AthleteHistory } from '../../../../features/assistant/athlete-history';
 import { WellnessHistory } from '../../../../features/garmin/wellness-history';
 import { TrainingForm } from '../../../../features/garmin/training-form';
@@ -138,7 +139,9 @@ export default async function Profile({
             Garmin · {connectionLabel(garmin.status, garmin.isSynthetic)}
           </Badge>
         </div>
-        {athlete.relationship?.status === 'active' && <Link className="button" href={`/assistente?aluno=${athlete.id}`}>Acompanhar com IA</Link>}
+        {athlete.relationship?.status === 'active' && (
+          <AssistantButton athleteId={athlete.id}>Acompanhar com IA</AssistantButton>
+        )}
         <Link className="button athlete-edit" href={`?secao=cadastro`}>
           <Pencil size={14} /> Editar cadastro
         </Link>

@@ -109,3 +109,13 @@ A retomada não chama o provedor e não inclui conversas anteriores no contexto
 externo. Continuam fora da chamada externa o texto livre e as métricas reais.
 Erros, perguntas sem tema reconhecido e a demonstração fictícia independente
 ficam fora do histórico.
+
+## Assistente global e conversa geral por aluno · Sprint 07
+
+O layout autenticado do treinador mantém uma única janela de conversa. O treinador pode selecionar o aluno, abrir um treino ou voltar à visão geral. O painel minimizado mantém o contexto e o rascunho na memória durante a navegação interna. Trocar de contexto descarta o rascunho atual. Fechar ou recarregar a página preserva as consultas respondidas no banco.
+
+A conversa geral usa `AthleteTurn` com chave estrangeira composta do vínculo e identificador de solicitação único por treinador e aluno. Assim a conversa geral funciona mesmo quando não há atividade. `AssistantTurn` continua armazenando as perguntas específicas de cada treino. A leitura exige vínculo elegível, a gravação valida CSRF e a auditoria guarda o ID da consulta. Ao excluir o vínculo no banco, a conversa geral é removida em cascata. A consulta com sono exige autorização de saúde da mesma geração também na releitura.
+
+O volume compara os sete dias de calendário até hoje com os sete anteriores em São Paulo, discriminando modalidade e base de duração. A visão geral privilegia registros reais quando disponíveis. A comparação recente abrange até cinco sessões. A consulta de ritmo em 30 dias usa a soma dos tempos ativos dividida pela distância das corridas com os dois valores disponíveis, em duas janelas de 15 dias. A leitura local de recuperação consulta a duração do sono autorizada na semana. Não há ingestão de estresse neste fluxo.
+
+No piloto em desenvolvimento, a chamada geral à OpenAI só é elegível com sessões sintéticas de origens permitidas e sem atividade real no recorte. A classificação de temas é local. Apenas a pergunta predefinida e os indicadores sintéticos necessários seguem ao provedor. Texto livre, histórico anterior, datas de sessão, identificação e sono ficam fora da chamada. As respostas gerais não alteram o calendário. Consentimento para uso externo de registros reais e homologação do provedor em produção continuam pendentes.

@@ -57,7 +57,7 @@ export default async function Assistant({
           <h1>Assistente IA</h1>
         </div>
       </header>
-      <div className="assistant-stack">
+      <div className="assistant-stack" data-assistant-athlete={athlete?.id}>
         {!athletes.length ? (
           <Card title="Alunos ativos">
             <p>Os alunos com vínculo ativo aparecerão aqui.</p>

@@ -30,6 +30,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { AuthService } from '../auth/auth.service.js';
 import type { IntegrationQueue } from '../activity-processing/queue.js';
 import { z } from 'zod';
+import { athleteChat, askAthlete } from './athlete-assistant.js';
 import { localReading } from './local-reading.js';
 import { randomUUID } from 'node:crypto';
 import { askDemo, askOpenAI } from './assistant-demo.js';
@@ -258,13 +259,38 @@ class AnalysisController {
   }
 }
 @ApiCookieAuth('coachSession')
-@Controller('athletes/:id/assistant-history')
+@Controller('athletes/:id')
 class AthleteHistoryController {
   constructor(
     @Inject(AuthService) readonly auth: AuthService,
     @Inject(AnalysisService) readonly analysis: AnalysisService,
   ) {}
-  @Get()
+  @Get('assistant')
+  async chat(
+    @Req() req: Request,
+    @Param('id') athleteId: string,
+    @Query('before') before?: string,
+  ) {
+    const { coachId } = await this.auth.authenticate(req);
+    await this.auth.rateLimit(req, 'assistant-history:' + coachId, 120);
+    return athleteChat(this.analysis, { coachId, athleteId }, before);
+  }
+  @Post('assistant')
+  @HttpCode(200)
+  async ask(
+    @Req() req: Request,
+    @Param('id') athleteId: string,
+    @Body() body: unknown,
+  ) {
+    const user = await this.auth.authenticate(req);
+    this.auth.verifyMutation(req, user);
+    const { coachId } = user;
+    await this.auth.rateLimit(req, 'assistant-write:' + coachId, 60);
+    return askAthlete(this.analysis, { coachId, athleteId }, body, () =>
+      this.auth.rateLimit(req, 'assistant-demo:' + coachId, 3, true),
+    );
+  }
+  @Get('assistant-history')
   async list(
     @Req() req: Request,
     @Param('id') id: string,

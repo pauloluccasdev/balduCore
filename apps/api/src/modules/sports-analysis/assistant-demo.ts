@@ -64,6 +64,7 @@ export async function askOpenAI(
   evidence: string[],
   env: NodeJS.ProcessEnv,
   send = fetch,
+  athleteOverview = false,
 ) {
   if (env.AI_PROVIDER !== 'openai' || !env.OPENAI_API_KEY || !env.OPENAI_MODEL)
     throw new ServiceUnavailableException(
@@ -82,8 +83,9 @@ export async function askOpenAI(
         model: env.OPENAI_MODEL,
         store: false,
         max_output_tokens: 512,
-        instructions:
-          'Responda em português, em até duas frases, à pergunta do treinador sobre uma atividade esportiva de teste. Use somente as evidências. Indique quais voltas sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
+        instructions: athleteOverview
+          ? 'Responda ao treinador em português em até quatro frases sobre atividades sintéticas. Use apenas as evidências. Diferencie fatos de sugestões para revisão, indique limitações e não atribua causas, sensações ou diagnósticos. Não prescreva cargas.'
+          : 'Responda em português, em até duas frases, à pergunta do treinador sobre uma atividade esportiva de teste. Use somente as evidências. Indique quais voltas sustentam a observação. Se os dados forem insuficientes, diga o que falta. Não atribua causas, sensações, diagnósticos ou recomendações.',
         input: JSON.stringify({ question, evidence }),
       }),
     });

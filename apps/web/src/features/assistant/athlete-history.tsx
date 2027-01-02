@@ -1,3 +1,4 @@
+import { AssistantButton } from './global-assistant';
 import { Card } from '../../components/ui';
 import { Pagination } from '../../components/pagination';
 import { serverApi } from '../../lib/server-auth';
@@ -28,9 +29,7 @@ export async function AthleteHistory({
     <Card
       title="Histórico do assistente"
       aside={
-        <span className="muted">
-          {data.total} {data.total === 1 ? 'conversa' : 'conversas'}
-        </span>
+        <AssistantButton athleteId={athleteId}>Conversa geral</AssistantButton>
       }
     >
       {data.total ? (

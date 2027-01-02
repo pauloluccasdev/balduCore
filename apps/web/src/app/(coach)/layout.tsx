@@ -1,3 +1,4 @@
+import {GlobalAssistant} from '../../features/assistant/global-assistant';
 import { requireCoach } from '../../lib/server-auth';
 import { cookies } from 'next/headers';
 import { Sidebar } from '../../components/sidebar';
@@ -10,7 +11,7 @@ export default async function CoachLayout({
 }) {
   const { coach, mode } = await requireCoach();
   return (
-    <>
+    <GlobalAssistant key={coach.id}>
       <Sidebar
         initiallyCollapsed={
           (await cookies()).get('balducore-sidebar')?.value === 'compact'
@@ -26,6 +27,6 @@ export default async function CoachLayout({
         </div>
       )}
       {children}
-    </>
+    </GlobalAssistant>
   );
 }

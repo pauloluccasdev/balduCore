@@ -220,7 +220,7 @@ export function Dashboard({
                 </MetricCard>
               </div>
               <div className="desk-grid">
-                <CoachDesk data={data} />
+                <CoachDesk />
                 {reviewQueue}
                 <Card
                   title="Atividades recentes"

@@ -4,7 +4,7 @@ import {
   notifyLoading,
   notifySuccess,
 } from '../../components/toast';
-import { AIReading } from '../assistant/ai-reading';
+import { AssistantButton } from '../assistant/global-assistant';
 import { AssistantDemo } from './assistant-demo';
 import { ChevronDown } from 'lucide-react';
 import { duration } from '../activities/types';
@@ -439,22 +439,14 @@ export function AnalysisWorkspace({ initial }: { initial: Workspace }) {
             </MetricCard>
           )}
         </section>
-        <AIReading
-          key={activity.id + '-' + activity.revision}
-          activityId={activity.id}
-          athleteId={activity.athleteId}
-          activityLabel={
-            activity.athleteName +
-            ' · ' +
-            (activity.name || sports[activity.sport])
-          }
-          eligible={
-            process.env.NODE_ENV === 'development' &&
-            activity.isSynthetic &&
-            ['manual_fit', 'garmin_mock'].includes(activity.source)
-          }
-          href={'/atividades/' + activity.id}
-        />
+        <div className="assistant-entry" id="assistente">
+          <AssistantButton
+            athleteId={activity.athleteId}
+            activityId={activity.id}
+          >
+            Investigar com IA
+          </AssistantButton>
+        </div>
         {process.env.NODE_ENV === 'development' && (
           <details>
             <summary>Testar com corrida fictícia (sem histórico)</summary>

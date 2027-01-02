@@ -441,3 +441,9 @@ respondidas por treino. No perfil do aluno, Histórico IA resume os temas,
 mostra a última resposta e o número de perguntas em uma única conversa por treino. O treinador pode retomar a conversa no painel lateral da aba Histórico IA. Minimizar mantém o rascunho enquanto a conversa segue montada. Fechar descarta o texto não enviado e preserva as consultas salvas. A implantação exige
 a migração `20270101020000_assistant_turns`. O histórico começa com as
 consultas feitas após a atualização.
+
+### Sprint 07 · assistente global em revisão
+
+O painel flutuante permanece no layout do treinador. O dashboard oferece atalhos para escolher um aluno. Perfil e análise abrem o contexto da tela. A aba Histórico IA permite retomar tanto uma conversa geral quanto as conversas por treino. O resumo semanal, os temas disponíveis e os limites de uso do provedor estão no [ADR 007](decisions/adr-007-ai-provider-grounding.md).
+
+Aplicar a migração `20270101230000_athlete_turns` antes da API. Permanecem pendentes a revisão do treinador, o consentimento específico para dados reais na OpenAI e as políticas de retenção e custo para produção.

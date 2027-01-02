@@ -1,19 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowUp,
-  Sparkles,
-  ArrowUpRight,
-  CircleAlert,
-  RotateCcw,
-} from 'lucide-react';
-import Link from 'next/link';
-import {
-  identify,
-  questions,
-  topicSummary,
-  type TopicCount,
-} from './local-reading';
+import { ArrowUp, CircleAlert, RotateCcw } from 'lucide-react';
+import { identify, questions } from './local-reading';
 import { mutate } from '../../lib/client-api';
 
 import { Evidence, type Reading } from './evidence';
@@ -27,45 +15,54 @@ type Turn = Partial<Reading> & {
   provider?: string;
   error?: string;
 };
+type Overview = { summary: string; synthetic: boolean; canAsk: boolean };
 export function AIReading({
   activityId,
   athleteId,
   eligible,
-  activityLabel,
-  href,
-  panel,
+  initialDraft = '',
+  section,
   onSaved,
 }: {
-  activityId: string;
+  activityId?: string;
   athleteId: string;
   eligible: boolean;
-  onSaved?: () => void;
-} & (
-  | { panel: true; activityLabel?: never; href?: never }
-  | { panel?: false; activityLabel: React.ReactNode; href: string }
-)) {
+  initialDraft?: string;
+  section?: string;
+  onSaved: () => void;
+}) {
+  const general = !activityId;
+  const [overview, setOverview] = useState<Overview>();
+  const [useAI, setUseAI] = useState(true);
   const [turns, setTurns] = useState<Turn[]>([]);
   const history = useRef<HTMLDivElement>(null);
-  const [topics, setTopics] = useState<TopicCount[]>([]);
+
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const anchor = useRef<number | null>(null);
-  const endpoint =
-    '/api/activities/' + activityId + '/analysis/assistant-history';
+  const generalPath = '/athletes/' + athleteId + '/assistant';
+  const endpoint = general
+    ? '/api' + generalPath
+    : '/api/activities/' + activityId + '/analysis/assistant-history';
   async function load(url: string, signal?: AbortSignal) {
     try {
       const response = await fetch(url, { cache: 'no-store', signal });
       if (!response.ok) throw new Error();
-      const data: { items: Turn[]; topics: TopicCount[]; hasMore: boolean } =
+      const data: { items: Turn[]; hasMore: boolean } & Partial<Overview> =
         await response.json();
       if (signal?.aborted) return;
       if (!signal && history.current)
         anchor.current =
           history.current.scrollHeight - history.current.scrollTop;
       setTurns((t) => (signal ? data.items : [...data.items, ...t]));
-      setTopics(data.topics);
+      if (data.summary !== undefined)
+        setOverview({
+          summary: data.summary,
+          canAsk: !!data.canAsk,
+          synthetic: !!data.synthetic,
+        });
       setMore(data.hasMore);
       setLoadError(false);
     } catch {
@@ -88,16 +85,16 @@ export function AIReading({
     if (history.current)
       history.current.scrollTop = history.current.scrollHeight;
   }, [turns]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialDraft);
   const [busy, setBusy] = useState(false);
   async function send(
     message: string,
     requestId: string = crypto.randomUUID(),
   ) {
-    if (busy || loading || !message.trim()) return;
+    if (busy || loading || loadError || !message.trim()) return;
     const topic = identify(message);
     setDraft('');
-    if (!topic) {
+    if (!general && !topic) {
       setTurns((t) => [
         ...t,
         {
@@ -116,19 +113,16 @@ export function AIReading({
     try {
       const external = eligible && topic !== 'summary';
       const reply: Turn = await mutate(
-        '/activities/' + activityId + '/analysis/assistant-review',
+        general
+          ? generalPath
+          : '/activities/' + activityId + '/analysis/assistant-review',
         'POST',
-        { topic, message, requestId, local: !external },
+        general
+          ? { message, requestId, openAI: !!overview?.canAsk && useAI }
+          : { topic, message, requestId, local: !external },
       );
       setTurns((t) => [...t.slice(0, -1), reply]);
-      onSaved?.();
-      setTopics((previous) => [
-        ...previous.filter((t) => t.topic !== topic),
-        {
-          topic,
-          _count: (previous.find((t) => t.topic === topic)?._count ?? 0) + 1,
-        },
-      ]);
+      onSaved();
     } catch (err) {
       setTurns((t) => [
         ...t.slice(0, -1),
@@ -148,31 +142,24 @@ export function AIReading({
     }
   }
   return (
-    <section id="assistente" className="card activity-conversation">
-      {!panel && (
-        <>
-          <header className="agent-head">
-            <h2>
-              <Sparkles size={20} aria-hidden />
-              Assistente do treinador
-            </h2>
-            <Link href={href}>
-              Ver detalhes <ArrowUpRight size={15} aria-hidden />
-            </Link>
-          </header>
-          <div className="agent-context">{activityLabel}</div>
-          {topics.length > 0 && (
-            <div className="consultation-summary">
-              <div>
-                <strong>Pesquisas deste treino</strong>
-                <p>{topicSummary(topics)}</p>
-              </div>
-              <Link href={'/alunos/' + athleteId + '?secao=pesquisas'}>
-                Histórico do aluno
-              </Link>
-            </div>
+    <section className="card activity-conversation">
+      {overview && (
+        <div className="assistant-week">
+          <strong>Últimos 7 dias{overview.synthetic ? ' · Teste' : ''}</strong>
+          <span>{overview.summary}</span>
+          {overview.canAsk ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={useAI}
+                onChange={(e) => setUseAI(e.target.checked)}
+              />{' '}
+              Usar OpenAI com dados de teste
+            </label>
+          ) : (
+            <small>Leitura local · Dados mantidos na plataforma</small>
           )}
-        </>
+        </div>
       )}
       {loading && <p role="status">Carregando histórico…</p>}
       {loadError && (
@@ -190,22 +177,47 @@ export function AIReading({
           </button>
         </p>
       )}
-      {!turns.length && !loading && !loadError && (
-        <div className="agent-welcome">
-          <h3>O que você quer investigar?</h3>
-          <p>
-            {eligible
-              ? 'OpenAI · Atividade de teste. O resumo usa os registros locais.'
-              : 'Leitura local · Somente os registros deste treino.'}
-          </p>
-        </div>
-      )}
       <div
         ref={history}
         className="chat-history"
         role="log"
         aria-label="Conversa"
       >
+        {!turns.length && !loading && !loadError && (
+          <div className="agent-welcome">
+            <h3>
+              {general ? 'O que vamos analisar?' : 'Investigar este treino'}
+            </h3>
+            <p>
+              {general
+                ? 'Escolha um tema ou escreva sua pergunta.'
+                : eligible
+                  ? 'OpenAI · Atividade de teste. O resumo usa os registros locais.'
+                  : 'Leitura local · Somente os registros deste treino.'}
+            </p>
+            <div className="chat-suggestions">
+              {(general
+                ? [
+                    ...(section === 'saude'
+                      ? ['Como foi o sono?']
+                      : section === 'prescricao'
+                        ? ['Planejar a próxima semana']
+                        : []),
+                    'Comparar volume semanal',
+                    'Investigar último treino',
+                    'Comparar desempenho',
+                    'Ritmo em 30 dias',
+                    'Verificar recuperação',
+                  ]
+                : Object.values(questions)
+              ).map((q) => (
+                <button key={q} className="button" onClick={() => void send(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {more && (
           <button
             className="button"
@@ -265,20 +277,6 @@ export function AIReading({
           </div>
         ))}
       </div>
-      {!panel && (
-        <div className="chat-suggestions">
-          {Object.values(questions).map((q) => (
-            <button
-              className="button"
-              disabled={busy || loading}
-              key={q}
-              onClick={() => void send(q)}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-      )}
       <form
         className="chat-compose"
         onSubmit={(e) => {
@@ -287,15 +285,19 @@ export function AIReading({
         }}
       >
         <input
-          aria-label="Pergunta sobre o treino"
+          aria-label={
+            general ? 'Pergunta sobre o aluno' : 'Pergunta sobre o treino'
+          }
           maxLength={500}
-          placeholder="Pergunte sobre o treino…"
+          placeholder={
+            general ? 'Pergunte sobre o aluno…' : 'Pergunte sobre o treino…'
+          }
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
         <button
           className="button primary-button"
-          disabled={busy || loading || !draft.trim()}
+          disabled={busy || loading || loadError || !draft.trim()}
           aria-label="Enviar pergunta"
         >
           <ArrowUp size={18} />

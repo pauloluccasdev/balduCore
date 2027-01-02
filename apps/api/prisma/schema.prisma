@@ -104,6 +104,7 @@ model CoachAthleteRelationship {
   garminConnection GarminConnection?
   trainingPublications TrainingPublication[]
   wellnessSummaries WellnessSummary[]
+  athleteTurns AthleteTurn[]
   activities Activity[]
   fitImports FitImport[]
   monitoring MonitoringEvent[]
@@ -570,4 +571,20 @@ model AssistantTurn {
   @@unique([activityId, requestId])
   @@index([coachId, athleteId, createdAt, id])
   @@index([activityId, createdAt, id])
+}
+
+model AthleteTurn {
+  id String @id @default(uuid())
+  coachId String
+  athleteId String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Cascade)
+  requestId String
+  message String
+  answer String
+  provider String
+  evidence String[]
+  healthGeneration Int?
+  createdAt DateTime @default(now())
+  @@unique([coachId, athleteId, requestId])
+  @@index([coachId, athleteId, createdAt, id])
 }

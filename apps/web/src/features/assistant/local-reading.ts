@@ -17,14 +17,3 @@ export function identify(text: string) {
   if (/resum|distancia|duracao|cadencia|visao geral/.test(value))
     return 'summary';
 }
-
-const labels = {
-  summary: 'Resumo',
-  pace: 'Ritmo',
-  effort: 'Esforço e FC',
-  recovery: 'Recuperação',
-};
-export type TopicCount = { topic: keyof typeof labels; _count: number };
-export function topicSummary(topics: TopicCount[]) {
-  return topics.map((t) => labels[t.topic] + ' (' + t._count + ')').join(' · ');
-}

@@ -1,3 +1,5 @@
+import { askAthlete } from './modules/sports-analysis/athlete-assistant.js';
+import { AnalysisService } from './modules/sports-analysis/analysis.service.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -551,6 +553,163 @@ test('consultas do treinador persistem por treino, com isolamento, revisão e re
     });
     await app.database.client.activity.delete({ where: { id: activity.id } });
     assert.equal((await read(profile)).total, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('conversa geral exige vínculo, separa os treinos e bloqueia envio real ao provedor', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const flow = await enrolledAthlete(app);
+    const id = flow.athlete.id;
+    const url = '/athletes/' + id + '/assistant';
+    const read = async () => (await flow.get(url, flow.coach.cookie)).json();
+    const payload = {
+      message: 'Comparar volume semanal',
+      requestId: randomUUID(),
+      openAI: false,
+    };
+    const send = (body = payload) =>
+      flow.post(url, body, flow.coach.cookie, flow.coach.csrf);
+    assert.equal((await flow.get(url, flow.other.cookie)).status, 404);
+    assert.equal(
+      (await flow.post(url, payload, flow.other.cookie, flow.other.csrf))
+        .status,
+      404,
+    );
+    assert.equal(
+      (await flow.post(url, payload, flow.coach.cookie, 'bad')).status,
+      403,
+    );
+    assert.equal((await read()).items.length, 0);
+    const a = await persist(app, flow);
+    const b = await persist(app, flow);
+    const db = app.database.client;
+    await db.activity.update({
+      where: { id: a.id },
+      data: {
+        startedAt: new Date(),
+        distanceMeters: 2000,
+        isSynthetic: false,
+        source: 'manual_tcx',
+      },
+    });
+    await db.activity.update({
+      where: { id: b.id },
+      data: { startedAt: new Date(), distanceMeters: 4000 },
+    });
+    const ctx = await read();
+    assert.equal(ctx.canAsk, false);
+    assert.match(ctx.summary, /1 treino · 2 km/);
+    assert.equal((await send({ ...payload, openAI: true })).status, 403);
+    const replies = await Promise.all([send(), send()]);
+    assert.deepEqual(
+      replies.map((r) => r.status),
+      [200, 200],
+    );
+    const saved = await read();
+    assert.equal(saved.items.length, 1);
+    assert.match(saved.items[0].answer, /2 km/);
+    assert.equal(saved.items[0].provider, 'Leitura local');
+    assert.equal(
+      (await send({ ...payload, message: 'Como foi o sono?' })).status,
+      409,
+    );
+    assert.equal(
+      (
+        await send({
+          ...payload,
+          message: 'Como foi o sono?',
+          requestId: randomUUID(),
+        })
+      ).status,
+      200,
+    );
+    assert.match((await read()).items[1].answer, /Sem registros de sono/);
+    assert.equal(
+      (
+        await (
+          await flow.get(
+            '/athletes/' + id + '/assistant-history',
+            flow.coach.cookie,
+          )
+        ).json()
+      ).total,
+      0,
+    );
+    const trend = await send({
+      ...payload,
+      message: 'Como evoluiu o ritmo em 30 dias?',
+      requestId: randomUUID(),
+    });
+    assert.match((await trend.json()).answer, /3:20 [/]km em 1 corrida/);
+    await db.coachAthleteRelationship.update({
+      where: { athleteId: id },
+      data: { status: 'ended' },
+    });
+    assert.equal((await flow.get(url, flow.coach.cookie)).status, 404);
+    assert.equal((await send()).status, 404);
+  } finally {
+    await app.close();
+  }
+});
+
+test('piloto geral envia só métricas de teste e uma pergunta predefinida', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const flow = await enrolledAthlete(app);
+    const activity = await persist(app, flow);
+    const service = new AnalysisService(app.database.client, {
+      ...app.config,
+      NODE_ENV: 'development',
+    });
+    const scope = { coachId: flow.coach.id, athleteId: activity.athleteId };
+    const message = 'Compare o desempenho de pessoa-sintetica';
+    let calls = 0;
+    const run = () =>
+      askAthlete(
+        service,
+        scope,
+        { message, requestId: randomUUID(), openAI: true },
+        async () => {},
+        {
+          AI_PROVIDER: 'openai',
+          OPENAI_API_KEY: 'fixture',
+          OPENAI_MODEL: 'fixture',
+        },
+        async (_, opts) => {
+          calls++;
+          const body = JSON.parse(String(opts?.body));
+          assert.equal(body.store, false);
+          for (const forbidden of [
+            'pessoa-sintetica',
+            scope.athleteId,
+            scope.coachId,
+            activity.id,
+          ])
+            assert.equal(body.input.includes(forbidden), false);
+          assert.match(body.input, /Corrida/);
+          return Response.json({
+            status: 'completed',
+            output: [
+              {
+                type: 'message',
+                role: 'assistant',
+                content: [{ type: 'output_text', text: 'Resposta de teste' }],
+              },
+            ],
+          });
+        },
+      );
+    const result = await run();
+    assert.equal(result.answer, 'Resposta de teste');
+    await app.database.client.activity.update({
+      where: { id: activity.id },
+      data: { isSynthetic: false },
+    });
+    await assert.rejects(run(), /treinos de teste/);
+    assert.equal(calls, 1);
   } finally {
     await app.close();
   }
