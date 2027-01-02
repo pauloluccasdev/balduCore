@@ -39,11 +39,6 @@ export default async function Planning({
               context={{ aluno: athlete?.id ?? '' }}
               path="/planejamento"
             />
-            {athlete && (
-              <Link className="button" href={'/alunos/' + athlete.id}>
-                Ver perfil
-              </Link>
-            )}
           </div>
         )}
         {!athlete ? (
