@@ -1,3 +1,11 @@
+import {
+  Route,
+  Timer,
+  HeartPulse,
+  Footprints,
+  Gauge,
+  ChartNoAxesCombined,
+} from 'lucide-react';
 import { ReviewAction } from './review-action';
 import Link from 'next/link';
 import { AssistantButton } from './global-assistant';
@@ -80,7 +88,6 @@ export async function Investigation({
           {
             ordinal: s.ordinal,
             pace: (s.timerSeconds * 1000) / s.distanceMeters,
-            hr: s.avgHeartRateBpm,
           },
         ]
       : [],
@@ -93,6 +100,20 @@ export async function Investigation({
     (fast, s) => (!fast || s.pace < fast.pace ? s : fast),
     undefined,
   );
+  const difference =
+    fastest && slowest
+      ? Math.round(slowest.pace) - Math.round(fastest.pace)
+      : 0;
+  const metrics = [
+    [Route, 'Distância', formatNumber(active.distanceMeters, ' km', 1000)],
+    [Timer, 'Duração', duration(active.durationSeconds)],
+    [HeartPulse, 'FC média', formatNumber(active.avgHeartRateBpm, ' bpm')],
+    [
+      Footprints,
+      'Cadência média',
+      formatNumber(active.avgCadenceRpm, ' ciclos/min'),
+    ],
+  ] as const;
   return (
     <div className="athlete-board">
       <div className="assistant-entry board-wide">
@@ -181,7 +202,7 @@ export async function Investigation({
         </ol>
       </Card>
       <Card
-        className="board-wide"
+        className="board-wide workout-review"
         title={active.name || sports[active.sport]}
         aside={
           <div className="chat-suggestions">
@@ -192,41 +213,48 @@ export async function Investigation({
           </div>
         }
       >
-        <p>
-          {active.name || sports[active.sport]} ·{' '}
-          {formatNumber(active.distanceMeters, ' km', 1000)} ·{' '}
-          {duration(active.durationSeconds)}
-        </p>
-        <p>
-          FC média: {formatNumber(active.avgHeartRateBpm, ' bpm')} · Cadência
-          média: {formatNumber(active.avgCadenceRpm, ' ciclos/min')}
-        </p>
-        <details className="assistant-reading">
-          <summary>Em qual volta o ritmo mudou?</summary>
-          {slowest && fastest && measured.length > 1 ? (
-            <p>
-              Entre as {measured.length} voltas exibidas com tempo ativo e
-              distância,{' '}
-              {slowest.pace === fastest.pace ? (
-                'o ritmo calculado foi igual.'
-              ) : (
-                <>
-                  a mais lenta foi a volta {slowest.ordinal + 1} (
-                  {formatPace(slowest.pace)}) e a mais rápida foi a volta{' '}
-                  {fastest.ordinal + 1} ({formatPace(fastest.pace)}).{' '}
-                  {slowest.hr !== null && (
-                    <>A FC média na volta mais lenta foi {slowest.hr} bpm.</>
+        <dl className="workout-stats">
+          {metrics.map(([Icon, label, value]) => (
+            <div key={label}>
+              <dt>
+                <Icon size={16} aria-hidden />
+                {label}
+              </dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {ws && ws.splits.items.length > 0 && (
+          <div className="lap-insight">
+            <Gauge size={20} aria-hidden />
+            <div>
+              <h3>Ritmo por volta</h3>
+              {slowest && fastest && measured.length > 1 ? (
+                <p>
+                  {difference ? (
+                    <>
+                      A volta {slowest.ordinal + 1} foi{' '}
+                      <strong>{duration(difference)} por km</strong> mais lenta
+                      que a volta {fastest.ordinal + 1}.
+                    </>
+                  ) : (
+                    'As voltas comparadas tiveram o mesmo ritmo ao segundo mais próximo.'
                   )}
-                </>
+                </p>
+              ) : (
+                <p>
+                  Para comparar o ritmo, são necessárias duas voltas com
+                  distância e tempo ativo.
+                </p>
               )}
-            </p>
-          ) : (
-            <p>
-              São necessárias pelo menos duas voltas com distância e tempo
-              ativo.
-            </p>
-          )}
-        </details>
+            </div>
+            {measured.length > 1 && (
+              <small>
+                {measured.length} de {ws.splits.total} voltas comparadas
+              </small>
+            )}
+          </div>
+        )}
         {ws?.splits.items.length ? (
           <div className="table-scroll">
             <table>
@@ -234,7 +262,9 @@ export async function Investigation({
                 <tr>
                   <th>Volta</th>
                   <th>Distância</th>
-                  <th>Ritmo pelo tempo ativo</th>
+                  <th>
+                    Ritmo <span>(tempo ativo)</span>
+                  </th>
                   <th>FC média</th>
                 </tr>
               </thead>
@@ -264,6 +294,7 @@ export async function Investigation({
           </p>
         )}
         <Link className="button" href={'/analise-esportiva/' + active.id}>
+          <ChartNoAxesCombined size={16} aria-hidden />
           Abrir gráficos e evidências
         </Link>
       </Card>

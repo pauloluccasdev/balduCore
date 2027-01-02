@@ -5416,3 +5416,61 @@ dialog.evidence-dialog {
   margin-top: var(--space-1);
 }
 .assistant-inbox p { line-height: 1.6; margin-block: var(--space-3); }
+
+.workout-review {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.workout-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+}
+.workout-stats dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+.workout-stats svg, .lap-insight svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.workout-stats dd {
+  margin: var(--space-1) 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.lap-insight {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  background: var(--accent-soft);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  margin-bottom: var(--space-2);
+}
+.lap-insight h3 { font-size: 14px; font-weight: 600; }
+.lap-insight p { margin: var(--space-1) 0 0; }
+.lap-insight small { grid-column: 2; color: var(--muted); }
+.workout-review > .button { margin-top: var(--space-4); }
+@container (min-width: 680px) {
+  .workout-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .workout-stats > div + div {
+    border-left: 1px solid var(--border);
+    padding-left: var(--space-6);
+  }
+  .lap-insight { grid-template-columns: auto 1fr auto; }
+  .lap-insight small { grid-column: 3; align-self: center; }
+}
+@container (max-width: 480px) {
+  .workout-review .chat-suggestions, .workout-review .button { width: 100%; }
+  .workout-stats dd { font-size: 1rem; }
+  .workout-stats dt { gap: var(--space-1); font-size: 12px; }
+  .workout-review table { white-space: normal; font-size: 12px; }
+  .workout-review :is(th, td) { padding-inline: var(--space-1); }
+  .workout-review th span { display: block; font-size: 11px; }
+}
