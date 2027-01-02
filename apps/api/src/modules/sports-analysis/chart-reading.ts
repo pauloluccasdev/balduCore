@@ -24,6 +24,10 @@ const units = {
   cadence: ' ciclos/min',
   altitude: ' m',
 };
+const km = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 5,
+});
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 function metric(key: Chart['channel'], value: number) {
   if (key !== 'pace') return number.format(value) + units[key];
@@ -58,11 +62,13 @@ export function chartReading(input: Input, chart: Chart, message: string) {
     (s) => s.ordinal >= fromOrdinal && s.ordinal <= toOrdinal,
   );
   const values = sampleValues(samples);
-  const unit = range.kind === 'time' ? ' s' : ' m';
+  const formatBound = (x: number) =>
+    range.kind === 'distance'
+      ? km.format(x / 1000) + ' km'
+      : number.format(x) + ' s';
   const bounds =
-    number.format(range.from) +
-    unit +
-    (range.from === range.to ? '' : ' a ' + number.format(range.to) + unit);
+    formatBound(range.from) +
+    (range.from === range.to ? '' : ' a ' + formatBound(range.to));
   const label = labels[channel] + ' · ' + bounds;
   const text = message
     .normalize('NFD')

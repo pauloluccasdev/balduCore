@@ -5751,6 +5751,7 @@ dialog.analysis-dialog {
 .event-evidence dt { color: var(--muted); }
 
 .chart-question {
+  container-type: inline-size;
   margin-block: var(--space-3);
   padding: var(--space-3);
   background: var(--surface-raised);
@@ -5762,20 +5763,81 @@ dialog.analysis-dialog {
   align-items: center;
   gap: var(--space-2);
 }
-.chart-actions > div, .chart-actions input {
+.chart-selection {
   flex: 1 1 180px;
-  min-width: 0;
+  padding-inline: var(--space-2);
 }
 .chart-actions strong, .chart-context strong {
   display: block;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
-}
-.chart-question summary {
-  cursor: pointer;
-  padding-top: var(--space-2);
+  color: var(--text);
 }
 .chart-actions .button svg { color: var(--accent); }
+.chart-actions .axis-toggle[aria-expanded=true] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.axis-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.axis-picker:not([hidden]), .axis-track {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.axis-picker {
+  border-top: 1px solid var(--border-strong);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.axis-track, .axis-scale { flex: 1; min-width: 0; }
+.axis-track .button { width: 42px; padding: 0; }
+.axis-mark { min-width: 170px; }
+.axis-scale > div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+.axis-scale input[type=range] {
+  display: block;
+  width: 100%;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  cursor: pointer;
+  background: linear-gradient(var(--accent),var(--accent)) left center no-repeat,
+              linear-gradient(var(--border-strong),var(--border-strong)) left center no-repeat;
+}
+.axis-scale input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.axis-scale input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+@media (forced-colors: active) {
+  .axis-scale input[type=range] { appearance: auto; }
+}
+@container (max-width: 640px) {
+  .chart-selection { order: -1; flex: 1 1 55%; padding-inline: 0; }
+  .chart-actions .button { flex: 1 1 auto; padding-inline: var(--space-2); white-space: normal; }
+  .chart-actions .axis-clear { order: -1; width: auto; flex: none; border-color: transparent; background: transparent; }
+  .chart-actions .axis-toggle { flex-basis: 100%; }
+  .axis-picker:not([hidden]) { flex-direction: column; align-items: stretch; }
+  .axis-track { gap: var(--space-2); }
+}
 .chart-context {
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);

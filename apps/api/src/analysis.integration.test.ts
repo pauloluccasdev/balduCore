@@ -770,7 +770,12 @@ test('consulta do gráfico usa amostras do trecho autorizado e preserva a seleç
       ...chart,
       range: { kind: 'distance', from: 40, to: 48 },
     });
-    assert.equal((await distance.json()).answer, turn.answer);
+    const byDistance = await distance.json();
+    assert.equal(byDistance.answer, turn.answer);
+    assert.equal(
+      byDistance.snapshot.chartLabel,
+      'Frequência cardíaca · 0,04 km a 0,048 km',
+    );
     const history = await (
       await flow.get(base + 'history', flow.coach.cookie)
     ).json();
