@@ -166,3 +166,65 @@ test('biblioteca privada sem Garmin: validação, concorrência e isolamento', a
     await app.close();
   }
 });
+
+test('grupos privados só aceitam alunos ativos do treinador e preservam os cadastros', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const { enrolledAthlete } =
+      await import('./test-support/enrolled-athlete.js');
+    const { coach, other, athlete, post, get } = await enrolledAthlete(app);
+    const name = 'Grupo ' + crypto.randomUUID();
+    const body = { name, athleteIds: [athlete.id] };
+    const path = '/training-groups';
+    assert.equal(
+      (await post(path, body, other.cookie, other.csrf)).status,
+      400,
+    );
+    assert.equal((await post(path, body, coach.cookie, '')).status, 403);
+    const created = await post(path, body, coach.cookie, coach.csrf);
+    assert.equal(created.status, 201);
+    const { id } = await created.json();
+    const list = async (cookie: string) =>
+      (
+        (await (await get(path, cookie)).json()) as {
+          id: string;
+          members: { athleteId: string }[];
+        }[]
+      ).find((g) => g.id === id);
+    assert.deepEqual((await list(coach.cookie))?.members, [
+      { athleteId: athlete.id },
+    ]);
+    assert.equal(await list(other.cookie), undefined);
+    const change = (user: typeof coach, method: string, version: number) =>
+      fetch(app.base + path + '/' + id + '?version=' + version, {
+        method,
+        headers: {
+          cookie: user.cookie,
+          origin: app.config.APP_ORIGIN,
+          'x-csrf-token': user.csrf,
+          'content-type': 'application/json',
+        },
+        body:
+          method === 'PUT'
+            ? JSON.stringify({ ...body, name: name + ' 2' })
+            : undefined,
+      });
+    assert.equal((await change(other, 'DELETE', 1)).status, 409);
+    assert.equal((await change(coach, 'PUT', 1)).status, 200);
+    assert.equal((await change(coach, 'DELETE', 1)).status, 409);
+    await app.database.client.coachAthleteRelationship.update({
+      where: { athleteId: athlete.id },
+      data: { status: 'ended', endedAt: new Date() },
+    });
+    assert.deepEqual((await list(coach.cookie))?.members, []);
+    assert.equal((await change(coach, 'PUT', 2)).status, 400);
+    assert.equal((await change(coach, 'DELETE', 2)).status, 204);
+    assert.ok(
+      await app.database.client.athlete.findUnique({
+        where: { id: athlete.id },
+      }),
+    );
+  } finally {
+    await app.close();
+  }
+});

@@ -18,7 +18,7 @@ export function WorkoutLibrary({
   onUse,
   locked,
 }: {
-  onEdit: (model?: Model) => void;
+  onEdit?: (model?: Model) => void;
   onUse?: (model: Model) => void;
   locked: boolean;
 }) {
@@ -92,14 +92,16 @@ export function WorkoutLibrary({
       title="Biblioteca de treinos"
       className="workout-library"
       aside={
-        <button
-          className="button primary-button"
-          disabled={locked || deleting}
-          onClick={() => onEdit()}
-        >
-          <Plus size={16} aria-hidden />
-          Novo modelo
-        </button>
+        onEdit && (
+          <button
+            className="button primary-button"
+            disabled={locked || deleting}
+            onClick={() => onEdit()}
+          >
+            <Plus size={16} aria-hidden />
+            Novo modelo
+          </button>
+        )
       }
     >
       <div className="athlete-filters template-filters">
@@ -182,24 +184,29 @@ export function WorkoutLibrary({
                 <WorkoutPreview details={model.details} />
               </details>
               <div>
-                <button
-                  className="icon-button"
-                  disabled={locked || deleting}
-                  title="Editar modelo"
-                  aria-label={'Editar ' + model.name}
-                  onClick={() => onEdit(model)}
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  className="icon-button"
-                  disabled={locked || deleting}
-                  title="Excluir modelo"
-                  aria-label={'Excluir ' + model.name}
-                  onClick={() => remove(model)}
-                >
-                  <Trash2 size={16} />
-                </button>
+                {onEdit && (
+                  <>
+                    {' '}
+                    <button
+                      className="icon-button"
+                      disabled={locked || deleting}
+                      title="Editar modelo"
+                      aria-label={'Editar ' + model.name}
+                      onClick={() => onEdit(model)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      className="icon-button"
+                      disabled={locked || deleting}
+                      title="Excluir modelo"
+                      aria-label={'Excluir ' + model.name}
+                      onClick={() => remove(model)}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </>
+                )}{' '}
                 {onUse && (
                   <button
                     className="button"

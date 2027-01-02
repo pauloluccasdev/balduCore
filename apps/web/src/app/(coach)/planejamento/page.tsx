@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Card } from '../../../components/ui';
-import { AthleteSelector } from '../../../features/assistant/athlete-selector';
 import { activeAthletes } from '../../../features/athletes/active-athletes';
 import { TrainingForm } from '../../../features/garmin/training-form';
 import type { GarminSnapshot } from '../../../features/garmin/types';
@@ -32,16 +31,9 @@ export default async function Planning({
         <h1>Planejamento</h1>
       </header>
       <div className="assistant-stack">
-        {!!athletes.length && (
-          <div className="athlete-filters assistant-query">
-            <AthleteSelector
-              athletes={athletes}
-              context={{ aluno: athlete?.id ?? '' }}
-              path="/planejamento"
-            />
-          </div>
-        )}
         <TrainingForm
+          athletes={athletes}
+          selectedId={athlete?.id}
           key={athlete?.id ?? 'none'}
           athleteId={garmin?.trainingAvailable ? athlete?.id : undefined}
           athleteName={athlete?.name ?? ''}

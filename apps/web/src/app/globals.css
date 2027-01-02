@@ -6228,3 +6228,37 @@ dialog.analysis-dialog {
   .garmin-training-form[data-template] .garmin-plan > .garmin-plan-fields { grid-template-columns: 2fr 1fr; }
   .garmin-training-form[data-template] .garmin-plan > .swim-fields { grid-template-columns: 2fr 1fr 1fr; }
 }
+
+.training-members {
+  display: grid;
+  max-height: 40dvh;
+  overflow-y: auto;
+  margin-top: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-2);
+}
+.training-members label, .group-date {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.training-members label {
+  cursor: pointer;
+  min-height: 44px;
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+}
+.training-members label:has(:checked) { background: var(--accent-soft); }
+.training-members input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent-action); }
+.group-date { flex-wrap: wrap; margin-bottom: var(--space-4); }
+.group-date > div { margin-right: auto; }
+.template-row > div, .template-row > strong { overflow-wrap: anywhere; min-width: 0; }
+.planning-home .card-heading h2,
+.planning-home .garmin-plan-footer .button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.planning-home .planning-tabs { flex-wrap: wrap; }

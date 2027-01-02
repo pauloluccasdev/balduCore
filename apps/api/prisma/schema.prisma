@@ -28,6 +28,7 @@ model Coach {
   relationships CoachAthleteRelationship[]
   audits AuditLog[]
   workoutTemplates WorkoutTemplate[]
+  trainingGroups TrainingGroup[]
   @@unique([issuer, subject])
 }
 
@@ -104,6 +105,7 @@ model CoachAthleteRelationship {
   personalDataAccess PersonalDataAccess?
   garminConnection GarminConnection?
   trainingPublications TrainingPublication[]
+  trainingMemberships TrainingMember[]
   wellnessSummaries WellnessSummary[]
   athleteTurns AthleteTurn[]
   notes CoachNote[]
@@ -623,4 +625,25 @@ model WorkoutTemplate {
   updatedAt DateTime @updatedAt
   @@unique([coachId, nameKey])
   @@index([coachId, updatedAt])
+}
+
+model TrainingGroup {
+  id String @id @default(uuid())
+  coachId String
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  name String
+  version Int @default(1)
+  members TrainingMember[]
+  @@unique([coachId, id])
+  @@unique([coachId, name])
+}
+
+model TrainingMember {
+  coachId String
+  groupId String
+  athleteId String
+  group TrainingGroup @relation(fields:[coachId,groupId], references:[coachId,id], onDelete:Cascade)
+  relationship CoachAthleteRelationship @relation(fields:[coachId,athleteId], references:[coachId,athleteId], onDelete:Cascade)
+  @@id([coachId,groupId,athleteId])
+  @@index([coachId,athleteId])
 }

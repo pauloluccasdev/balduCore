@@ -497,3 +497,7 @@ O rascunho permanece em memória enquanto o treinador navega pelo calendário do
 Em Planejamento → Biblioteca, o treinador pode criar, pesquisar, filtrar, visualizar, editar e excluir modelos. O formulário de prescrição também permite salvar como modelo, preservando a edição em andamento. A biblioteca usa páginas de cinco itens. Para agendar, o treinador seleciona o aluno com autorização Garmin e usa o modelo como cópia editável no calendário. A data vem do rascunho de destino, quando presente. Ver [ADR-017](decisions/adr-017-workout-library.md).
 
 A migração 20270102080000_workout_templates é necessária antes de publicar a API. A versão protege contra edições simultâneas. O histórico de versões do modelo não é armazenado.
+
+### Planejamento — grupos com revisão individual
+
+Em Planejamento → Grupos, o treinador mantém grupos privados de alunos ativos. Preparar treino abre a escolha de um modelo e de uma data comum. Cada participante tem revisão e confirmação próprias. O progresso fica na tela durante a revisão e as publicações seguem o fluxo individual Garmin. A alteração ou exclusão do grupo não altera os agendamentos nem exclui alunos. Ver [ADR-018](decisions/adr-018-training-groups.md). Aplicar a migração 20270102090000_training_groups antes de publicar a API.

@@ -1,3 +1,4 @@
+import { GroupsController } from './groups.controller.js';
 import { Module, type DynamicModule } from '@nestjs/common';
 import { PrismaClient } from '../../generated/prisma/client.js';
 import type { Config } from '../../config.js';
@@ -15,7 +16,7 @@ export class PlanningModule {
     return {
       module: PlanningModule,
       imports: [AuthModule.register(client, config, provider)],
-      controllers: [TemplatesController],
+      controllers: [TemplatesController, GroupsController],
       providers: [{ provide: PrismaClient, useValue: client }],
     };
   }
