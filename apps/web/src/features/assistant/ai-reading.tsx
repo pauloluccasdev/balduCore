@@ -1,6 +1,12 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, CircleAlert, RotateCcw } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  ArrowUp,
+  ChevronUp,
+  History,
+  CircleAlert,
+  RotateCcw,
+} from 'lucide-react';
 import type { ChartFocus } from '../analysis/types';
 import {
   recentQuestions,
@@ -21,6 +27,91 @@ type Turn = Partial<Reading> & {
   provider?: string;
   error?: string;
 };
+function RecentQuestions({
+  turns,
+  reuse,
+  review,
+}: {
+  turns: Turn[];
+  reuse: (message: string) => void;
+  review: (id?: string) => void;
+}) {
+  const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(e: Event) {
+      if (!panel.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('focusin', dismiss, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('focusin', dismiss, true);
+    };
+  }, [open]);
+  return (
+    <div
+      className="recent-questions"
+      ref={panel}
+      onKeyDown={(e) => {
+        if (open && e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        className="recent-trigger"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <History size={16} aria-hidden /> Recentes{' '}
+        <ChevronUp size={14} aria-hidden />
+      </button>
+      <div
+        id={id}
+        hidden={!open}
+        className="recent-popover"
+        role="group"
+        aria-label="Perguntas recentes"
+      >
+        <p>Selecione para editar ou reveja a resposta salva.</p>
+        {turns.slice(0, 3).map((turn) => (
+          <div key={turn.id}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                reuse(turn.message);
+              }}
+              aria-label={'Usar pergunta ' + turn.message}
+            >
+              {turn.message}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                review(turn.id);
+              }}
+              aria-label={'Rever resposta de ' + turn.message}
+            >
+              Rever
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 type Overview = { summary: string; synthetic: boolean; canAsk: boolean };
 export function AIReading({
   chart,
@@ -105,6 +196,8 @@ export function AIReading({
   const [draft, setDraft] = useState(initialDraft);
   const [busy, setBusy] = useState(false);
   const ranked = recentQuestions(turns, chart);
+  const showRecent = !busy && ranked.length > 0 && !draft.trim();
+  const showLocal = !contextual && !general && !eligible;
   const matching = ranked.find(
     (t) => questionKey(t.message) === questionKey(draft),
   );
@@ -344,35 +437,6 @@ export function AIReading({
           </div>
         ))}
       </div>
-      {!busy &&
-        !loading &&
-        !loadError &&
-        ranked.length > 0 &&
-        !draft.trim() && (
-          <details className="recent-questions" open>
-            <summary>Suas perguntas recentes</summary>
-            <div>
-              {ranked.slice(0, 3).map((turn) => (
-                <div key={turn.id}>
-                  <button
-                    type="button"
-                    onClick={() => reuse(turn.message)}
-                    aria-label={'Usar pergunta ' + turn.message}
-                  >
-                    {turn.message}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => review(turn.id)}
-                    aria-label={'Rever resposta de ' + turn.message}
-                  >
-                    Rever
-                  </button>
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
       {matching && !busy && (
         <button
           type="button"
@@ -409,11 +473,6 @@ export function AIReading({
           </small>
         </div>
       )}
-      {!contextual && !general && !eligible && !loading && (
-        <small className="muted">
-          Leitura local · OpenAI requer configuração e autorização do aluno.
-        </small>
-      )}
       {chart && eligible && (
         <label className="assistant-context">
           <input
@@ -423,6 +482,21 @@ export function AIReading({
           />{' '}
           Usar OpenAI com dados de teste
         </label>
+      )}
+      {!loading && !loadError && (showRecent || showLocal) && (
+        <div className="chat-tools">
+          {showRecent && (
+            <RecentQuestions turns={ranked} reuse={reuse} review={review} />
+          )}
+          {showLocal && (
+            <small
+              className="muted"
+              title="A OpenAI requer configuração e autorização do aluno."
+            >
+              Leitura local
+            </small>
+          )}
+        </div>
       )}
       <form
         className="chat-compose"
