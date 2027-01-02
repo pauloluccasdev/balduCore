@@ -627,16 +627,17 @@ test('conversa geral exige vínculo, separa os treinos e bloqueia envio real ao 
       200,
     );
     assert.match((await read()).items[1].answer, /Sem registros de sono/);
+    const history = await (
+      await flow.get(url + '-history', flow.coach.cookie)
+    ).json();
+    assert.equal(history.total, 0);
+    assert.deepEqual(history.general, {
+      message: 'Como foi o sono?',
+      createdAt: (await read()).items[1].createdAt,
+    });
     assert.equal(
-      (
-        await (
-          await flow.get(
-            '/athletes/' + id + '/assistant-history',
-            flow.coach.cookie,
-          )
-        ).json()
-      ).total,
-      0,
+      (await flow.get(url + '-history', flow.other.cookie)).status,
+      404,
     );
     const trend = await send({
       ...payload,

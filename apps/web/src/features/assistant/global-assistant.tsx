@@ -3,6 +3,11 @@ import { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
+  ChevronDown,
+  History,
+  Activity as ActivityIcon,
+  Moon,
+  ChartNoAxesColumn,
   ChevronRight,
   Clock3,
   MessageCircle,
@@ -13,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { sports, type Activity } from '../activities/types';
+import { AssistantHistory } from './assistant-history';
 import { AIReading } from './ai-reading';
 
 type Athlete = {
@@ -26,9 +32,13 @@ type Target = {
   draft?: string;
   section?: string;
 };
+type Workout = Pick<
+  Activity,
+  'id' | 'name' | 'sport' | 'source' | 'isSynthetic' | 'startedAt'
+>;
 type Selected = {
   athlete: Athlete;
-  activity?: Activity;
+  activity?: Workout;
   draft?: string;
   section?: string;
 };
@@ -40,7 +50,7 @@ const date = (value: string) =>
     timeStyle: 'short',
     timeZone: 'America/Sao_Paulo',
   });
-const workout = (a: Activity) =>
+const workout = (a: Workout) =>
   (a.name || sports[a.sport]) +
   (a.isSynthetic ? ' · Teste' : '') +
   ' · ' +
@@ -101,17 +111,13 @@ function Picker({
   }
   return (
     <div className="assistant-picker assistant-selection">
-      <h3>
-        {athlete ? 'Sobre qual treino?' : 'Sobre qual aluno vamos conversar?'}
-      </h3>
       {athlete ? (
-        <button className="button" onClick={() => choose({ athlete })}>
-          Visão geral do aluno
-        </button>
+        <h3>Selecionar treino</h3>
       ) : (
         <label>
           <Search size={16} aria-hidden />
           <input
+            autoFocus
             aria-label="Buscar aluno"
             placeholder="Buscar aluno pelo nome"
             value={search}
@@ -218,8 +224,14 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
   const [suggestion, setSuggestion] = useState<string>();
   const [selected, setSelected] = useState<Selected>();
   const [mode, setMode] = useState<
-    'athletes' | 'activities' | 'chat' | 'loading' | 'failed'
-  >('athletes');
+    'history' | 'new' | 'activities' | 'chat' | 'loading' | 'failed' | 'idle'
+  >('idle');
+  const [picking, setPicking] = useState(false);
+  const selector = useRef<HTMLButtonElement>(null);
+  function togglePicker(open: boolean) {
+    setPicking(open);
+    if (!open) selector.current?.focus();
+  }
   const [mini, setMini] = useState(false);
   const [unread, setUnread] = useState(false);
   const { athlete, activity } = selected ?? {};
@@ -228,33 +240,37 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
     setUnread(false);
     if (!dialog.current?.open) dialog.current?.showModal();
   }
-  function choose(value: Selected) {
+  function choose(value: Selected, history = false) {
+    setPicking(false);
     setRecent((old) =>
       [value.athlete.id, ...old.filter((id) => id !== value.athlete.id)].slice(
         0,
         3,
       ),
     );
-    setSelected({ ...value, draft: value.draft ?? suggestion });
+    setSelected(value);
     setSuggestion(undefined);
-    setMode('chat');
+    setMode(history ? 'history' : 'chat');
   }
-  async function open(target: Target) {
+  async function open(target: Target, history = false) {
     trigger.current = document.activeElement as HTMLElement;
     pending.current?.abort();
     show();
+    setPicking(false);
     const { athleteId, activityId, draft, section } = target;
     if (!athleteId && !activityId) {
       setSuggestion(draft);
       setSelected(undefined);
-      setMode('athletes');
+      setMode('idle');
+      setPicking(true);
       return;
     }
     if (
       selected &&
       athleteId === athlete?.id &&
       activityId === activity?.id &&
-      !draft
+      !draft &&
+      !history
     ) {
       setMode('chat');
       return;
@@ -283,11 +299,14 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
           controller.signal,
         );
         if (!controller.signal.aborted)
-          choose({
-            athlete: { id: student.id, name: student.name },
-            draft,
-            section,
-          });
+          choose(
+            {
+              athlete: { id: student.id, name: student.name },
+              draft,
+              section,
+            },
+            history,
+          );
       }
     } catch {
       if (!controller.signal.aborted) setMode('failed');
@@ -296,7 +315,10 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
   function launch() {
     const [, area, id] = path.split('/');
     if (area === 'alunos' && id && id !== 'novo')
-      return open({ athleteId: id, section: params.get('secao') ?? undefined });
+      return open(
+        { athleteId: id, section: params.get('secao') ?? undefined },
+        true,
+      );
     if (['atividades', 'analise-esportiva'].includes(area) && id)
       return open({ activityId: id });
     if (area === 'assistente')
@@ -315,7 +337,8 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
     if (!minimize) {
       pending.current?.abort();
       setSelected(undefined);
-      setMode('athletes');
+      setMode('idle');
+      setPicking(false);
       setUnread(false);
       setSuggestion(undefined);
     }
@@ -370,24 +393,26 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
         aria-label="Assistente IA"
         onCancel={(event) => {
           event.preventDefault();
-          dismiss(false);
+          if (picking && selected) togglePicker(false);
+          else dismiss(false);
         }}
       >
         <header>
-          {selected && mode !== 'chat' && (
-            <button
-              className="icon-button"
-              aria-label="Voltar à conversa"
-              onClick={() => setMode('chat')}
-            >
-              <ArrowLeft size={18} />
-            </button>
-          )}
+          {selected &&
+            !picking &&
+            (mode === 'activities' || mode === 'new') && (
+              <button
+                className="icon-button"
+                aria-label="Voltar ao histórico"
+                onClick={() => setMode('history')}
+              >
+                <ArrowLeft size={18} />
+              </button>
+            )}
           <div>
             <h2>
               <Sparkles size={18} aria-hidden /> Assistente IA
             </h2>
-            {mode !== 'athletes' && athlete && <p>{athlete.name}</p>}
           </div>
           <button
             className="icon-button"
@@ -406,33 +431,107 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
             <X size={19} />
           </button>
         </header>
-        {mode === 'loading' && (
+        <div className="assistant-switch">
+          <button
+            ref={selector}
+            type="button"
+            className="button"
+            aria-expanded={picking}
+            aria-label={
+              athlete ? 'Trocar aluno · ' + athlete.name : 'Selecionar aluno'
+            }
+            disabled={mode === 'loading'}
+            onClick={() => togglePicker(!picking)}
+          >
+            <Users size={16} aria-hidden />
+            <span>{athlete?.name ?? 'Selecione um aluno'}</span>
+            <ChevronDown size={16} aria-hidden />
+          </button>
+        </div>
+        {picking ? (
+          <Picker
+            recent={recent}
+            choose={({ athlete }) => {
+              togglePicker(false);
+              choose({ athlete, draft: suggestion }, !suggestion);
+            }}
+          />
+        ) : mode === 'loading' ? (
           <p className="assistant-picker" role="status">
             Abrindo conversa…
           </p>
-        )}
-        {mode === 'failed' && (
-          <div className="assistant-picker">
-            <p role="alert">Não foi possível abrir este contexto.</p>
-            <button className="button" onClick={() => setMode('athletes')}>
-              Selecionar aluno
-            </button>
-          </div>
-        )}
-        {(mode === 'athletes' || mode === 'activities') && (
-          <Picker
-            recent={recent}
-            key={mode}
-            athlete={mode === 'activities' ? athlete : undefined}
-            choose={choose}
+        ) : mode === 'failed' ? (
+          <p className="assistant-picker" role="alert">
+            Não foi possível abrir esta conversa. Selecione um aluno acima.
+          </p>
+        ) : !athlete ? (
+          <p className="assistant-picker">
+            Selecione um aluno para ver suas conversas.
+          </p>
+        ) : mode === 'history' ? (
+          <AssistantHistory
+            key={athlete.id}
+            athleteId={athlete.id}
+            start={() => setMode('new')}
+            resume={(activity) =>
+              choose({ athlete, activity, section: selected?.section })
+            }
           />
-        )}
-        {selected && athlete && (
-          <div className="assistant-session" hidden={mode !== 'chat'}>
+        ) : mode === 'activities' ? (
+          <Picker recent={recent} athlete={athlete} choose={choose} />
+        ) : mode === 'new' ? (
+          <section className="assistant-picker assistant-inbox">
+            <h3>Nova conversa</h3>
+            <button
+              className="assistant-option"
+              onClick={() => setMode('activities')}
+            >
+              <ActivityIcon size={18} />
+              <span>
+                Analisar um treino<small>Escolha uma atividade do aluno</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+            <button
+              className="assistant-option"
+              onClick={() =>
+                choose({ athlete, draft: 'Verificar recuperação' })
+              }
+            >
+              <Moon size={18} />
+              <span>Verificar recuperação</span>
+              <ChevronRight size={16} />
+            </button>
+            <button
+              className="assistant-option"
+              onClick={() =>
+                choose({ athlete, draft: 'Comparar volume semanal' })
+              }
+            >
+              <ChartNoAxesColumn size={18} />
+              <span>Comparar volume semanal</span>
+              <ChevronRight size={16} />
+            </button>
+            <button
+              className="assistant-option"
+              onClick={() => choose({ athlete, section: selected?.section })}
+            >
+              <MessageCircle size={18} />
+              <span>Pergunta livre</span>
+              <ChevronRight size={16} />
+            </button>
+            <p>
+              As perguntas gerais ficam juntas. Cada treino tem sua própria
+              conversa.
+            </p>
+          </section>
+        ) : null}
+        {selected && athlete && mode === 'chat' && (
+          <div className="assistant-session" hidden={picking}>
             <div className="assistant-context">
-              <button onClick={() => setMode('athletes')}>
-                <Users size={15} />
-                Trocar aluno
+              <button onClick={() => setMode('history')}>
+                <History size={15} />
+                Histórico
               </button>
               <button onClick={() => setMode('activities')}>
                 {activity ? 'Trocar treino' : 'Selecionar treino'}
@@ -443,7 +542,7 @@ export function GlobalAssistant({ children }: { children: React.ReactNode }) {
               <button
                 className="assistant-specific"
                 title="Voltar à visão geral"
-                onClick={() => choose({ athlete })}
+                onClick={() => choose({ athlete, section: selected?.section })}
               >
                 <span>{workout(activity)}</span>
                 <X size={16} />

@@ -242,6 +242,18 @@ async function runningTrend(
   ];
 }
 
+export async function visibleAthleteTurns(
+  tx: Prisma.TransactionClient,
+  scope: Scope,
+  key: string,
+) {
+  const generation = await access(tx, scope, key);
+  return {
+    ...scope,
+    OR: [{ healthGeneration: null }, { healthGeneration: generation }],
+  };
+}
+
 export async function athleteChat(
   service: AnalysisService,
   scope: Scope,
@@ -250,11 +262,11 @@ export async function athleteChat(
   if (before !== undefined && !z.uuid().safeParse(before).success)
     throw new BadRequestException();
   return service.db.$transaction(async (tx) => {
-    const generation = await access(tx, scope, service.config.GARMIN_TOKEN_KEY);
-    const where = {
-      ...scope,
-      OR: [{ healthGeneration: null }, { healthGeneration: generation }],
-    };
+    const where = await visibleAthleteTurns(
+      tx,
+      scope,
+      service.config.GARMIN_TOKEN_KEY,
+    );
     if (
       before &&
       !(await tx.athleteTurn.findFirst({

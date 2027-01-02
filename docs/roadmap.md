@@ -446,4 +446,6 @@ consultas feitas após a atualização.
 
 O painel flutuante permanece no layout do treinador. O dashboard oferece atalhos para escolher um aluno. Perfil e análise abrem o contexto da tela. A aba Histórico IA permite retomar tanto uma conversa geral quanto as conversas por treino. O resumo semanal, os temas disponíveis e os limites de uso do provedor estão no [ADR 007](decisions/adr-007-ai-provider-grounding.md).
 
+O seletor com busca prioriza os três alunos ativos mais recentes da sessão. Ao selecionar um aluno ou abrir o assistente flutuante no perfil, o treinador vê a conversa geral e até cinco conversas por treino por página. A prévia da última pergunta geral respeita as mesmas permissões de saúde do chat. “Nova conversa” permite escolher um treino ou preparar uma pergunta geral sobre recuperação, volume ou outro assunto. O envio é manual e reutiliza a conversa correspondente. Mudar de aluno ou sair do chat descarta rascunhos não enviados.
+
 Aplicar a migração `20270101230000_athlete_turns` antes da API. Permanecem pendentes a revisão do treinador, o consentimento específico para dados reais na OpenAI e as políticas de retenção e custo para produção.

@@ -21,6 +21,7 @@ import {
   type Input,
 } from './calculations.js';
 import { enqueueAnalysis } from './processing.js';
+import { visibleAthleteTurns } from './athlete-assistant.js';
 import { series } from './series.js';
 const querySchema = z
   .object({
@@ -163,8 +164,11 @@ export class AnalysisService {
       throw new BadRequestException();
     const scope = { coachId, athleteId };
     return this.db.$transaction(async (tx) => {
-      await lockRelationship(tx, scope);
-      if (!(await eligible(tx, scope))) throw new NotFoundException();
+      const visible = await visibleAthleteTurns(
+        tx,
+        scope,
+        this.config.GARMIN_TOKEN_KEY,
+      );
       const topics = await tx.assistantTurn.groupBy({
         by: ['topic'],
         where: scope,
@@ -208,7 +212,16 @@ export class AnalysisService {
           },
         },
       });
+      const general =
+        current === 1
+          ? await tx.athleteTurn.findFirst({
+              where: visible,
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              select: { message: true, createdAt: true },
+            })
+          : null;
       return {
+        general,
         topics,
         total,
         page: current,

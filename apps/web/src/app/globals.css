@@ -5078,7 +5078,8 @@ dialog.evidence-dialog {
 
 .history-panel[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 .history-panel::backdrop {
   background: rgb(0 0 0 / 35%);
@@ -5108,16 +5109,10 @@ dialog.evidence-dialog {
   color: var(--accent);
   flex-shrink: 0;
 }
-.history-panel > header p,
 .history-minimized span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.history-panel > header p {
-  margin-top: var(--space-1);
-  color: var(--muted);
-  font-size: 12px;
 }
 .history-panel .icon-button {
   width: 40px;
@@ -5357,3 +5352,67 @@ dialog.evidence-dialog {
   color: var(--muted);
   margin-top: var(--space-1);
 }
+
+.assistant-switch {
+  padding: var(--space-3) var(--space-4) 0;
+}
+.assistant-switch .button {
+  width: 100%;
+  justify-content: space-between;
+  background: var(--surface-raised);
+  min-height: 44px;
+}
+.assistant-switch span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-switch svg { flex-shrink: 0; }
+.assistant-switch [aria-expanded="true"] {
+  border-color: var(--accent);
+}
+.assistant-switch [aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.assistant-inbox > .button {
+  flex-shrink: 0;
+  margin-bottom: var(--space-6);
+}
+.assistant-inbox h3 {
+  font-size: 15px;
+  margin-bottom: var(--space-2);
+}
+.assistant-inbox .assistant-option {
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.assistant-inbox .assistant-option > span {
+  min-width: 0;
+  flex: 1;
+}
+.assistant-inbox .assistant-option svg:first-child {
+  color: var(--accent);
+}
+.assistant-inbox .assistant-option svg:last-child,
+.assistant-inbox p, .assistant-inbox span > span {
+  color: var(--muted);
+}
+.assistant-inbox .assistant-option strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.assistant-inbox span > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.assistant-inbox span > span, .assistant-inbox p {
+  font-size: 13px;
+  margin-top: var(--space-1);
+}
+.assistant-inbox p { line-height: 1.6; margin-block: var(--space-3); }
