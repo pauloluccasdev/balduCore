@@ -14,7 +14,7 @@ import type { Channel, Workspace, ChartFocus } from './types';
 
 const km = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 5,
+  maximumFractionDigits: 4,
 });
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 export function ChartQuestion({
