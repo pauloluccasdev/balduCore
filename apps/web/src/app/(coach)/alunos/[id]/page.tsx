@@ -5,7 +5,7 @@ import {
   PersonalConnection,
   type PersonalStatus,
 } from '../../../../features/garmin/personal-connection';
-import { AthleteFeedbackHistory } from '../../../../features/feedback/athlete-history';
+
 import { FitImport } from '../../../../features/activities/fit-import';
 import { GarminPanel } from '../../../../features/garmin/garmin-panel';
 import {
@@ -73,6 +73,8 @@ export default async function Profile({
     const value = filters[key];
     if (typeof value === 'string' && value) legacy.set(key, value);
   }
+  if (requested === 'diario')
+    redirect('/alunos/' + athlete.id + '/feedback?' + legacy);
   if (requested === 'prescricao') redirect('/planejamento?aluno=' + athlete.id);
   if (requested === 'atividades')
     redirect(history + (legacy.size ? '&' + legacy : ''));
@@ -93,7 +95,6 @@ export default async function Profile({
     ...(canImportFit ? { importacoes: 'Importações' } : {}),
     ...(!active ? { comparacao: 'Comparar sessões' } : {}),
     conexao: 'Conexão Garmin',
-    diario: 'Notas',
   };
   const section =
     requested && Object.hasOwn(sections, requested) ? requested : 'cadastro';
@@ -231,22 +232,6 @@ export default async function Profile({
               </Card>
             )}
           </>
-        )}
-        {section === 'diario' && (
-          <Card title="Notas do treinador">
-            <AthleteFeedbackHistory
-              athleteId={athlete.id}
-              page={Math.max(
-                1,
-                Math.min(10000, Math.floor(Number(filters.page) || 1)),
-              )}
-              limit={
-                [5, 10, 20, 50, 100].includes(Number(filters.limit))
-                  ? Number(filters.limit)
-                  : 5
-              }
-            />
-          </Card>
         )}
         {section === 'cadastro' && (
           <Card title="Dados de contato">

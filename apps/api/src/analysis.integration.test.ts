@@ -799,7 +799,8 @@ test('OpenAI contextual exige consentimento, separa conversas e descarta respost
       await import('./modules/sports-analysis/contextual-review.js');
     const { EmailInvitations } =
       await import('./modules/invitations/email-invitations.js');
-    const { aiVersion } = await import('./modules/consents/ai-consent.js');
+    const { aiVersion, notesVersion } =
+      await import('./modules/consents/ai-consent.js');
     const flow = await enrolledAthlete(app);
     const a = await persist(app, flow);
     const db = app.database.client;
@@ -830,6 +831,7 @@ test('OpenAI contextual exige consentimento, separa conversas e descarta respost
     };
     const entries: {
       question: string;
+      notes?: { text: string }[];
       history: unknown[];
       evidence: string[];
     }[] = [];
@@ -914,6 +916,95 @@ test('OpenAI contextual exige consentimento, separa conversas e descarta respost
     await invites.visit({ token, version: aiVersion }, 'authorize-ai');
     await ask({ ...payload, requestId: randomUUID() });
     assert.equal(entries[4].history.length, 0);
+    const { coachNotes } = await import('./modules/coach-feedback/notes.js');
+    const note = {
+      id: randomUUID(),
+      text: 'Observação do treino ' + flow.athlete.email,
+      activityId: a.id,
+      share: true,
+    };
+    await assert.rejects(
+      coachNotes(db, coachId, a.athleteId, 'create', note),
+      /autorizar/,
+    );
+    await assert.rejects(
+      coachNotes(db, flow.other.id, a.athleteId, 'list', {}),
+    );
+    await assert.rejects(
+      coachNotes(db, coachId, a.athleteId, 'create', {
+        ...note,
+        activityId: randomUUID(),
+        share: false,
+      }),
+    );
+    await invites.visit({ token, version: notesVersion }, 'authorize-ai');
+    await coachNotes(db, coachId, a.athleteId, 'create', note);
+    await coachNotes(db, coachId, a.athleteId, 'create', note);
+    await coachNotes(db, coachId, a.athleteId, 'create', {
+      ...note,
+      id: randomUUID(),
+      activityId: null,
+      text: 'Nota geral',
+    });
+    await coachNotes(db, coachId, a.athleteId, 'create', {
+      ...note,
+      id: randomUUID(),
+      text: 'Privada',
+      share: false,
+    });
+    assert.equal(await db.coachNote.count({ where: scope }), 3);
+    await ask({ ...payload, requestId: randomUUID() });
+    assert.deepEqual(entries[5].notes?.map((n) => n.text).sort(), [
+      'Nota geral',
+      'Observação do treino [omitido]',
+    ]);
+    await contextualReview(
+      service,
+      coachId,
+      { athleteId: a.athleteId },
+      { ...payload, requestId: randomUUID() },
+      async () => {},
+      env,
+      send,
+    );
+    assert.deepEqual(
+      entries[6].notes?.map((n) => n.text),
+      ['Nota geral'],
+    );
+    await coachNotes(db, coachId, a.athleteId, 'sharing', {
+      id: note.id,
+      share: false,
+    });
+    await ask({ ...payload, requestId: randomUUID() });
+    assert.equal(entries[7].history.length, 0);
+    assert.deepEqual(
+      entries[7].notes?.map((n) => n.text),
+      ['Nota geral'],
+    );
+    await invites.visit({ token, version: aiVersion }, 'authorize-ai');
+    await ask({ ...payload, requestId: randomUUID() });
+    assert.equal(entries[8].notes, undefined);
+    await invites.visit({ token, version: notesVersion }, 'authorize-ai');
+    await ask({ ...payload, requestId: randomUUID() });
+    assert.equal(entries[9].notes, undefined);
+    for (let i = 0; i < 4; i++) {
+      await coachNotes(db, coachId, a.athleteId, 'create', {
+        ...note,
+        id: randomUUID(),
+        text: 'Observação ' + i,
+      });
+    }
+    await ask({ ...payload, requestId: randomUUID() });
+    assert.equal(entries[10].notes?.length, 3);
+    assert.ok(
+      entries[10].notes?.every((n) => n.text.startsWith('Observação ')),
+    );
+    await invites.visit({ token }, 'revoke-ai');
+    await assert.rejects(
+      ask({ ...payload, requestId: randomUUID() }),
+      /autorizar/,
+    );
+    assert.equal(entries.length, 11);
   } finally {
     await app.close();
   }

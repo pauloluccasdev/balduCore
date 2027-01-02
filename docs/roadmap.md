@@ -479,3 +479,9 @@ A listagem de Alunos compartilha o cabeçalho do Dashboard e do Assistente IA. O
 O perfil do aluno abre em Dados cadastrais, com edição direta de nome e e-mail. O antigo Resumo também abre essa aba. Importações quando disponíveis, conexão Garmin e notas permanecem no perfil. O Assistente IA concentra histórico de treinos, comparações e conversas. Em Recuperação na semana, o treinador pode abrir o histórico diário de sono e passos. A comparação anterior segue acessível no perfil sem vínculo ativo.
 
 O menu Planejamento reúne a agenda e a prescrição individual existentes. A seleção de alunos ativos e a permissão Garmin para envio de treinos continuam obrigatórias para prescrever. A navegação a partir do perfil ou do Assistente leva o aluno selecionado. Links antigos para as seções transferidas redirecionam ao destino correspondente.
+
+### Sprint 07 — Notas na visão geral
+
+O cartão **Notas do treinador** reúne três prévias, cadastro de nota geral ou vinculada a uma atividade da semana e histórico lateral paginado. Os diários estruturados continuam disponíveis em **Diários de treino** e pela análise da atividade. A antiga aba Notas do perfil redireciona para esses diários.
+
+Antes de publicar a API, aplicar a migração `20270102060000_coach_notes`. A autorização de análise existente exclui notas. O aluno pode autorizar separadamente o uso das notas pelo convite aceito por e-mail. O treinador escolhe individualmente quais notas podem ser usadas na consulta contextual. Ver [ADR-016](decisions/adr-016-coach-notes.md).

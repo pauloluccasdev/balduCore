@@ -105,6 +105,7 @@ model CoachAthleteRelationship {
   trainingPublications TrainingPublication[]
   wellnessSummaries WellnessSummary[]
   athleteTurns AthleteTurn[]
+  notes CoachNote[]
   activities Activity[]
   fitImports FitImport[]
   monitoring MonitoringEvent[]
@@ -343,6 +344,7 @@ model Activity {
   fitImport FitImport?
   analyses SportsAnalysis[]
   assistantTurns AssistantTurn[]
+  notes CoachNote[]
   feedback CoachFeedback?
   monitoring MonitoringEvent[]
   reviewedAt DateTime?
@@ -553,7 +555,21 @@ model WellnessSummary {
   @@id([coachId, athleteId, generation, day, kind])
 }
 
+model CoachNote {
+  id String @id
+  coachId String
+  athleteId String
+  activityId String?
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Cascade)
+  activity Activity? @relation(fields: [coachId, athleteId, activityId], references: [coachId, athleteId, id], onDelete: Cascade)
+  text String
+  aiGrant String?
+  createdAt DateTime @default(now())
+  @@index([coachId, athleteId, createdAt, id])
+}
+
 model AssistantTurn {
+  noteContext String?
   aiGrant String?
   healthGeneration Int?
   id String @id @default(uuid())
@@ -577,6 +593,7 @@ model AssistantTurn {
 }
 
 model AthleteTurn {
+  noteContext String?
   aiGrant String?
   id String @id @default(uuid())
   coachId String

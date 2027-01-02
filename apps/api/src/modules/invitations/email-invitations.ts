@@ -1,4 +1,10 @@
-import { aiStatement, aiVersion } from '../consents/ai-consent.js';
+import {
+  aiStatement,
+  aiVersion,
+  notesVersion,
+  notesStatement,
+  allowsNotes,
+} from '../consents/ai-consent.js';
 import { randomUUID } from 'node:crypto';
 import { decrypt } from '../auth/security.js';
 import { GarminBusinessOAuth } from '../garmin-connections/business-oauth.js';
@@ -101,12 +107,14 @@ export class EmailInvitations {
     body: unknown,
     action: 'preview' | 'accept' | 'end' | 'authorize-ai' | 'revoke-ai',
   ) {
-    const { token } = input(
+    const parsed =
       action === 'authorize-ai'
-        ? tokenSchema.extend({ version: z.literal(aiVersion) })
-        : tokenSchema,
-      body,
-    );
+        ? input(
+            tokenSchema.extend({ version: z.enum([aiVersion, notesVersion]) }),
+            body,
+          )
+        : { ...input(tokenSchema, body), version: null };
+    const { token, version } = parsed;
     return this.db.$transaction(async (tx) => {
       const seed = await tx.invitation.findUnique({
         where: { tokenHash: digest(token) },
@@ -138,14 +146,19 @@ export class EmailInvitations {
         row.recipientEmail !== row.relationship.athlete.email
       )
         throw unavailable();
-      let aiAuthorized = !!row.aiGrant?.startsWith(aiVersion + ':');
+      let notesAuthorized = allowsNotes(row.aiGrant);
+      let aiAuthorized =
+        notesAuthorized || !!row.aiGrant?.startsWith(aiVersion + ':');
       if (action === 'authorize-ai' || action === 'revoke-ai') {
         if (!row.consumedAt) throw unavailable();
         const enable = action === 'authorize-ai';
-        if (enable !== aiAuthorized) {
+        if (
+          enable !== aiAuthorized ||
+          (enable && notesAuthorized !== (version === notesVersion))
+        ) {
           await tx.invitation.update({
             where: { id: row.id },
-            data: { aiGrant: enable ? aiVersion + ':' + randomUUID() : null },
+            data: { aiGrant: enable ? version + ':' + randomUUID() : null },
           });
           await tx.auditLog.create({
             data: {
@@ -153,12 +166,17 @@ export class EmailInvitations {
               resourceId: row.id,
               action:
                 'assistant.consent.' +
-                (enable ? 'accepted' : 'withdrawn') +
+                (enable
+                  ? notesAuthorized
+                    ? 'notes-withdrawn'
+                    : 'accepted'
+                  : 'withdrawn') +
                 '.' +
-                aiVersion,
+                (version ?? (notesAuthorized ? notesVersion : aiVersion)),
             },
           });
           aiAuthorized = enable;
+          notesAuthorized = enable && version === notesVersion;
         }
       }
       if (action === 'end') {
@@ -224,6 +242,9 @@ export class EmailInvitations {
       }
       return {
         aiAuthorized,
+        notesStatement,
+        notesVersion,
+        notesAuthorized,
         aiStatement,
         aiVersion,
         coachName: row.relationship.coach.name,

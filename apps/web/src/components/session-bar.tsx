@@ -23,7 +23,6 @@ export function SessionBar({ name }: { name: string }) {
     importacoes: 'Importações',
     comparacao: 'Comparar sessões',
     conexao: 'Conexão Garmin',
-    diario: 'Notas',
     cadastro: 'Dados cadastrais',
   };
   const trail = [{ label: 'Dashboard', href: '/' }];

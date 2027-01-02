@@ -5,9 +5,10 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { digest } from '../auth/security.js';
 import { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { grantFor, realProvider } from '../consents/ai-consent.js';
+import { allowsNotes, grantFor, realProvider } from '../consents/ai-consent.js';
 import { prescription } from '../garmin-connections/training.controller.js';
 import { access, context, runningTrend } from './athlete-assistant.js';
 import { askOpenAI } from './assistant-demo.js';
@@ -272,7 +273,23 @@ export async function contextualReview(
       if (/30 dias|ritmo|pace|tendência/i.test(message))
         evidence.push(...(await runningTrend(tx, scope, false, anchor)));
     }
+    const notes = allowsNotes(aiGrant)
+      ? await tx.coachNote.findMany({
+          where: {
+            ...scope,
+            aiGrant,
+            OR: [{ activityId: null }, ...(activityId ? [{ activityId }] : [])],
+          },
+          orderBy,
+          take: 3,
+          select: { id: true, text: true, activityId: true, createdAt: true },
+        })
+      : [];
+    const noteContext = notes.length
+      ? digest(JSON.stringify(notes.map((n) => n.id)))
+      : null;
     const recent = {
+      noteContext,
       ...scope,
       aiGrant,
       OR: [{ healthGeneration: null }, { healthGeneration: generation }],
@@ -383,6 +400,12 @@ export async function contextualReview(
         );
     }
     return {
+      notes: notes.map((n) => ({
+        scope: n.activityId ? 'treino' : 'aluno',
+        day: date.format(n.createdAt),
+        text: clean(n.text),
+      })),
+      noteContext,
       scope,
       aiGrant,
       healthGeneration,
@@ -404,6 +427,7 @@ export async function contextualReview(
     send,
     false,
     prepared.history,
+    prepared.notes,
   );
   return service.db.$transaction(async (tx) => {
     const current = await prepare(tx);
@@ -420,6 +444,7 @@ export async function contextualReview(
       dataHash,
     } = current;
     const data = {
+      noteContext: current.noteContext,
       ...scope,
       aiGrant,
       healthGeneration,

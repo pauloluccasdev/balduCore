@@ -21,6 +21,9 @@ async function requestInvite(
   return result.json() as Promise<{
     aiVersion: string;
     aiStatement: string;
+    notesAuthorized: boolean;
+    notesVersion: string;
+    notesStatement: string;
     aiAuthorized: boolean;
     businessAvailable: boolean;
     garminConnected: boolean;
@@ -34,6 +37,9 @@ export default function EmailInvitePage() {
   const [invite, setInvite] = useState<{
     aiVersion: string;
     aiStatement: string;
+    notesAuthorized: boolean;
+    notesVersion: string;
+    notesStatement: string;
     aiAuthorized: boolean;
     businessAvailable: boolean;
     garminConnected: boolean;
@@ -176,6 +182,47 @@ export default function EmailInvitePage() {
                     ? 'Revogar autorização'
                     : 'Autorizar análise com OpenAI'}
                 </button>
+                {invite.aiAuthorized && invite.notesVersion && (
+                  <>
+                    <strong>Notas do treinador · Opcional</strong>
+                    <p>{invite.notesStatement}</p>
+                    <p role="status">
+                      {invite.notesAuthorized
+                        ? 'Notas autorizadas'
+                        : 'Notas não autorizadas'}
+                    </p>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        setError('');
+                        try {
+                          setInvite(
+                            await requestInvite(
+                              'authorize-ai',
+                              token.current,
+                              invite.notesAuthorized
+                                ? invite.aiVersion
+                                : invite.notesVersion,
+                            ),
+                          );
+                        } catch {
+                          setError(
+                            'Não foi possível alterar a permissão das notas. Tente novamente.',
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {invite.notesAuthorized
+                        ? 'Revogar uso das notas'
+                        : 'Autorizar uso das notas'}
+                    </button>
+                  </>
+                )}
               </section>
             )}
             <button

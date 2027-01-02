@@ -1,3 +1,4 @@
+import { CoachNotes } from './coach-notes';
 import { AnalysisDialog } from '../analysis/analysis-dialog';
 import { sportIcon } from './sport-icon';
 import {
@@ -72,6 +73,23 @@ export async function Investigation({
     );
     if (!data.items.length || page * data.limit >= data.total) break;
   }
+  const notes = (
+    <CoachNotes
+      key={athlete.id + start}
+      athlete={athlete}
+      activities={rows.map((a) => ({
+        id: a.id,
+        label: [
+          a.name || sports[a.sport] || a.sport,
+          sessionDate.format(new Date(a.startedAt)),
+          a.isSynthetic ? 'Teste' : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        synthetic: a.isSynthetic,
+      }))}
+    />
+  );
   const active = rows.find((a) => a.id === selected) ?? rows[0];
   if (!active)
     return (
@@ -84,6 +102,7 @@ export async function Investigation({
         </Card>
         <CalendarContext athleteId={athlete.id} start={start} />
         <Recovery athleteId={athlete.id} start={start} end={end} day={day} />
+        {notes}
       </div>
     );
   const response = await serverApi(
@@ -254,7 +273,7 @@ export async function Investigation({
         aside={
           <div className="chat-suggestions">
             <Link className="button" href={`/atividades/${active.id}/feedback`}>
-              Notas do treinador
+              Diário do treino
             </Link>
             <ReviewAction key={active.id} id={active.id} />
           </div>
@@ -395,6 +414,7 @@ export async function Investigation({
         day={day}
         activityId={active.id}
       />
+      {notes}
     </div>
   );
 }

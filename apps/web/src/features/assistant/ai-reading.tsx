@@ -514,7 +514,7 @@ export function AIReading({
           </label>
           <small>
             {useAI
-              ? 'Pergunta, métricas e até três interações recentes serão enviadas. Evite dados pessoais.'
+              ? 'A OpenAI recebe a pergunta, métricas, até três notas autorizadas e até três interações recentes. Evite dados pessoais.'
               : 'Leitura local · Perguntas por tema'}
           </small>
         </div>

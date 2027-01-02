@@ -5,6 +5,12 @@ import { digest } from '../auth/security.js';
 export const aiStatement =
   'Autorizo o BalduCore a enviar à OpenAI as perguntas do treinador, até três interações recentes da mesma conversa e indicadores de treinos, planejamento, sono e passos disponíveis para análise esportiva. Perguntas podem conter informações pessoais. As respostas e evidências ficam no histórico do treinador. Posso interromper novos envios neste link a qualquer momento, sem encerrar o acompanhamento ou a conexão Garmin. Isso não desfaz envios anteriores.';
 export const aiVersion = digest(aiStatement);
+export const notesStatement =
+  'Também autorizo o envio à OpenAI de até três notas recentes selecionadas pelo treinador sobre mim ou sobre o treino em análise. Podem incluir relatos pessoais. Posso retirar essa permissão a qualquer momento. As respostas anteriores continuam no histórico.';
+export const notesVersion = digest(aiStatement + ' ' + notesStatement);
+export function allowsNotes(grant: string | null | undefined) {
+  return !!grant?.startsWith(notesVersion + ':');
+}
 export function realProvider(env: NodeJS.ProcessEnv) {
   const key = env.OPENAI_API_KEY?.trim();
   if (
@@ -28,7 +34,9 @@ export async function grantFor(tx: Prisma.TransactionClient, scope: Scope) {
       purpose: 'email-accompaniment-v1',
       revokedAt: null,
       consumedAt: { not: null },
-      aiGrant: { startsWith: aiVersion + ':' },
+      OR: [aiVersion, notesVersion].map((version) => ({
+        aiGrant: { startsWith: version + ':' },
+      })),
       relationship: { status: 'active', coach: { enabled: true } },
     },
     select: {
