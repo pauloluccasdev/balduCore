@@ -507,3 +507,9 @@ Em Planejamento → Grupos, o treinador mantém grupos privados de alunos ativos
 Em Planejamento → Planejar com IA, o treinador seleciona aluno, semana, modalidade, objetivo, dias disponíveis e limite de 5 a 180 minutos por sessão. A sugestão da OpenAI exige autorização individual e histórico real. O treinador confere os indicadores e revisa cada sessão no editor existente. Pode manter alterações na tela, salvar um modelo ou confirmar um envio individual à Garmin. Trocar de aluno, recarregar ou sair descarta a semana. Sem migração adicional. Ver [ADR-019](decisions/adr-019-planning-ai.md).
 
 Validação local com PostgreSQL de teste, OpenAI e envio Garmin simulados. Pendente validar com o modelo configurado e conferir conflitos de agenda manualmente.
+
+### Planejamento — ciclos por aluno
+
+Planejamento → Ciclos permite criar, editar e excluir metas de duração por modalidade. O treinador pode analisar uma semana no Assistente IA ou usar a meta para preparar um rascunho semanal. A evolução considera registros reais e preserva as indicações de cobertura. O treinador confere possíveis conflitos e o saldo da semana antes de enviar. Ver [ADR-020](decisions/adr-020-training-cycles.md).
+
+Aplicar a migração 20270102110000_training_cycles antes de publicar a API. Migração validada localmente e no banco de testes. Sem publicação em produção.

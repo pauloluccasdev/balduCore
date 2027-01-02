@@ -17,6 +17,13 @@ import {
 import { askOpenAI } from '../sports-analysis/assistant-demo.js';
 import { template } from './workout.js';
 
+export const sportSchema = z.enum(['RUNNING', 'CYCLING', 'LAP_SWIMMING']);
+export const goalSchema = z.enum([
+  'Base aeróbica',
+  'Recuperação',
+  'Ritmo',
+  'Resistência',
+]);
 const request = z.strictObject({
   start: z.iso.date().refine((d) => new Date(d + 'T12:00Z').getUTCDay() === 1),
   days: z
@@ -24,8 +31,9 @@ const request = z.strictObject({
     .min(1)
     .max(7)
     .refine((days) => new Set(days).size === days.length),
-  sport: z.enum(['RUNNING', 'CYCLING', 'LAP_SWIMMING']),
-  goal: z.enum(['Base aeróbica', 'Recuperação', 'Ritmo', 'Resistência']),
+  sport: sportSchema,
+  goal: goalSchema,
+  weeklyMinutes: z.number().int().min(1).max(10080).optional(),
   minutes: z.number().int().min(5).max(180),
 });
 const output = z.strictObject({
@@ -50,7 +58,7 @@ const output = z.strictObject({
 });
 const structured = {
   instructions:
-    'Você auxilia um treinador esportivo. Em português, proponha um rascunho semanal conservador, sem publicar nada. Os dias são índices de 0 (segunda) a 6 (domingo). Use somente os dias disponíveis, no máximo uma sessão por dia. Pode deixar dias livres para descanso. Respeite o teto de minutos por sessão somando todas as etapas. Na piscina limite cada etapa a 59 minutos. Use um nome descritivo e etapas por tempo. Em summary explique a sugestão e as limitações dos registros. Se faltarem dados essenciais, devolva sessions vazio e explique. Use apenas os indicadores fornecidos como fatos. Não invente métricas, sensações, causas ou diagnósticos. Não prescreva tratamento. Não alegue que consultou a agenda.',
+    'Você auxilia um treinador esportivo. Em português, proponha um rascunho semanal conservador, sem publicar nada. Os dias são índices de 0 (segunda) a 6 (domingo). Use somente os dias disponíveis, no máximo uma sessão por dia. Pode deixar dias livres para descanso. Respeite o teto de minutos por sessão somando todas as etapas. Quando houver weeklyMinutes, use como meta máxima da semana, sem obrigação de atingir o total. Na piscina limite cada etapa a 59 minutos. Use um nome descritivo e etapas por tempo. Em summary explique a sugestão e as limitações dos registros. Se faltarem dados essenciais, devolva sessions vazio e explique. Use apenas os indicadores fornecidos como fatos. Não invente métricas, sensações, causas ou diagnósticos. Não prescreva tratamento. Não alegue que consultou a agenda.',
   format: {
     type: 'json_schema',
     name: 'semana',
@@ -68,13 +76,17 @@ function plannedDate(start: string, index: number) {
 export function parseDraft(text: string, options: z.infer<typeof request>) {
   try {
     const data = output.parse(JSON.parse(text));
+    let budget = options.weeklyMinutes ?? Infinity;
     const remaining = new Set(options.days);
     const sessions = data.sessions
       .sort((a, b) => a.day - b.day)
       .map((item) => {
+        const total = item.steps.reduce((n, s) => n + s.minutes, 0);
+        budget -= total;
         if (
+          budget < 0 ||
           !remaining.delete(item.day) ||
-          item.steps.reduce((n, s) => n + s.minutes, 0) > options.minutes
+          total > options.minutes
         )
           throw new Error();
         const { name, sport, steps } = template.parse({
@@ -120,7 +132,7 @@ export async function draftWeek(
     throw new ServiceUnavailableException(
       'A conexão com a OpenAI está desativada.',
     );
-  const { goal, days, sport, minutes } = result.data;
+  const { goal, days, sport, minutes, weeklyMinutes } = result.data;
   async function prepare(tx: Prisma.TransactionClient) {
     const generation = await access(tx, scope, service.config.GARMIN_TOKEN_KEY);
     const grant = await grantFor(tx, scope);
@@ -171,7 +183,7 @@ export async function draftWeek(
   const prepared = await service.db.$transaction(prepare);
   await limit();
   const reply = await askOpenAI(
-    JSON.stringify({ goal, days, sport, minutes }),
+    JSON.stringify({ goal, days, sport, minutes, weeklyMinutes }),
     prepared.evidence,
     provider,
     send,

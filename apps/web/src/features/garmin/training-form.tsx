@@ -1,5 +1,6 @@
 'use client';
 import { Sparkles } from 'lucide-react';
+import { TrainingCycles, type WeekTarget } from './training-cycles';
 import { AIWeek } from './ai-week';
 import { useConfirmation } from '../../components/confirmation';
 import { WorkoutLibrary, type Model } from './workout-library';
@@ -10,14 +11,14 @@ import { WorkoutEditor } from './workout-editor';
 import { TrainingGroups } from './training-groups';
 import { AthleteSelector } from '../assistant/athlete-selector';
 export function TrainingForm({
-  initialAI,
+  initialTab,
   athleteId,
   athleteName,
   athletes,
   selectedId,
   children,
 }: {
-  initialAI: boolean;
+  initialTab: 'ai' | 'cycles' | 'calendar';
   children: React.ReactNode;
   athletes: { id: string; name: string }[];
   selectedId?: string;
@@ -25,10 +26,13 @@ export function TrainingForm({
   athleteName: string;
 }) {
   const confirm = useConfirmation();
-  const [tab, setTab] = useState<'calendar' | 'library' | 'groups' | 'ai'>(
-    initialAI ? 'ai' : 'calendar',
-  );
+  const [tab, setTab] = useState<
+    'calendar' | 'library' | 'groups' | 'ai' | 'cycles'
+  >(initialTab);
   const [aiLocked, setAILocked] = useState(false);
+  const [target, setTarget] = useState<WeekTarget>();
+  const [cycleLocked, setCycleLocked] = useState(false);
+  const [aiKey, setAIKey] = useState(0);
   const library = tab === 'library';
   const [groupLocked, setGroupLocked] = useState(false);
   const [editing, setEditing] = useState<{ model?: Model } | null>(null);
@@ -42,6 +46,7 @@ export function TrainingForm({
   const [busy, setBusy] = useState(false);
   const [importPending, setImportPending] = useState(false);
   const editorState = { busy, setBusy, importPending, setImportPending };
+  const hasWeek = useRef(false);
   const editorRef = useRef<HTMLDivElement>(null);
   const [requestId, setRequestId] = useState('');
   async function openDraft(date: string, copy?: Entry | Model) {
@@ -80,15 +85,27 @@ export function TrainingForm({
         <button
           type="button"
           aria-pressed={tab === 'calendar'}
-          disabled={aiLocked || !!editing || groupLocked}
+          disabled={cycleLocked || aiLocked || !!editing || groupLocked}
           onClick={() => setTab('calendar')}
         >
           Calendário
         </button>
         <button
           type="button"
+          aria-pressed={tab === 'cycles'}
+          disabled={
+            aiLocked || busy || importPending || !!editing || groupLocked
+          }
+          onClick={() => setTab('cycles')}
+        >
+          Ciclos
+        </button>
+        <button
+          type="button"
           aria-pressed={library}
-          disabled={aiLocked || busy || importPending || groupLocked}
+          disabled={
+            cycleLocked || aiLocked || busy || importPending || groupLocked
+          }
           onClick={() => setTab('library')}
         >
           Biblioteca
@@ -96,7 +113,9 @@ export function TrainingForm({
         <button
           type="button"
           aria-pressed={tab === 'groups'}
-          disabled={aiLocked || busy || importPending || !!editing}
+          disabled={
+            cycleLocked || aiLocked || busy || importPending || !!editing
+          }
           onClick={() => setTab('groups')}
         >
           Grupos
@@ -104,7 +123,9 @@ export function TrainingForm({
         <button
           type="button"
           aria-pressed={tab === 'ai'}
-          disabled={busy || importPending || !!editing || groupLocked}
+          disabled={
+            cycleLocked || busy || importPending || !!editing || groupLocked
+          }
           onClick={() => setTab('ai')}
         >
           <Sparkles size={16} aria-hidden /> Planejar com IA
@@ -117,21 +138,60 @@ export function TrainingForm({
           onSent={() => setRevision((v) => v + 1)}
         />
       )}
-      {!editing && !aiLocked && tab !== 'groups' && !!athletes.length && (
-        <div className="athlete-filters assistant-query">
-          <AthleteSelector
-            athletes={athletes}
-            context={{
-              aluno: selectedId ?? '',
-              ...(tab === 'ai' ? { aba: 'ia' } : {}),
+      {!editing &&
+        !cycleLocked &&
+        !aiLocked &&
+        tab !== 'groups' &&
+        !!athletes.length && (
+          <div className="athlete-filters assistant-query">
+            <AthleteSelector
+              athletes={athletes}
+              context={{
+                aluno: selectedId ?? '',
+                ...(tab === 'ai'
+                  ? { aba: 'ia' }
+                  : tab === 'cycles'
+                    ? { aba: 'ciclos' }
+                    : {}),
+              }}
+              path="/planejamento"
+            />
+          </div>
+        )}
+      {tab === 'cycles' &&
+        (selectedId ? (
+          <TrainingCycles
+            id={selectedId}
+            name={athleteName}
+            onLock={setCycleLocked}
+            onPlan={async (week) => {
+              if (
+                hasWeek.current &&
+                !(await confirm({
+                  title: 'Substituir semana em edição?',
+                  description:
+                    'Os rascunhos da aba Planejar com IA serão descartados. Os treinos enviados continuam na Garmin.',
+                  action: 'Substituir',
+                }))
+              )
+                return;
+              hasWeek.current = false;
+              setTarget(week);
+              setAIKey((v) => v + 1);
+              setTab('ai');
             }}
-            path="/planejamento"
           />
-        </div>
-      )}
+        ) : (
+          <p className="muted">Selecione um aluno para consultar os ciclos.</p>
+        ))}
       <div hidden={tab !== 'ai'}>
         {selectedId ? (
           <AIWeek
+            key={aiKey}
+            target={target}
+            onWeek={(value) => {
+              hasWeek.current = value;
+            }}
             id={selectedId}
             name={athleteName}
             garmin={!!athleteId}

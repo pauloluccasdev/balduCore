@@ -10,6 +10,8 @@ import { agendaToday } from './training-week';
 import { WorkoutEditor, type DraftSession } from './workout-editor';
 import { sports, volume, WorkoutPreview } from './workout-preview';
 
+import type { WeekTarget } from './training-cycles';
+export const goals = ['Base aeróbica', 'Recuperação', 'Ritmo', 'Resistência'];
 type Week = {
   summary: string;
   evidence: string[];
@@ -18,12 +20,16 @@ type Week = {
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const format = (date: string) => date.split('-').reverse().join('/');
 export function AIWeek({
+  target,
+  onWeek,
   id,
   name,
   garmin,
   onLock,
   onSent,
 }: {
+  target?: WeekTarget;
+  onWeek: (value: boolean) => void;
   id: string;
   name: string;
   garmin: boolean;
@@ -32,10 +38,12 @@ export function AIWeek({
 }) {
   const confirm = useConfirmation();
   const today = agendaToday();
-  const [start, setStart] = useState(() => shiftDay(monday(today), 7));
+  const [start, setStart] = useState(
+    () => target?.start ?? shiftDay(monday(today), 7),
+  );
   const [days, setDays] = useState([0, 2, 4]);
-  const [sport, setSport] = useState('RUNNING');
-  const [goal, setGoal] = useState('Base aeróbica');
+  const [sport, setSport] = useState(target?.sport ?? 'RUNNING');
+  const [goal, setGoal] = useState(target?.goal ?? goals[0]);
   const [minutes, setMinutes] = useState('40');
   const [week, setWeek] = useState<Week>();
   const [error, setError] = useState('');
@@ -45,6 +53,10 @@ export function AIWeek({
   const [busy, setBusy] = useState(false);
   const [importPending, setImportPending] = useState(false);
   const [requestId, setRequestId] = useState('');
+  const weeklyMinutes =
+    target?.sport === sport && target.start === start
+      ? target.minutes
+      : undefined;
   const available = days
     .filter((d) => shiftDay(start, d) >= today)
     .sort((a, b) => a - b);
@@ -108,8 +120,10 @@ export function AIWeek({
                     'Os rascunhos serão descartados. Os treinos já enviados continuam na Garmin.',
                   action: 'Continuar',
                 }))
-              )
+              ) {
                 setWeek(undefined);
+                onWeek(false);
+              }
             }}
           >
             Novo planejamento
@@ -186,11 +200,13 @@ export function AIWeek({
               await mutate('/athletes/' + id + '/planning/draft', 'POST', {
                 start,
                 days: available,
+                weeklyMinutes,
                 sport,
                 goal,
                 minutes: Number(minutes),
               }),
             );
+            onWeek(true);
           } catch (err) {
             setError(
               err instanceof Error
@@ -204,6 +220,13 @@ export function AIWeek({
         }}
       >
         <fieldset disabled={loading} className="assistant-stack">
+          {weeklyMinutes && (
+            <p>
+              <strong>Meta do ciclo · {weeklyMinutes} min</strong> · Limite para
+              a sugestão da semana inteira. Confira o que já foi feito ou
+              agendado.
+            </p>
+          )}
           <div className="ai-week-fields">
             <label className="form-field">
               Modalidade
@@ -228,13 +251,11 @@ export function AIWeek({
                 disabled={loading}
                 onChange={(e) => setGoal(e.target.value)}
               >
-                {['Base aeróbica', 'Recuperação', 'Ritmo', 'Resistência'].map(
-                  (g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ),
-                )}
+                {goals.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
               </Select>
             </label>
             <label className="form-field">

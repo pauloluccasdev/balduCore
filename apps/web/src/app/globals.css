@@ -6273,3 +6273,19 @@ dialog.analysis-dialog {
 .ai-week-days button { flex: 1 1 4rem; flex-direction: column; gap: var(--space-1); }
 .ai-week-days [aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
 .ai-week-error { padding: var(--space-3); border-left: 3px solid var(--danger); background: var(--surface-raised); }
+
+.cycle { margin-top: var(--space-4); border-top: 1px solid var(--border); }
+.cycle summary { cursor: pointer; padding-block: var(--space-4); overflow-wrap: anywhere; }
+.cycle summary::marker { color: var(--accent); }
+.cycle-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
+  align-items: center;
+  gap: var(--space-3);
+}
+.cycle-week[aria-current] { background: var(--accent-soft); }
+.cycle-week small { display: block; color: var(--muted); }
+.cycle-week progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+.cycle footer { margin-top: var(--space-4); }

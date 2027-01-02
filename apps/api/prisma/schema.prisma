@@ -106,6 +106,7 @@ model CoachAthleteRelationship {
   garminConnection GarminConnection?
   trainingPublications TrainingPublication[]
   trainingMemberships TrainingMember[]
+  trainingCycles TrainingCycle[]
   wellnessSummaries WellnessSummary[]
   athleteTurns AthleteTurn[]
   notes CoachNote[]
@@ -646,4 +647,17 @@ model TrainingMember {
   relationship CoachAthleteRelationship @relation(fields:[coachId,athleteId], references:[coachId,athleteId], onDelete:Cascade)
   @@id([coachId,groupId,athleteId])
   @@index([coachId,athleteId])
+}
+
+model TrainingCycle {
+  id String @id @default(uuid())
+  coachId String
+  athleteId String
+  relationship CoachAthleteRelationship @relation(fields: [coachId, athleteId], references: [coachId, athleteId], onDelete: Restrict)
+  sport String
+  goal String
+  start DateTime @db.Date
+  targets Int[]
+  version Int @default(1)
+  @@unique([coachId, athleteId, sport, start])
 }

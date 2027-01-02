@@ -32,7 +32,9 @@ export default async function Planning({
       </header>
       <div className="assistant-stack">
         <TrainingForm
-          initialAI={aba === 'ia'}
+          initialTab={
+            aba === 'ciclos' ? 'cycles' : aba === 'ia' ? 'ai' : 'calendar'
+          }
           athletes={athletes}
           selectedId={athlete?.id}
           key={athlete?.id ?? 'none'}

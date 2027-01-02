@@ -1026,6 +1026,14 @@ test('planejamento valida dias, duração e etapas da semana inteira', async () 
   });
   const reply = (...sessions: unknown[]) =>
     JSON.stringify({ summary: 'Simulação', sessions });
+  assert.throws(
+    () =>
+      parseDraft(reply(session(2, 20), session(0, 10)), {
+        ...options,
+        weeklyMinutes: 29,
+      }),
+    /limites/,
+  );
   assert.deepEqual(
     parseDraft(reply(session(2, 20), session(0, 10)), options).sessions.map(
       (s) => s.date,
@@ -1157,6 +1165,80 @@ test('planejamento OpenAI exige vínculo e autorização vigente e exclui identi
       }),
       1,
     );
+  } finally {
+    await app.close();
+  }
+});
+
+test('ciclos isolam treinador, serializam alterações e agrupam somente registros reais da modalidade por semana local', async () => {
+  const app = await createTestApp(0, undefined, 'demo', false, true);
+  try {
+    const flow = await enrolledAthlete(app);
+    const { coach, other, athlete, get, post } = flow;
+    const path = '/athletes/' + athlete.id + '/planning/cycles';
+    const data = {
+      start: '2025-01-06',
+      targets: [90, 120, 0],
+      sport: 'RUNNING',
+      goal: 'Ritmo',
+    };
+    assert.equal((await get(path, other.cookie)).status, 404);
+    assert.equal((await post(path, data, coach.cookie)).status, 403);
+    const create = (start: string) =>
+      post(path, { ...data, start }, coach.cookie, coach.csrf);
+    assert.equal((await create('2025-01-07')).status, 400);
+    const results = await Promise.all([create(data.start), create(data.start)]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+    assert.equal((await create('2025-01-13')).status, 409);
+    const db = app.database.client;
+    for (const [i, time] of [
+      '02:59',
+      '03:00',
+      '03:10',
+      '03:20',
+      '03:30',
+    ].entries()) {
+      const a = await persist(app, flow);
+      await db.activity.update({
+        where: { id: a.id },
+        data: {
+          startedAt: new Date('2025-01-13T' + time + 'Z'),
+          isSynthetic: i === 3,
+          durationSeconds: i === 2 ? null : 600,
+          sport: i === 4 ? 'cycling' : 'running',
+        },
+      });
+    }
+    const [c] = await (await get(path, coach.cookie)).json();
+    assert.equal(c.weeks[0].seconds, 600);
+    assert.equal(c.weeks[1].count, 2);
+    assert.equal(c.weeks[1].measured, 1);
+    assert.equal(c.weeks[2], null);
+    const edit = (method: string, version: number) =>
+      fetch(app.base + path + '/' + c.id + '?version=' + version, {
+        method,
+        headers: {
+          cookie: coach.cookie,
+          origin: app.config.APP_ORIGIN,
+          'x-csrf-token': coach.csrf,
+          'content-type': 'application/json',
+        },
+        body: method === 'PUT' ? JSON.stringify(data) : undefined,
+      });
+    assert.deepEqual(
+      (await Promise.all([edit('PUT', 1), edit('PUT', 1)]))
+        .map((r) => r.status)
+        .sort(),
+      [200, 409],
+    );
+    assert.equal((await edit('DELETE', 1)).status, 409);
+    assert.equal((await edit('DELETE', 2)).status, 204);
+    assert.equal(await db.auditLog.count({ where: { resourceId: c.id } }), 3);
+    await db.coachAthleteRelationship.update({
+      where: { athleteId: athlete.id },
+      data: { status: 'ended', endedAt: new Date() },
+    });
+    assert.equal((await create(data.start)).status, 404);
   } finally {
     await app.close();
   }
