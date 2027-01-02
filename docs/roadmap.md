@@ -485,3 +485,9 @@ O menu Planejamento reúne a agenda e a prescrição individual existentes. A se
 O cartão **Notas do treinador** reúne três prévias, cadastro de nota geral ou vinculada a uma atividade da semana e histórico lateral paginado. Os diários estruturados continuam disponíveis em **Diários de treino** e pela análise da atividade. A antiga aba Notas do perfil redireciona para esses diários.
 
 Antes de publicar a API, aplicar a migração `20270102060000_coach_notes`. A autorização de análise existente exclui notas. O aluno pode autorizar separadamente o uso das notas pelo convite aceito por e-mail. O treinador escolhe individualmente quais notas podem ser usadas na consulta contextual. Ver [ADR-016](decisions/adr-016-coach-notes.md).
+
+### Planejamento individual — calendário interativo
+
+O treinador pode alternar semana e mês, voltar a Hoje no fuso de São Paulo e abrir a prescrição pela data. Em telas estreitas o mês vira uma lista de dias. A leitura mensal reúne de quatro a seis consultas semanais sequenciais da agenda autorizada. Uma falha sinaliza indisponibilidade do período.
+
+O rascunho permanece em memória enquanto o treinador navega pelo calendário do mesmo aluno. Clicar em outra data altera o dia do rascunho. Duplicar exige uma estrutura conhecida e abre uma cópia sem data para revisão. O envio continua manual. Recarregar a página ou trocar de aluno encerra o rascunho. A agenda apresenta prescrições, sem inferir execução.

@@ -6102,3 +6102,55 @@ dialog.analysis-dialog {
 .note-history .dialog-header { position: sticky; top: 0; background: var(--surface); padding-block: var(--space-4); margin-bottom: 0; }
 .note-row { padding-block: var(--space-4); border-top: 1px solid var(--border); }
 .note-row .button { margin-top: var(--space-2); font-size: 12px; min-height: 36px; }
+
+.training-agenda .card-heading, .agenda-detail-actions { flex-wrap: wrap; }
+.agenda-period {
+  display: flex;
+  background: var(--surface-raised);
+  border-radius: var(--radius-control);
+  padding: var(--space-1);
+}
+.agenda-period button {
+  border-radius: calc(var(--radius-control) - 2px);
+  padding: var(--space-2) var(--space-4);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agenda-period button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.garmin-week-days > li { position: relative; }
+.garmin-week-days > li[data-draft] { box-shadow: inset 0 -3px var(--accent); }
+.agenda-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  cursor: pointer;
+  text-align: left;
+}
+.agenda-add::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-control);
+}
+.agenda-add:not(:disabled):hover::after,
+.agenda-add:focus-visible::after { box-shadow: inset 0 0 0 1px var(--accent); }
+.agenda-add svg { color: var(--muted); flex-shrink: 0; }
+.agenda-add:hover svg { color: var(--accent); }
+.agenda-entry { position: relative; }
+.agenda-month > li[aria-hidden] { background: transparent; border-color: transparent; color: var(--muted); }
+.agenda-month > li { min-height: 92px; }
+.garmin-week-days .agenda-draft-label { color: var(--accent); font-weight: 600; }
+.agenda-editor { scroll-margin-top: var(--space-4); min-width: 0; }
+@container weekly-agenda (max-width: 779px) {
+  .agenda-month > li[aria-hidden] { display: none; }
+  .agenda-month { grid-template-columns: minmax(0, 1fr); }
+  .agenda-month > li { min-height: 0; }
+  .agenda-month .agenda-add { min-height: 32px; }
+}

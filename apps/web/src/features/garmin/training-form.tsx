@@ -1,6 +1,6 @@
 'use client';
-import { TrainingWeek, monday, agendaToday } from './training-week';
-import { useState } from 'react';
+import { TrainingWeek, type Entry, agendaToday } from './training-week';
+import { useRef, useState } from 'react';
 import type { RunStep, SwimSeries } from './workout-image-draft';
 import { SwimSeriesDialog } from './swim-series-dialog';
 import { RowActions } from '../../components/row-actions';
@@ -19,56 +19,147 @@ export function TrainingForm({
   athleteId: string;
   athleteName: string;
 }) {
-  const [week, setWeek] = useState(() => monday(agendaToday()));
+  const [anchor, setAnchor] = useState(agendaToday);
   const [revision, setRevision] = useState(0);
+  const [copyVersion, setCopyVersion] = useState(0);
+  const [draft, setDraft] = useState<{ date: string; copy?: Entry } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [importPending, setImportPending] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const [requestId, setRequestId] = useState('');
+  function closeDraft() {
+    setDraft(null);
+    setRequestId('');
+    document
+      .querySelector<HTMLButtonElement>('.agenda-period [aria-pressed="true"]')
+      ?.focus();
+  }
   return (
     <>
       <TrainingWeek
         athleteName={athleteName}
         athleteId={athleteId}
-        start={week}
-        onWeek={setWeek}
+        anchor={anchor}
+        onNavigate={setAnchor}
         revision={revision}
-      />
-      <WorkoutEditor
-        key={revision}
-        athleteId={athleteId}
-        onScheduled={(day) => {
-          setWeek(monday(day));
-          setRevision((v) => v + 1);
+        locked={busy || importPending}
+        draftDate={draft?.date}
+        onCreate={(date, copy) => {
+          if (
+            copy &&
+            draft &&
+            !window.confirm(
+              'Substituir o rascunho atual por uma cópia deste treino?',
+            )
+          )
+            return;
+          if (copy) setCopyVersion((v) => v + 1);
+          if (copy || date !== draft?.date) setRequestId('');
+          setDraft(copy ? { date, copy } : { ...draft, date });
+          requestAnimationFrame(() => {
+            editorRef.current?.scrollIntoView({ block: 'start' });
+            editorRef.current
+              ?.querySelector<HTMLInputElement>('input[name="name"]')
+              ?.focus({ preventScroll: true });
+          });
         }}
       />
+      {draft && (
+        <div ref={editorRef} className="agenda-editor">
+          <WorkoutEditor
+            key={copyVersion}
+            athleteId={athleteId}
+            copy={draft.copy}
+            date={draft.date}
+            setDate={(date) => setDraft({ ...draft, date })}
+            busy={busy}
+            setBusy={setBusy}
+            importPending={importPending}
+            setImportPending={setImportPending}
+            requestId={requestId}
+            setRequestId={setRequestId}
+            onCancel={() => {
+              if (window.confirm('Descartar este rascunho de treino?'))
+                closeDraft();
+            }}
+            onScheduled={(day) => {
+              setAnchor(day);
+              setRevision((v) => v + 1);
+              closeDraft();
+            }}
+          />
+        </div>
+      )}
     </>
   );
 }
 function WorkoutEditor({
   athleteId,
+  copy,
+  date,
+  setDate,
+  busy,
+  setBusy,
+  importPending,
+  setImportPending,
+  requestId,
+  setRequestId,
+  onCancel,
   onScheduled,
 }: {
   athleteId: string;
+  copy?: Entry;
+  date: string;
+  setDate: (date: string) => void;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
+  importPending: boolean;
+  setImportPending: (pending: boolean) => void;
+  requestId: string;
+  setRequestId: (id: string) => void;
+  onCancel: () => void;
   onScheduled: (date: string) => void;
 }) {
-  const [date, setDate] = useState('');
-  const [name, setName] = useState('');
-  const [importPending, setImportPending] = useState(false);
-  const [poolChoice, setPoolChoice] = useState('');
-  const [sport, setSport] = useState('');
-  const [series, setSeries] = useState<SwimSeries[]>([]);
+  const details = copy?.details;
+  const pool = details?.poolLength;
+  const [name, setName] = useState(copy?.name ?? '');
+  const [poolChoice, setPoolChoice] = useState(
+    pool === 25 || pool === 50 ? String(pool) : pool ? 'custom' : '',
+  );
+  const [sport, setSport] = useState<string>(details?.sport ?? '');
+  const [series, setSeries] = useState<SwimSeries[]>(details?.series ?? []);
   const [editor, setEditor] = useState<{
     index: number;
     insert: boolean;
   } | null>(null);
-  const [runSteps, setRunSteps] = useState<RunStep[]>([]);
-  const [steps, setSteps] = useState([{ intensity: 'ACTIVE', minutes: 30 }]);
-  const [busy, setBusy] = useState(false);
+  const [runSteps, setRunSteps] = useState<RunStep[]>(details?.runSteps ?? []);
+  const [steps, setSteps] = useState<{ intensity: string; minutes: number }[]>(
+    details?.steps.length
+      ? details.steps
+      : [{ intensity: 'ACTIVE', minutes: 30 }],
+  );
   const [sent, setSent] = useState(false);
-  const [requestId, setRequestId] = useState('');
+
   function edited() {
     setRequestId('');
     setSent(false);
   }
   return (
-    <Card title="Agendar treino na Garmin">
+    <Card
+      title={copy ? 'Duplicar treino na Garmin' : 'Agendar treino na Garmin'}
+      aside={
+        <button
+          className="button"
+          type="button"
+          disabled={busy || importPending}
+          onClick={onCancel}
+        >
+          Descartar
+        </button>
+      }
+    >
       <form
         className="garmin-training-form"
         onChange={edited}
@@ -187,6 +278,7 @@ function WorkoutEditor({
                     Comprimento em metros
                     <input
                       type="number"
+                      defaultValue={pool}
                       name="poolLength"
                       min="0.01"
                       step="0.01"

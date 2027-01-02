@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Copy,
+  Plus,
 } from 'lucide-react';
 import { Card } from '../../components/ui';
 
@@ -35,7 +37,7 @@ const intensities = {
   RECOVERY: 'Recuperação',
   COOLDOWN: 'Volta à calma',
 };
-type Entry = {
+export type Entry = {
   id: string;
   date: string;
   name: string;
@@ -64,14 +66,20 @@ function volume(details: NonNullable<Entry['details']>) {
 export function TrainingWeek({
   athleteName,
   athleteId,
-  start,
-  onWeek,
+  anchor,
+  onNavigate,
+  onCreate,
+  draftDate,
+  locked,
   revision,
 }: {
   athleteName: string;
   athleteId: string;
-  start: string;
-  onWeek: (date: string) => void;
+  anchor: string;
+  onNavigate: (date: string) => void;
+  onCreate: (date: string, copy?: Entry) => void;
+  draftDate?: string;
+  locked: boolean;
   revision: number;
 }) {
   const [today, setToday] = useState(agendaToday);
@@ -99,7 +107,7 @@ export function TrainingWeek({
         'PUT',
         { date },
       );
-      onWeek(monday(date));
+      onNavigate(date);
       notifySuccess(
         'Treino reagendado para ' + date.split('-').reverse().join('/') + '.',
       );
@@ -117,34 +125,52 @@ export function TrainingWeek({
   }
   const dialog = useRef<HTMLDialogElement>(null);
   const [removing, setRemoving] = useState(false);
+  const [monthly, setMonthly] = useState(false);
+  const first = anchor.slice(0, 7) + '-01';
+  const nextMonth = shiftDay(first, 31).slice(0, 7) + '-01';
+  const start = monday(monthly ? first : anchor);
+  const end = monthly
+    ? shiftDay(monday(shiftDay(nextMonth, -1)), 6)
+    : shiftDay(start, 6);
+  const days: string[] = [];
+  for (let d = start; d <= end; d = shiftDay(d, 1)) days.push(d);
+  const [retry, setRetry] = useState(0);
+  const key = [athleteId, start, end, revision, retry].join('/');
+  const detailRef = useRef<HTMLElement>(null);
+  const entryRef = useRef<HTMLButtonElement | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [items, setItems] = useState<Entry[] | null>(null),
-    [error, setError] = useState(false),
-    [retry, setRetry] = useState(0);
+  const [result, setResult] = useState<{ key: string; rows: Entry[] | null }>();
+  const items = result?.key === key ? result.rows : null;
+  const error = result?.key === key && result.rows === null;
   useEffect(() => {
     const ctrl = new AbortController();
-    setSelected(null);
-    setItems(null);
-    setError(false);
-    (async () => {
-      try {
+    async function load() {
+      const rows: Entry[] = [];
+      for (let day = start; day <= end; day = shiftDay(day, 7)) {
         const response = await fetch(
           '/api/athletes/' +
             encodeURIComponent(athleteId) +
             '/garmin/training/week?start=' +
-            start,
+            day,
           { signal: ctrl.signal, cache: 'no-store' },
         );
         if (!response.ok) throw new Error();
-        const rows: Entry[] = await response.json();
-        if (!ctrl.signal.aborted) setItems(rows);
-      } catch {
-        if (!ctrl.signal.aborted) setError(true);
+        rows.push(...(await response.json()));
       }
-    })();
+      return rows;
+    }
+    load()
+      .then((rows) => {
+        if (!ctrl.signal.aborted) {
+          setSelected(null);
+          setResult({ key, rows });
+        }
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setResult({ key, rows: null });
+      });
     return () => ctrl.abort();
-  }, [athleteId, start, revision, retry]);
-  const days = Array.from({ length: 7 }, (_, i) => shiftDay(start, i));
+  }, [athleteId, start, end, key]);
   const dateLabel = (s: string, options: Intl.DateTimeFormatOptions) =>
     new Date(s + 'T12:00:00Z').toLocaleDateString('pt-BR', {
       ...options,
@@ -152,40 +178,82 @@ export function TrainingWeek({
     });
   const active = items?.find((item) => item.id === selected);
   return (
-    <Card title="Agenda semanal Garmin" className="training-agenda">
+    <Card
+      title={monthly ? 'Agenda mensal Garmin' : 'Agenda semanal Garmin'}
+      className="training-agenda"
+      aside={
+        <div className="agenda-period">
+          <button
+            type="button"
+            aria-pressed={!monthly}
+            onClick={() => setMonthly(false)}
+          >
+            Semana
+          </button>
+          <button
+            type="button"
+            aria-pressed={monthly}
+            onClick={() => setMonthly(true)}
+          >
+            Mês
+          </button>
+        </div>
+      }
+    >
       <div className="garmin-week-nav">
         <strong>
           <CalendarDays size={17} aria-hidden />
-          {dateLabel(start, {
-            day: 'numeric',
-            month: 'short',
-            ...(start.slice(0, 4) !== days[6].slice(0, 4)
-              ? { year: 'numeric' }
-              : {}),
-          })}{' '}
-          a{' '}
-          {dateLabel(days[6], {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          })}
+          {monthly ? (
+            dateLabel(first, { month: 'long', year: 'numeric' })
+          ) : (
+            <>
+              {dateLabel(start, {
+                day: 'numeric',
+                month: 'short',
+                ...(start.slice(0, 4) !== days[6].slice(0, 4)
+                  ? { year: 'numeric' }
+                  : {}),
+              })}{' '}
+              a{' '}
+              {dateLabel(days[6], {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </>
+          )}
         </strong>
         <div>
           <button
             type="button"
             className="button"
-            aria-label="Semana anterior"
-            title="Semana anterior"
-            onClick={() => onWeek(shiftDay(start, -7))}
+            onClick={() => onNavigate(today)}
+          >
+            Hoje
+          </button>
+          <button
+            type="button"
+            className="button"
+            aria-label={monthly ? 'Mês anterior' : 'Semana anterior'}
+            title={monthly ? 'Mês anterior' : 'Semana anterior'}
+            onClick={() =>
+              onNavigate(
+                monthly
+                  ? shiftDay(first, -1).slice(0, 7) + '-01'
+                  : shiftDay(anchor, -7),
+              )
+            }
           >
             <ChevronLeft size={17} />
           </button>
           <button
             type="button"
             className="button"
-            aria-label="Próxima semana"
-            title="Próxima semana"
-            onClick={() => onWeek(shiftDay(start, 7))}
+            aria-label={monthly ? 'Próximo mês' : 'Próxima semana'}
+            title={monthly ? 'Próximo mês' : 'Próxima semana'}
+            onClick={() =>
+              onNavigate(monthly ? nextMonth : shiftDay(anchor, 7))
+            }
           >
             <ChevronRight size={17} />
           </button>
@@ -196,7 +264,7 @@ export function TrainingWeek({
           <CalendarX2 size={22} aria-hidden />
           <div role="status">
             <strong>Agenda indisponível</strong>
-            <p>Não foi possível consultar esta semana na Garmin.</p>
+            <p>Não foi possível consultar este período na Garmin.</p>
           </div>
           <button
             className="button"
@@ -206,15 +274,41 @@ export function TrainingWeek({
             <RefreshCw size={15} />
             Tentar novamente
           </button>
+          {draftDate === undefined && (
+            <button
+              type="button"
+              className="button"
+              disabled={locked || moving}
+              onClick={() => onCreate('')}
+            >
+              <Plus size={16} aria-hidden />
+              Criar treino
+            </button>
+          )}
         </div>
       ) : (
         <>
-          <ol className="garmin-week-days" aria-busy={items === null}>
+          <ol
+            className={
+              monthly ? 'garmin-week-days agenda-month' : 'garmin-week-days'
+            }
+            aria-busy={items === null}
+          >
             {days.map((day) => {
+              if (monthly && (day < first || day >= nextMonth))
+                return (
+                  <li aria-hidden="true" key={day}>
+                    <time dateTime={day}>
+                      <span>{dateLabel(day, { weekday: 'short' })}</span>
+                      <b>{day.slice(-2)}</b>
+                    </time>
+                  </li>
+                );
               const entries = items?.filter((item) => item.date === day);
               return (
                 <li
                   key={day}
+                  data-draft={draftDate === day || undefined}
                   aria-current={day === today ? 'date' : undefined}
                   className={
                     hoverDay === day ? 'agenda-drop-target' : undefined
@@ -239,13 +333,27 @@ export function TrainingWeek({
                     setHoverDay('');
                   }}
                 >
-                  <time dateTime={day}>
-                    <span>{dateLabel(day, { weekday: 'short' })}</span>
-                    <b>{day.slice(-2)}</b>
-                    {day === today && (
-                      <span className="agenda-today">Hoje</span>
-                    )}
-                  </time>
+                  <button
+                    type="button"
+                    className="agenda-add"
+                    disabled={locked || moving}
+                    aria-label={
+                      (draftDate === undefined
+                        ? 'Criar treino em '
+                        : 'Usar no rascunho a data de ') +
+                      dateLabel(day, { dateStyle: 'full' })
+                    }
+                    onClick={() => onCreate(day)}
+                  >
+                    <time dateTime={day}>
+                      <span>{dateLabel(day, { weekday: 'short' })}</span>
+                      <b>{day.slice(-2)}</b>
+                      {day === today && (
+                        <span className="agenda-today">Hoje</span>
+                      )}
+                    </time>
+                    <Plus size={16} aria-hidden />
+                  </button>
                   {entries === undefined ? (
                     <div className="agenda-placeholder" />
                   ) : entries.length ? (
@@ -270,9 +378,17 @@ export function TrainingWeek({
                         type="button"
                         key={item.id}
                         aria-expanded={selected === item.id}
-                        onClick={() =>
-                          setSelected(selected === item.id ? null : item.id)
-                        }
+                        onClick={(event) => {
+                          entryRef.current = event.currentTarget;
+                          setSelected(selected === item.id ? null : item.id);
+                          if (selected !== item.id)
+                            requestAnimationFrame(() => {
+                              detailRef.current?.focus({ preventScroll: true });
+                              detailRef.current?.scrollIntoView({
+                                block: 'nearest',
+                              });
+                            });
+                        }}
                       >
                         <strong>{item.name}</strong>
                         {item.details && (
@@ -283,8 +399,11 @@ export function TrainingWeek({
                         )}
                       </button>
                     ))
-                  ) : (
+                  ) : !monthly && draftDate !== day ? (
                     <span>Sem treino</span>
+                  ) : null}
+                  {draftDate === day && (
+                    <span className="agenda-draft-label">Rascunho</span>
                   )}
                 </li>
               );
@@ -298,7 +417,12 @@ export function TrainingWeek({
         </>
       )}
       {active && (
-        <section className="agenda-detail" aria-label="Detalhes do treino">
+        <section
+          ref={detailRef}
+          tabIndex={-1}
+          className="agenda-detail"
+          aria-label="Detalhes do treino"
+        >
           <header>
             <div>
               <h3>{active.name}</h3>
@@ -319,6 +443,17 @@ export function TrainingWeek({
               </p>
             </div>
             <div className="agenda-detail-actions">
+              {active.details && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={locked || moving}
+                  onClick={() => onCreate('', active)}
+                >
+                  <Copy size={16} aria-hidden />
+                  Duplicar
+                </button>
+              )}
               {active.canRemove && (
                 <RowActions label={active.name}>
                   <button
@@ -342,7 +477,10 @@ export function TrainingWeek({
               <button
                 type="button"
                 className="button"
-                onClick={() => setSelected(null)}
+                onClick={() => {
+                  setSelected(null);
+                  entryRef.current?.focus();
+                }}
               >
                 Fechar
               </button>
